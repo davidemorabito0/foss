@@ -5704,11 +5704,21 @@ async function mettiNelCestino(lista){
   cestinoVista = null;
   return true;
 }
+/* v83: un lavoro appena tolto non deve ricomparire. Finche' il server non l'ha cancellato davvero
+   (o per 30 secondi) ignoro gli aggiornamenti che arrivano in ritardo e le riletture. */
+const appenaTolti = {};
+function appenaTolto(pid){
+  const t = appenaTolti[pid]; if(!t) return false;
+  if(state.progetti.some(x=>x.id===pid)){ delete appenaTolti[pid]; return false; }   // ripristinato o annullato
+  if(ombraNucleo[pid] || Date.now() - t < 30000) return true;
+  delete appenaTolti[pid]; return false;
+}
 async function rimuoviNelCestino(lista, descr, azioneHtml, messaggio){
   chiudiModale();
   if(!(await mettiNelCestino(lista))){ toast('Non sono riuscito a metterlo nel cestino, quindi non ho rimosso niente. Riprova.','warn','Non rimosso'); return; }
   snap(descr); azione(azioneHtml);
   const via = lista.map(x=>x.id);
+  via.forEach(id=>{ appenaTolti[id] = Date.now(); });
   state.progetti = state.progetti.filter(x=>via.indexOf(x.id)<0);
   if(via.indexOf(state.progettoId)>=0){ state.progettoId = null; state.schermo = 'home'; }
   render();
@@ -10840,7 +10850,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v82';
+const VERSIONE = 'v83';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -16087,6 +16097,7 @@ async function caricaLavoro(pid, org){
     const righe = await tutteLeRighe(()=>sb.from('elementi').select(COLONNE_EL)
       .eq('org_id', r.org_id).eq('progetto_id', pid).order('id'));
     const esiste = state.progetti.find(x=>x.id===pid);
+    if(!esiste && appenaTolto(pid)) return;
     if(esiste){
       applicaNucleo(esiste, r.dati, r.spazio_id);
       const via = Object.keys(ombraEl[pid]||{}).filter(id=>!righe.some(x=>x.id===id));
@@ -16140,14 +16151,14 @@ function svuotaCoda(){
       } else if(mieOrg.has(nuovo.org_id) && nuovo.dati && String(nuovo.dati._formato)==='2'){
         const p = state.progetti.find(x=>x.id===nuovo.id);
         if(p){ if(applicaNucleo(p, nuovo.dati, nuovo.spazio_id)){ normalizzaLavoro(p); tocca = true; } }
-        else daCaricare.add(nuovo.id);
+        else if(!appenaTolto(nuovo.id)) daCaricare.add(nuovo.id);
       }
     } else if(tab==='mb'){
       const r = ev==='DELETE' ? vecchio : nuovo;
       if(r.utente_id !== state.utente || titolareDi[r.org_id]) return;
       if(r.org_id && !mieOrg.has(r.org_id)) return;
       if(ev==='DELETE'){ if(togliLavoroLocale(r.progetto_id, 'L\u2019amministratore ti ha chiuso questo lavoro.')) tocca = true; }
-      else if(!state.progetti.some(x=>x.id===r.progetto_id)) daCaricare.add(r.progetto_id);
+      else if(!state.progetti.some(x=>x.id===r.progetto_id) && !appenaTolto(r.progetto_id)) daCaricare.add(r.progetto_id);
     } else if(tab==='co'){
       if(ev==='DELETE'){
         if(vecchio.org_id && !mieOrg.has(vecchio.org_id)) return;
@@ -16187,7 +16198,7 @@ function svuotaCoda(){
     const x = pezzi[pid], cambi = {su:Array.from(x.su.values()), via:Array.from(x.via)};
     const p = state.progetti.find(q=>q.id===pid);
     if(!p){
-      if(!cambi.su.length) return;
+      if(!cambi.su.length || appenaTolto(pid)) return;
       /* un lavoro che non ho ancora: tengo da parte i pezzi e lo carico */
       const s = sospesi[pid] = sospesi[pid] || {su:[], via:[]};
       s.su = s.su.concat(cambi.su).slice(-3000); s.via = s.via.concat(cambi.via);
@@ -16275,6 +16286,7 @@ async function aggiornaDaCloud(){
       const p = state.progetti.find(x=>x.id===r.id);
       const rr = perLavoro[r.id] || [];
       if(!p){
+        if(appenaTolto(r.id)) return;
         state.progetti.push(normalizzaLavoro(lavoroDaRighe(r, rr, null, {visti:{}})));
         tocca = true; return;
       }

@@ -94,7 +94,7 @@
       h.cb({eventType, new: nuovo || {}, old: vecchio || {}, table});
     })), 30);
   }
-  function Canale(nome){ this.nome = nome; this.h = []; this.stato = {}; canali.push(this); }
+  function Canale(nome, opz){ this.nome = nome; this.opz = opz || {}; this.h = []; this.stato = {}; canali.push(this); }
   Canale.prototype.on = function(tipo, f, cb){ this.h.push({tipo, f, cb}); return this; };
   Canale.prototype.subscribe = function(cb){ this.cb = cb; this.state = 'joining'; setTimeout(() => { if(staccato.v){ this.state = 'errored'; cb && cb('CHANNEL_ERROR'); return; } this.state = 'joined'; cb && cb('SUBSCRIBED'); }, 10); return this; };
   const presenti = new Set([io, MO]);
@@ -199,6 +199,7 @@
   const sistema = (c, t) => { const r = {id: uid(), conv_id: c, autore: io, tipo: 'sistema', testo: t, media: null, risponde_a: null, creato_il: ora(), eliminato: false}; db.chat_messaggi.push(r); emetti('chat_messaggi', 'INSERT', r); };
   const nomeP = id => { const p = db.profili.find(x => x.id === id); return p ? (p.nickname || p.nome) : 'Qualcuno'; };
   const RPC = {
+    chat_scrivo: a => null,
     e_admin_foss: () => !window.__NON_ADMIN,
     chat_importa: a => {
       const me = db.chat_membri.find(m => m.conv_id === a.p_conv && m.utente_id === io);
@@ -366,7 +367,7 @@
       const q = (o.body && o.body.q) || ''; const off = (o.body && o.body.offset) || 0;
       const lista = Array.from({length: 24}, (_, i) => ({id: 'g' + q + (off + i), anteprima: 'https://media.giphy.test/media/x/a.gif', mp4: 'https://media.giphy.test/media/x/a.mp4', w: 200, h: 150 + (i % 3) * 30, titolo: q + ' ' + (off + i)}));
       return {data: {lista, prossimo: off + 24, fine: off >= 48}, error: null}; }},
-    channel: n => new Canale(n),
+    channel: (n, o) => new Canale(n, o),
     removeChannel: async ch => { const i = canali.indexOf(ch); if(i >= 0) canali.splice(i, 1); ch.state = 'closed'; window.__chiusi = (window.__chiusi || 0) + 1; setTimeout(() => ch.cb && ch.cb('CLOSED'), 5); return 'ok'; },
     realtime: {isConnected: () => !staccato.v, setAuth(){}},
   };
@@ -380,6 +381,10 @@
     entra(id){ presenti.add(id); canali.forEach(ch => ch.h.filter(x => x.tipo === 'presence').forEach(x => x.cb())); },
     esce(id){ presenti.delete(id); canali.forEach(ch => ch.h.filter(x => x.tipo === 'presence').forEach(x => x.cb())); },
     stati: () => canali.map(c => c.nome + ':' + c.state).join(' '),
+    /* 2.9.21: «sta scrivendo» che arriva sul mio canale privato, come lo manda il database */
+    scrive(conv, chi, cosa){ canali.filter(c => c.nome === 'fosschat-scrive:' + io && c.state === 'joined').forEach(ch =>
+      ch.h.filter(x => x.tipo === 'broadcast' && x.f.event === 'scrive').forEach(x => x.cb({payload: {conv, chi, cosa: cosa || 'scrive'}}))); },
+    canali: () => canali.map(c => ({nome: c.nome, privato: !!(c.opz.config && c.opz.config.private), stato: c.state})),
     arrivaZitto(conv, autore, testo){ const r = {id: uid(), conv_id: conv, autore, tipo: 'testo', testo, media: null, risponde_a: null, creato_il: ora(), eliminato: false};
       db.chat_messaggi.push(r); db.chat_conversazioni.find(c => c.id === conv).ultimo_il = r.creato_il; return r.id; },
     arriva(conv, autore, testo, extra){ const r = Object.assign({id: uid(), conv_id: conv, autore, tipo: 'testo', testo, media: null, risponde_a: null, creato_il: ora(), eliminato: false}, extra || {});

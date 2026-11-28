@@ -1564,7 +1564,7 @@ const SUPA_KEY = 'sb_publishable_f5Kjp6NHT9yTxr1bhWJjhg_4y72V-Kj';
 const VAPID_PUBBLICA = 'BNlGbW4nZrXmx8DioKxnl7ubULVOr5_6CAKvpuQYoiXeObmxYAzGU6UrkExx2zu1hACmtRNDcpoMh_ARQ0GSmlw';
 /* il server dei file sul NAS (es. 'https://media.foss.team'). Vuoto = si usa Supabase. */
 const MEDIA_NAS = 'https://media.foss.team';
-const VERSIONE = 'chat-2.9.20';
+const VERSIONE = 'chat-2.9.21';
 /* i temi colore: gli stessi di FOSS. Il predefinito per tutti è Brand (blu e giallo). */
 const TEMI_COLORE = [
   {id:'brand',   nome:'Brand',    ds:'Navy e ambra, il predefinito', c:['#0D1926','#1A3149','#FFAD01']},
@@ -2304,7 +2304,9 @@ function avviaTempoReale(){
     .on('postgres_changes', {event: '*', schema: 'public', table: 'elementi'}, p => { const r = p.new && p.new.progetto_id ? p.new : p.old; if(r && (!r.tipo || r.tipo === 'evento' || r.tipo === 'voce')) lavoroCambiato(r.progetto_id); })
     .subscribe(st0);
 
-  canaleOnline = sb.channel('fosschat-online', {config: {presence: {key: S.io}}});
+  /* 2.9.21: canali privati. «In linea» lo vede solo chi ha un profilo FOSS; «sta scrivendo» arriva
+     a ognuno sul suo canale, e solo dalle chat in cui è (lo smista il database: chat_scrivo). */
+  canaleOnline = sb.channel('fosschat-presenza', {config: {private: true, presence: {key: S.io}}});
   canaleOnline.on('presence', {event: 'sync'}, () => {
     const st = canaleOnline.presenceState();
     const prima = S.online;
@@ -2314,7 +2316,7 @@ function avviaTempoReale(){
     aggiornaTestaConv(); disegnaListaPresto();
   }).subscribe(async st => { if(st === 'SUBSCRIBED') onlinePronto = Date.now(); if(st === 'SUBSCRIBED') annunciaStato(); });
 
-  canaleScrive = sb.channel('fosschat-scrive');
+  canaleScrive = sb.channel('fosschat-scrive:' + S.io, {config: {private: true}});
   canaleScrive.on('broadcast', {event: 'scrive'}, ({payload}) => {
     if(!payload || payload.chi === S.io || !S.convs.has(payload.conv)) return;
     if(!S.scrive.has(payload.conv)) S.scrive.set(payload.conv, new Map());
@@ -2327,7 +2329,8 @@ let ultimoScrivo = 0;
 function dicoCheScrivo(cosa){
   if(!S.aperta || !canaleScrive) return;
   const t = Date.now(); if(t - ultimoScrivo < 2500) return; ultimoScrivo = t;
-  canaleScrive.send({type: 'broadcast', event: 'scrive', payload: {conv: S.aperta, chi: S.io, cosa: cosa || 'scrive'}}).catch(() => {});
+  if(soloAvvisi()) return;
+  sb.rpc('chat_scrivo', {p_conv: S.aperta, p_cosa: cosa || 'scrive'}).then(() => {}, () => {});
 }
 function chiScrive(conv){
   const m = S.scrive.get(conv); if(!m) return [];

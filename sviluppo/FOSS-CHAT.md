@@ -854,3 +854,20 @@ Sul Mac di Davide git e python non ci sono più: `pubblica.pl` carica le modific
 
 - Davide non vuole poter scrivere negli avvisi e poi ricevere un errore: ogni via è chiusa PRIMA di partire (`soloAvvisi()` in `01-base.js`): testo, file incollati o trascinati (niente velo «Lascia qui»), anteprima foto/video, GIF, sticker, lavori («Crea un lavoro di FOSS» e «Importa chat di WhatsApp» tolti dal menu della chat), risposta dall'avviso dell'app per computer (`risposta: false` e `rispondiDaAvviso` non manda), e la chat non compare tra le destinazioni di «Inoltra» e «Invia a…» (condivisione). Il blocco nel database resta come ultima difesa.
 - La richiesta riporta la data: nel messaggio in chat «📩 Nuova richiesta dal sito · GG/MM/AAAA HH:MM» (ora di Roma), e la data dell'evento ora è «Data o periodo». Nell'oggetto della mail (sito, `index.html`): «Nuovo contatto del GG/MM/AAAA: nome · tipo · periodo».
+
+## FOSS.chat 2.9.21 — «in linea» e «sta scrivendo» su canali privati
+
+- Prima: `fosschat-online` (presenza) e `fosschat-scrive` (broadcast) erano canali **pubblici**. Chiunque avesse la chiave
+  pubblica poteva ascoltarli, e ogni utente riceveva il «sta scrivendo» di tutte le chat; la chat scartava solo quelli
+  delle chat non sue.
+- Ora la presenza è su `fosschat-presenza` con `config.private: true`. Le regole RLS su `realtime.messages` permettono
+  di ascoltarla e di farsi vedere solo a chi ha una riga in `profili`.
+- Il «sta scrivendo» (`'scrive'` o `'registra'`) non si manda più dal browser. La chat chiama `chat_scrivo(p_conv, p_cosa)`,
+  una funzione SECURITY DEFINER che controlla che io sia membro della chat e che non sia di soli avvisi. Poi, con
+  `realtime.send(..., private => true)`, lo manda agli altri membri, ognuno sul suo canale `fosschat-scrive:<id utente>`.
+  Ognuno può ascoltare solo il proprio canale (regola RLS su `realtime.topic()`).
+- Il ritmo è lo stesso di prima: al massimo una chiamata ogni 2,5 secondi mentre si scrive.
+- Passaggio: chi ha ancora la versione vecchia (v123) resta sui canali pubblici finché l'app non si aggiorna da sola.
+  Fino ad allora i due gruppi non si vedono «in linea» a vicenda.
+- SQL: `sviluppo/sql/canali_privati.sql`. Prova: `sviluppo/test/app/prova29.py`, che copre anche il cestino di FOSS v83.
+  Il finto Supabase (`mock-supabase.js`) ha `__mock.canali()` e `__mock.scrive(conv, chi)`.

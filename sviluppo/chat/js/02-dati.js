@@ -326,7 +326,9 @@ function avviaTempoReale(){
     .on('postgres_changes', {event: '*', schema: 'public', table: 'elementi'}, p => { const r = p.new && p.new.progetto_id ? p.new : p.old; if(r && (!r.tipo || r.tipo === 'evento' || r.tipo === 'voce')) lavoroCambiato(r.progetto_id); })
     .subscribe(st0);
 
-  canaleOnline = sb.channel('fosschat-online', {config: {presence: {key: S.io}}});
+  /* 2.9.21: canali privati. «In linea» lo vede solo chi ha un profilo FOSS; «sta scrivendo» arriva
+     a ognuno sul suo canale, e solo dalle chat in cui è (lo smista il database: chat_scrivo). */
+  canaleOnline = sb.channel('fosschat-presenza', {config: {private: true, presence: {key: S.io}}});
   canaleOnline.on('presence', {event: 'sync'}, () => {
     const st = canaleOnline.presenceState();
     const prima = S.online;
@@ -336,7 +338,7 @@ function avviaTempoReale(){
     aggiornaTestaConv(); disegnaListaPresto();
   }).subscribe(async st => { if(st === 'SUBSCRIBED') onlinePronto = Date.now(); if(st === 'SUBSCRIBED') annunciaStato(); });
 
-  canaleScrive = sb.channel('fosschat-scrive');
+  canaleScrive = sb.channel('fosschat-scrive:' + S.io, {config: {private: true}});
   canaleScrive.on('broadcast', {event: 'scrive'}, ({payload}) => {
     if(!payload || payload.chi === S.io || !S.convs.has(payload.conv)) return;
     if(!S.scrive.has(payload.conv)) S.scrive.set(payload.conv, new Map());
@@ -349,7 +351,8 @@ let ultimoScrivo = 0;
 function dicoCheScrivo(cosa){
   if(!S.aperta || !canaleScrive) return;
   const t = Date.now(); if(t - ultimoScrivo < 2500) return; ultimoScrivo = t;
-  canaleScrive.send({type: 'broadcast', event: 'scrive', payload: {conv: S.aperta, chi: S.io, cosa: cosa || 'scrive'}}).catch(() => {});
+  if(soloAvvisi()) return;
+  sb.rpc('chat_scrivo', {p_conv: S.aperta, p_cosa: cosa || 'scrive'}).then(() => {}, () => {});
 }
 function chiScrive(conv){
   const m = S.scrive.get(conv); if(!m) return [];
