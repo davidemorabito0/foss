@@ -2591,12 +2591,18 @@ a.btn.primary{color:var(--on-amber)}
 .sp2-tab.bersaglio{border-color:var(--amber)}
 .sp2-per{font-size:12px;color:var(--hm-2);font-weight:500}
 .sp2-seg.seg button{font-size:12.5px;font-weight:600;padding:6px 12px}
+/* v83: con la scheda dello spazio aperta le viste stanno su una riga sola */
+@media (max-width:1599px){
+  .sp2-lay.con-scheda .sp2-per{display:none}
+  .sp2-lay.con-scheda .sp2-tab{padding:0 10px;gap:6px}
+  .sp2-lay.con-scheda .sp2-seg.seg button{padding:6px 10px}
+}
 
 /* la bacheca a colonne */
 .kb-wrap{flex:1;min-height:0;overflow:auto;padding:0 26px 24px}
 .kb-perche{padding:0 26px}
-.kb{display:flex;align-items:flex-start;gap:16px;min-width:min-content}
-.kb-col{--kc:var(--t-grigio);flex:0 0 300px;width:300px;display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:16px;
+.kb{display:flex;align-items:flex-start;gap:16px;min-width:0}
+.kb-col{--kc:var(--t-grigio);flex:1 1 250px;min-width:250px;width:auto;max-width:380px;display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:16px;
   background:color-mix(in srgb,var(--surface) 55%,transparent);border:1px solid var(--line-soft)}
 .kb-col.k-rosso{--kc:var(--t-rosso)}.kb-col.k-giallo{--kc:var(--t-giallo)}.kb-col.k-blu{--kc:var(--t-blu)}.kb-col.k-verde{--kc:var(--t-verde)}.kb-col.k-viola{--kc:var(--t-viola)}
 .kb-h{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:12px;background:var(--surface);
@@ -2705,8 +2711,9 @@ button.all-apri:hover .nm{color:var(--amber-ink);text-decoration:underline}
 .tk-pb .b i{display:block;height:100%;border-radius:3px;background:var(--t-giallo,var(--amber))}
 .tile.tk.fatto .tk-pb .b i{background:var(--t-verde,var(--ok))}
 .tk-pb .pct{font-size:11.5px;font-weight:600;color:var(--hm-2,var(--dim));min-width:30px;text-align:right}
-.tk-f{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:600;color:var(--hm-2,var(--dim))}
-.tk-f > span{display:inline-flex;align-items:center;gap:5px}
+.tk-f{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:12px;font-weight:600;color:var(--hm-2,var(--dim))}
+.tk-f > span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.tk-f .av-stack{margin-left:auto}
 .tk-f svg{width:14px;height:14px}
 .tk-f .sep{flex:1}
 .tk-d.rosso{color:var(--t-rosso,var(--alert))}.tk-d.giallo{color:var(--t-giallo,var(--amber-ink))}.tk-d.blu{color:var(--t-blu,#4C8DFF)}.tk-d.verde{color:var(--t-verde,var(--ok))}
@@ -3585,7 +3592,7 @@ button.pf-p:hover{background:var(--surface-2);border-radius:10px}
 .pf-p .tx span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-p > svg{width:16px;height:16px;color:var(--mute);flex:none}
 /* i tuoi dati */
-.pf-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .pf-tile{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);text-align:left;cursor:pointer;color:var(--text);transition:border-color .15s}
 .pf-tile:hover{border-color:var(--surface-3)}
 .pf-tile.info{cursor:default}
@@ -3658,7 +3665,7 @@ button.pf-p:hover{background:var(--surface-2);border-radius:10px}
 .iv-frame{width:100%;height:min(70vh,760px);border:0;border-radius:12px;background:#0A1220}
 @media (max-width:760px){ .iv-form{grid-template-columns:1fr} .iv-r{flex-wrap:wrap} .iv-r .chip{order:3;margin-left:48px} .iv-az{margin-left:auto} }
 
-@media (max-width:1240px){ .pf-grid{grid-template-columns:1fr} .pf-tiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:1240px){ .pf-grid{grid-template-columns:1fr} }
 @media (max-width:760px){
   .pf.hm-main.scroller{padding:14px 14px 28px}
   .pf-head{display:none}
@@ -3685,8 +3692,9 @@ button.pf-p:hover{background:var(--surface-2);border-radius:10px}
   .ht-velo{position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(180deg,transparent 0%,transparent 70%,color-mix(in srgb,var(--bg) 70%,transparent) 100%)}
   .ht-testa{position:relative;z-index:1;display:flex;align-items:center;gap:8px;min-height:48px}
-  .ht-ciao{flex:1;min-width:0;margin:0;font:800 19px/1.2 Sora;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ht-ciao .mano{display:none}
+  .ht-testa{flex-wrap:wrap;justify-content:flex-end}
+  .ht-ciao{order:2;flex:1 0 100%;min-width:0;margin:12px 0 0;font:800 24px/1.2 Sora;letter-spacing:-.015em;overflow-wrap:anywhere}
+  .ht-ciao .mano{display:inline}
   .ht-hero.tono-chiaro .ht-ciao{text-shadow:0 1px 10px rgba(0,0,0,.45)}
   .ht-hero.tono-scuro .ht-ciao{color:#13203a;text-shadow:0 1px 10px rgba(255,255,255,.7)}
   .ht-tondo{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;
@@ -5102,6 +5110,30 @@ function togliAllegatoLavoro(pid, i){
   if(a.path && typeof togliAllegato === 'function') togliAllegato(a.path, p.id);
   save(); render();
 }
+/* v83: immagini e file anche nella scheda dello spazio (cartella <org>/spazi/<id> dell'archivio) */
+function puoAllegareSpazio(sp){ return !!sp && cloudAttivo() && typeof caricaAllegato === 'function' && spazioModificabile(sp); }
+async function allegaAlloSpazio(sid, f){
+  const sp = state.spazi.find(x=>x.id === sid), k = 'sp:' + sid; if(!sp || !f || !puoAllegareSpazio(sp)) return;
+  if(ALLEGATO_VIETATO.test(String(f.name || '').trim())){ allegaStato[k] = {errore: erroreFile({codice:'vietato'})}; render(); return; }
+  allegaStato[k] = {carico:f.name || 'file', pc:0}; render();
+  try{
+    const a = await caricaAllegato(null, f, pc=>{ if(allegaStato[k]) allegaStato[k].pc = pc; const b = document.getElementById('sps_up_'+sid); if(b) b.textContent = 'Sto caricando «'+(f.name||'file')+'»… '+pc+'%'; },
+      (orgSpazio[sid] || orgMia) + '/spazi/' + sid);
+    const q = state.spazi.find(x=>x.id === sid) || sp;
+    q.allegati = (q.allegati || []).concat([{path:a.path, nome:a.nome, size:a.dim, tipo:a.tipo, u:state.utente, t:Date.now()}]).slice(-60);
+    delete allegaStato[k];
+    save(); render();
+  } catch(e){ allegaStato[k] = {errore: erroreFile(e)}; render(); }
+}
+function togliAllegatoSpazio(sid, i){
+  const sp = state.spazi.find(x=>x.id === sid); if(!sp || !puoAllegareSpazio(sp)) return;
+  const a = (sp.allegati || [])[+i]; if(!a) return;
+  if(!(a.u === state.utente || (sonoAdmin && !titolareDiSpazio(sp)) || !a.u)) return;
+  snap('File tolto dallo spazio');
+  sp.allegati = sp.allegati.filter((_, j)=>j !== +i); if(!sp.allegati.length) delete sp.allegati;
+  if(a.path && typeof togliAllegato === 'function') togliAllegato(a.path, 'spazi/' + sid);
+  save(); render();
+}
 async function apriAllegatoLavoro(path){
   if(!path || !cloudAttivo() || typeof linkAllegato !== 'function') return;
   const w = window.open('about:blank', '_blank');
@@ -5584,6 +5616,34 @@ function carteSpazio(sp){
     if(mod) c += '<label class="rp-piu" for="sp_col_'+esc(sp.id)+'">'+svg('plus',2.4)+'Aggiungi un colore'+
       '<input type="color" id="sp_col_'+esc(sp.id)+'" data-sp-col="'+esc(sp.id)+'" value="#FFAD01" style="width:0;height:0;opacity:0;position:absolute;pointer-events:none"></label>';
     h += rpCarta('palette','Colori', c);
+  }
+
+  /* v83: immagini e file dello spazio */
+  {
+    const all = sp.allegati||[], k = 'sp:' + sp.id, puoAll = puoAllegareSpazio(sp);
+    const img = all.map((a,i)=>Object.assign({}, a, {i})).filter(a=>/^image\//.test(String(a.tipo||'')) && a.path && cloudAttivo());
+    const altri = all.map((a,i)=>Object.assign({}, a, {i})).filter(a=>!img.some(x=>x.i===a.i));
+    const via = a => puoAll && a.path && (a.u === state.utente || (sonoAdmin && !titolareDiSpazio(sp)) || !a.u);
+    const tasto = a => via(a) ? '<button class="iconbtn" data-action="sps-all-togli" data-i="'+a.i+'"'+ds+' title="Togli il file" aria-label="Togli il file">'+svg('x',2.4)+'</button>' : '';
+    let c = '';
+    if(img.length) c += '<div class="rp-foto">'+img.map(a=>'<figure>'+
+      '<img alt="'+esc(a.nome||'')+'" data-rp-img="'+esc(a.path)+'" data-action="all-apri" data-path="'+esc(a.path)+'">'+
+      '<figcaption>'+esc(a.nome||'')+tasto(a)+'</figcaption></figure>').join('')+'</div>';
+    c += altri.map(a=>{
+      const apri = a.path && cloudAttivo();
+      return '<div class="rp-file">'+
+        (apri ? '<button class="all-apri rp-file-b" data-action="all-apri" data-path="'+esc(a.path)+'" style="display:contents" title="Apri">' : '<span style="display:contents">')+
+        '<span class="ic">'+svg(icFile(a.tipo))+'</span><span class="nm">'+esc(a.nome||'file')+'</span>'+
+        '<span class="sz">'+fmtSize(a.size || a.dim || 0)+'</span>'+
+        (apri ? '</button>' : '</span>')+tasto(a)+
+      '</div>'; }).join('');
+    if(!all.length) c += '<div class="rp-vuoto">Moodboard, loghi, PDF, foto di riferimento: quello che vale per tutti i lavori di questo spazio.</div>';
+    if(puoAll) c += '<label class="rp-piu" for="sps_file_'+esc(sp.id)+'">'+svg('clip',2.2)+'Aggiungi immagini o file</label>'+
+      '<input type="file" id="sps_file_'+esc(sp.id)+'" data-allega-sp="'+esc(sp.id)+'" hidden>';
+    const st = allegaStato[k];
+    if(st && st.carico) c += '<div class="rp-vuoto" id="sps_up_'+esc(sp.id)+'" style="margin-top:8px">Sto caricando «'+esc(st.carico)+'»… '+(st.pc||0)+'%</div>';
+    if(st && st.errore) c += '<div class="all-err">'+esc(st.errore)+'</div>';
+    if(all.length || puoAll) h += rpCarta('foto','Immagini e file', c, (all.length ? '<span class="chip">'+all.length+'</span>' : ''), img.length > 2);
   }
 
   /* link utili */
@@ -6488,7 +6548,7 @@ function renderPhasebar(){
   /* Sul telefono la barra in basso e' l'unico posto sempre a portata di pollice:
      ci metto anche la chat, sennò dal telefono non si raggiunge. */
   if(suTelefono()){
-    h += '<button class="step'+(state.riep?' active':'')+'" data-action="riep" title="Scheda del progetto">'+
+    h += '<button class="step chat-step'+(state.riep?' active':'')+'" data-action="riep" title="Scheda del progetto">'+
       '<span class="ic">'+svg('file')+'</span></button>';
     const n = totaleNonLetti(p);
     h += '<button class="step chat-step'+(n?' ha-nuovi':'')+'" data-action="feed" title="Conversazione del lavoro">'+
@@ -7089,7 +7149,8 @@ function pilaAvatar(ids, n){
 /* ============ FOSS.chat ============ */
 /* il tasto della chat: la prima volta brilla (e' una funzione nuova), poi mostra i messaggi da leggere */
 let chatNonLette = 0;
-function chatNuova(){ try{ return !localStorage.getItem('foss_chat_vista'); }catch(e){ return false; } }
+/* v83: la chat non e' piu' una novita': niente scritta «NUOVO» */
+function chatNuova(){ return false; }
 function tastoChat(){
   const nuova = chatNuova();
   return '<button class="hm-chat'+(nuova ? ' nuova' : '')+'" data-action="apri-chat" title="Apri FOSS.chat, la chat del tuo team">'+
@@ -7313,14 +7374,7 @@ function renderHomeTelefono(){
       '<button class="ht-tondo" data-action="notifiche" aria-label="Notifiche">'+svg('bell',2)+(nuove? '<i class="ht-n">'+(nuove>9?'9+':nuove)+'</i>' : '')+'</button>'+
       '<button class="ht-tondo ht-me" data-action="tab-tel" data-k="profilo" aria-label="Profilo">'+av(me)+'</button></div></section>';
 
-  /* v63: una barretta sola, solo da leggere */
-  const voce = (cls, ic, n, l) => '<div class="ht-stat '+cls+'"><span class="r"><span class="ic">'+svg(ic,2.4)+'</span><b>'+n+'</b></span><span class="l">'+l+'</span></div>';
-  h += '<div class="ht-stats" role="group" aria-label="Riepilogo">'+
-    voce('blu', 'cartella', attivi.length, attivi.length===1?'progetto':'progetti')+
-    voce('verde', 'check', taskAperte, taskAperte===1?'task aperta':'task aperte')+
-    voce('rosso', 'clock', scad.length, 'in scadenza')+
-    voce('viola', 'users', persone.length, persone.length===1?'persona':'persone')+
-  '</div>';
+  /* v83: niente quattro numeri, come sul computer (v82) */
 
   const tutti = !!state.hmSpaziTutti, vis = tutti ? elenco : elenco.slice(0, 4);
   h += '<div class="ht-sez"><h2>I tuoi spazi</h2>'+(elenco.length > 4 ? '<button class="ht-tutti" data-action="hm-spazi-tutti">'+(tutti?'Mostra meno':'Vedi tutti')+svg('right',2.4)+'</button>' : '')+'</div>';
@@ -9806,7 +9860,7 @@ function render(){
   else if(state.schermo==='guida'){ renderGuida(); }
   else { renderProgetto(); }
   renderTop(); renderPhasebar(); renderTabbar(); renderDrawer();
-  if(state.schermo==='progetto' && state.riep) idrataRiepilogo();
+  if(document.querySelector('img[data-rp-img]:not([src])')) idrataRiepilogo();
   el('app').classList.toggle('home-tel', state.schermo==='spazi' && suTelefono());
   el('app').classList.toggle('con-nav', state.schermo==='home' || !el('tabbar').hidden);
   misuraNav();
@@ -10850,7 +10904,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v83';
+const VERSIONE = 'v84';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -10860,11 +10914,11 @@ const GUIDA = [
   ['La scheda dello spazio di lavoro', 'Entrando in uno spazio vedi i progetti (da fare, in corso, completati) e accanto la <b>scheda dello spazio</b>: descrizione, <b>obiettivi</b> da spuntare, a che punto siamo, <b>informazioni</b> (cliente, inizio, consegna, responsabile, team), <b>tag</b>, i <b>colori</b>, i <b>link utili</b>, i <b>soldi</b> sommati dai lavori dello spazio e le <b>note</b>. Si riempie un pezzo alla volta: quello che manca ha il suo tasto «+». Sul telefono le stesse carte stanno sotto ai progetti. Se non la vuoi, apri <b>Modifica spazio</b> e spegni <b>Mostra la scheda accanto ai progetti</b>.'],
   ['La scheda del progetto', 'Dentro un lavoro, in alto a destra, il tasto <b>Scheda</b> (sul telefono l’icona del foglio nella barra in basso) apre la scheda: <b>descrizione</b>, <b>obiettivi</b> da spuntare, a che punto siamo, <b>informazioni</b> (cliente, priorità, inizio, consegna, responsabile, team), <b>tag</b>, i <b>colori</b> del progetto, le <b>immagini e i file</b> allegati, i <b>link utili</b>, i soldi e le note. Si riempie un pezzo alla volta: quello che manca ha il suo tasto «+». La descrizione la puoi scrivere già quando crei il progetto. Serve per i lavori pieni di riferimenti, per averli sempre sott’occhio.'],
   ['Cambiare la password', 'Apri il tuo <b>Profilo</b> (la tua foto in alto a destra) e cerca il riquadro <b>Accesso e password</b>: il tasto <b>Cambia password</b> ti chiede quella di adesso e poi quella nuova. È la stessa password di FOSS.chat. Se l’hai dimenticata, nella schermata di accesso c’è <b>Password dimenticata?</b>: ti arriva una mail con il link per farne una nuova.'],
-  ['La Home', 'FOSS si apre sempre sulla <b>Home</b>. A sinistra il menu (Home, Le mie task, Calendario, Notifiche, <b>Team</b>) e l’elenco dei tuoi spazi. Al centro il saluto, quattro numeri (progetti attivi, task aperte, consegne entro 7 giorni, collaboratori: toccali per andarci), le schede degli spazi (sul computer le prime sei; <b>Mostra altro</b> apre le altre) e, in fondo, le task in scadenza da spuntare al volo, le attività recenti e gli impegni di oggi. Il tuo <b>profilo</b> si apre dalla tua foto in alto a destra.'],
+  ['La Home', 'FOSS si apre sempre sulla <b>Home</b>. A sinistra il menu (Home, Le mie task, Calendario, Notifiche, <b>Team</b>) e l’elenco dei tuoi spazi. Al centro il saluto, le schede degli spazi (sul computer le prime sei; <b>Mostra altro</b> apre le altre) e, in fondo, le task in scadenza da spuntare al volo, le attività recenti e gli impegni di oggi. Il tuo <b>profilo</b> si apre dalla tua foto in alto a destra.'],
   ['Il calendario di tutto', '<b>Calendario</b>, nel menu a sinistra della Home, mette insieme le date di tutti i lavori di tutti gli spazi, ognuno col suo colore; in alto puoi nascondere gli spazi che non ti servono. Dentro un singolo spazio il calendario mostra solo i suoi lavori.'],
   ['Il riquadro «Scopri FOSS»', 'In basso a sinistra, una volta ogni cinque aperture, compare il riquadro che porta alla guida. La <b>×</b> lo chiude; per non vederlo più spegnilo in <b>Profilo → Guida e aiuto</b>.'],
   ['Il saluto', 'Dietro al saluto c’è una scena disegnata che segue la giornata: mattino, pomeriggio, sera e notte, con tre scene ciascuno (mongolfiere, spiaggia, tramonto, cielo stellato…). Ogni volta che apri FOSS ne esce una a caso; il tasto '+svg('spark',2.2).replace('<svg','<svg style="width:13px;height:13px;vertical-align:-2px"')+' passa alla successiva. Se sul dispositivo hai chiesto di ridurre il movimento, la scena sta ferma.'],
-  ['Sul computer e sull’iPad', 'Dalla Home entri in uno spazio: a sinistra resta il menu con i tuoi spazi, in alto il nome dello spazio con <b>Modifica spazio</b> e <b>Nuovo progetto</b>, sotto le viste (Bacheca, Lista, Calendario, Mappa, Note). La <b>Bacheca</b> mette i progetti in colonne: per stato, per priorità o per scadenza, a scelta con <b>Dividi per</b>. Sugli schermi larghi a destra trovi la scheda dello spazio: copertina, descrizione, obiettivi, informazioni, tag, colori, link, soldi, note, persone e ultime attività. In alto a destra restano Annulla, il tema, la <b>Guida</b>, la campanella e la tua foto, che apre il profilo.'],
+  ['Sul computer e sull’iPad', 'Dalla Home entri in uno spazio: a sinistra resta il menu con i tuoi spazi, in alto il nome dello spazio con <b>Modifica spazio</b> e <b>Nuovo progetto</b>, sotto le viste (Bacheca, Lista, Calendario, Mappa, Note). La <b>Bacheca</b> mette i progetti in colonne: per stato, per priorità o per scadenza, a scelta con <b>Dividi per</b>. Sugli schermi larghi a destra trovi la scheda dello spazio: copertina, descrizione, obiettivi, informazioni, tag, colori, <b>immagini e file</b> (moodboard, loghi, PDF validi per tutti i lavori dello spazio), link, soldi, note, persone e ultime attività. In alto a destra restano Annulla, il tema, la <b>Guida</b>, la campanella e la tua foto, che apre il profilo.'],
   ['Sul telefono', 'In basso ci sono cinque sezioni: <b>Home</b>, <b>Progetti</b>, <b>Task</b> (quello che tocca a te), <b>Note</b> (la bacheca dello spazio in cui sei) e <b>Profilo</b>. In alto a sinistra il <b>+</b> per creare, al centro il nome di dove sei, a destra la campanella. Dentro a un lavoro la freccia in alto a sinistra ti riporta ai lavori.'],
   ['I lavori che fai', 'Al primo accesso FOSS ti chiede che lavori fai (videomaker, fotografo, social media manager…): quando crei spazi, progetti e preset ti propone solo quelli. Li aggiungi o togli quando vuoi da <b>Profilo → I lavori che fai</b>.'],
   ['Metterlo sulla schermata Home', 'Sull’iPhone apri FOSS con Safari, tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>. Su Android, dal menu di Chrome, <b>Installa app</b> o <b>Aggiungi a schermata Home</b>. Si apre a tutto schermo come un’app; sull’iPhone è anche l’unico modo per ricevere gli avvisi.']
@@ -14217,6 +14271,11 @@ document.addEventListener('click', function(e){
       snap('Link dello spazio');
       sp.rif = (sp.rif||[]).concat([{t:nome || url, url}]).slice(0,30);
       chiudiModale(); render(); break; }
+    case 'sps-all-togli':{
+      apriCtx(ultimoPunto.x, ultimoPunto.y, 'Togliere il file?', [
+        {a:'sps-all-togli-ok', l:'S\u00ec, toglilo', ic:'x', danger:1, d:D({sid:t.dataset.sid, i:t.dataset.i})}], null);
+      break; }
+    case 'sps-all-togli-ok': togliAllegatoSpazio(t.dataset.sid, t.dataset.i); break;
     case 'sps-rif-via':{
       const sp = state.spazi.find(x=>x.id===t.dataset.sid); if(!sp || !spazioModificabile(sp)) break;
       const i = Number(t.dataset.i); if(!(sp.rif||[])[i]) break;
@@ -14682,6 +14741,7 @@ document.addEventListener('keydown', function(e){
 }, true);
 document.addEventListener('change', function(e){
   if(e.target.id==='cm_file'){ const f = e.target.files && e.target.files[0]; e.target.value = ''; sceltoFileCommento(f); }
+  if(e.target.dataset && e.target.dataset.allegaSp){ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) allegaAlloSpazio(e.target.dataset.allegaSp, f); }
   if(e.target.dataset && e.target.dataset.allega){ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) allegaAlLavoro(e.target.dataset.allega, f); }
 });
 document.addEventListener('keydown', function(e){
@@ -16620,14 +16680,14 @@ function caricaConAvanzamento(percorso, corpo, tipo, alPasso){
     x.send(corpo);
   });
 }
-async function caricaAllegato(pid, file, alPasso){
+async function caricaAllegato(pid, file, alPasso, cartella){
   if(!sb || !utenteCloud) throw new Error("serve l'accesso");
   const ctl = await controllaAllegato(file);
   if(ctl.errore){ const e = new Error(ctl.errore === 'grande' ? 'troppo grande' : ctl.errore); e.codice = ctl.errore; throw e; }
   const org = orgProg[pid] || orgMia;
   const pulito = String(file.name || 'file').normalize('NFKD').replace(/[̀-ͯ]/g, '')
     .replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+/, '').slice(-80) || 'file';
-  const percorso = org + '/' + pid + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '-' + pulito;
+  const percorso = (cartella || (org + '/' + pid)) + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '-' + pulito;
   const tipo = ctl.tipo;
   /* il corpo porta il tipo giusto: un .mpeg o un .m4a strano non viene rifiutato */
   const corpo = file.type === tipo ? file : new Blob([file], {type:tipo});
@@ -16653,7 +16713,7 @@ async function linkAllegato(percorso){
 async function togliAllegato(percorso, pid){
   if(!sb || !utenteCloud || !percorso) return;
   /* solo i file di questo lavoro: una copia di un commento non toglie il file dell'originale */
-  if(!pid || String(percorso).indexOf((orgProg[pid] || orgMia) + '/' + pid + '/') !== 0) return;
+  if(!pid || String(percorso).indexOf(/^spazi\//.test(pid) ? (orgSpazio[pid.slice(6)] || orgMia) + '/' + pid + '/' : (orgProg[pid] || orgMia) + '/' + pid + '/') !== 0) return;
   const {error} = await sb.storage.from('allegati').remove([percorso]);
   if(error) console.warn('allegato:', error.message);
 }

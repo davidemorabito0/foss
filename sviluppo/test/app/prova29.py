@@ -79,11 +79,67 @@ async def cestino(b):
     ok(not errs, 'nessun errore nella pagina (%s)' % errs[:2])
     await ctx.close()
 
+async def aperta(b, w, h, mob=False):
+    ctx = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=mob, has_touch=mob, service_workers='block')
+    p = await ctx.new_page(); p.errs = []
+    p.on('pageerror', lambda e: p.errs.append(str(e)))
+    await p.route('**/*supabase*', lambda r: r.abort())
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'index.html'), encoding='utf-8').read()
+    g = "const appenaTolti = {};"
+    src = src.replace(g, g + " window.__vai = (s, pid) => { state.schermo = s; if(pid) state.progettoId = pid; render(); }; window.__st = () => state; window.__cloud = v => { cloudAttivo = () => v; };")
+    async def pag(route): await route.fulfill(status=200, content_type='text/html', body=src)
+    await p.route('**/index.html', pag)
+    await p.goto(BASE + 'index.html'); await p.wait_for_timeout(2200)
+    return ctx, p
+
+async def pulizia(b):
+    # computer
+    ctx, p = await aperta(b, 1440, 900)
+    ok(await p.locator('.hm-chat .nuovo').count() == 0, 'niente più «NUOVO» accanto a FOSS.chat')
+    await p.evaluate("__vai('profilo')"); await p.wait_for_timeout(800)
+    lw = await p.evaluate("Math.min(...[...document.querySelectorAll('.pf-tile')].map(x => x.getBoundingClientRect().width))")
+    ok(lw > 220, 'Profilo: i riquadri (anche quelli della chat) non sono schiacciati (%d px)' % lw)
+    await p.evaluate("__vai('home')"); await p.wait_for_timeout(800)
+    r = await p.evaluate("""(() => { const w = document.querySelector('.kb-wrap'), m = document.querySelector('.sp2-main').getBoundingClientRect();
+      const cols = [...document.querySelectorAll('.kb-col')].map(c => c.getBoundingClientRect());
+      const tabs = [...document.querySelectorAll('.sp2-tab')].map(t => Math.round(t.getBoundingClientRect().top));
+      const tag = [...document.querySelectorAll('.tk-f')].some(f => f.scrollWidth > f.clientWidth + 1);
+      return {fuori: cols.some(c => c.right > m.right + 1), righe: new Set(tabs).size, tag, sw: w.scrollWidth, cw: w.clientWidth}; })()""")
+    ok(not r['fuori'] and r['sw'] <= r['cw'] + 1, 'spazio con la scheda aperta: le colonne entrano tutte (%s)' % r)
+    ok(r['righe'] == 1, 'le viste (Bacheca, Lista, …, Note) stanno su una riga')
+    ok(not r['tag'], 'nelle carte dei progetti niente tagliato in fondo')
+    # immagini e file dello spazio
+    sid = await p.evaluate("__st().spazioId")
+    ok(await p.locator('.sp2-info >> text=Immagini e file').count() == 0, 'senza database e senza file la carta «Immagini e file» non c\'è')
+    await p.evaluate("(() => { __cloud(true); const sp = __st().spazi.find(x => x.id === __st().spazioId); sp.allegati = [{path:'o/spazi/'+sp.id+'/a-moodboard.pdf', nome:'moodboard.pdf', size:204800, tipo:'application/pdf', u:__st().utente}]; __vai('home'); })()")
+    await p.wait_for_timeout(700)
+    ok(await p.locator('.sp2-info >> text=Immagini e file').count() == 1 and await p.locator('.sp2-info >> text=moodboard.pdf').count() == 1, 'la scheda dello spazio mostra i suoi file')
+    ok(await p.locator('.sp2-info label[for^="sps_file_"]').count() == 1, 'c\'è «Aggiungi immagini o file»')
+    await p.locator('.sp2-info [data-action="sps-all-togli"]').scroll_into_view_if_needed(); await p.wait_for_timeout(400)   # un menu si chiude se la pagina scorre
+    await p.click('.sp2-info [data-action="sps-all-togli"]'); await p.wait_for_timeout(300)
+    await p.click('[data-action="sps-all-togli-ok"]'); await p.wait_for_timeout(500)
+    n = await p.evaluate("(__st().spazi.find(x => x.id === __st().spazioId).allegati || []).length")
+    ok(n == 0, 'il file si toglie (dopo la conferma)')
+    ok(not p.errs, 'nessun errore (%s)' % p.errs[:2])
+    await ctx.close()
+    # telefono
+    ctx, p = await aperta(b, 390, 844, True)
+    ok(await p.locator('.ht-stats').count() == 0, 'telefono: niente quattro numeri in Home')
+    t = await p.evaluate("(() => { const h = document.querySelector('.ht-ciao'); return h ? [h.scrollWidth, h.clientWidth, h.innerText] : null; })()")
+    ok(t and t[0] <= t[1] + 1 and ', ' in t[2], 'telefono: il saluto si legge intero (%s)' % (t,))
+    pid = await p.evaluate("__st().progetti[0].id")
+    await p.evaluate("__vai('progetto', %r)" % pid); await p.wait_for_timeout(900)
+    w = await p.evaluate("Math.max(0, ...[...document.querySelectorAll('.step.chat-step')].map(x => x.getBoundingClientRect().width))")
+    ok(30 < w < 60, 'telefono: il tasto della scheda nella barra in basso è piccolo come quello della chat (%d px)' % w)
+    ok(not p.errs, 'nessun errore (%s)' % p.errs[:2])
+    await ctx.close()
+
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(executable_path=CHROME)
         await chat(b)
         await cestino(b)
+        await pulizia(b)
         await b.close()
     print('\n'.join(e for e in errori if 'ERR_FAILED' not in e) or 'NESSUN ERRORE')
 asyncio.run(main())
