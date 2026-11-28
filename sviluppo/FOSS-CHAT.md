@@ -849,3 +849,8 @@ Sul Mac di Davide git e python non ci sono più: `pubblica.pl` carica le modific
 - `chat_conversazioni.solo_avvisi`: nessuno ci scrive (`chat_prima_del_messaggio` blocca chiunque sia collegato); `chat_elenco` lo restituisce.
 - Nella chat: al posto della casella una riga «Qui arrivano solo avvisi…», niente nome/foto del mittente, niente «Rispondi» (si può inoltrare, fissare, ecc.). In tutte le chat un indirizzo email nel testo ora si tocca e apre la mail.
 - SQL in `sviluppo/sql/richieste_sito.sql`. Prova automatica: `prova28.py` (il finto Supabase crea la chat di avvisi con `window.__AVVISI = true`).
+
+## FOSS.chat 2.9.20 — negli avvisi non si scrive da nessuna parte; data nella richiesta
+
+- Davide non vuole poter scrivere negli avvisi e poi ricevere un errore: ogni via è chiusa PRIMA di partire (`soloAvvisi()` in `01-base.js`): testo, file incollati o trascinati (niente velo «Lascia qui»), anteprima foto/video, GIF, sticker, lavori («Crea un lavoro di FOSS» e «Importa chat di WhatsApp» tolti dal menu della chat), risposta dall'avviso dell'app per computer (`risposta: false` e `rispondiDaAvviso` non manda), e la chat non compare tra le destinazioni di «Inoltra» e «Invia a…» (condivisione). Il blocco nel database resta come ultima difesa.
+- La richiesta riporta la data: nel messaggio in chat «📩 Nuova richiesta dal sito · GG/MM/AAAA HH:MM» (ora di Roma), e la data dell'evento ora è «Data o periodo». Nell'oggetto della mail (sito, `index.html`): «Nuovo contatto del GG/MM/AAAA: nome · tipo · periodo».

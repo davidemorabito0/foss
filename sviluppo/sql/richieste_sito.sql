@@ -62,11 +62,11 @@ begin
   if new.spam then return null; end if;
   select id into v_conv from chat_conversazioni where solo_avvisi and nome = 'Richieste dal sito' order by creata_il limit 1;
   if v_conv is null then return null; end if;
-  v_t := '📩 *Nuova richiesta dal sito*' || E'\n' ||
+  v_t := '📩 *Nuova richiesta dal sito* · ' || to_char(new.creato_il at time zone 'Europe/Rome', 'DD/MM/YYYY HH24:MI') || E'\n' ||
          '*' || new.nome || '*' || coalesce(' · ' || new.tipo_progetto, '') || E'\n\n' ||
          'Email: ' || new.email ||
          coalesce(E'\nTelefono: ' || new.telefono, '') ||
-         coalesce(E'\nData: ' || new.data_evento, '') ||
+         coalesce(E'\nData o periodo: ' || new.data_evento, '') ||
          coalesce(E'\nLuogo: ' || new.luogo, '') ||
          coalesce(E'\nBudget: ' || new.budget, '') ||
          coalesce(E'\nCome mi ha trovato: ' || new.provenienza, '') ||

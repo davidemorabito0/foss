@@ -146,7 +146,7 @@ function vediLavoro(ref){
   v.querySelector('.foglio').classList.add('foglio-lav');
 }
 async function mandaLavoro(ref, testo){
-  const c = S.convs.get(S.aperta); if(!c || !ref || !ref.id) return;
+  const c = S.convs.get(S.aperta); if(!c || c.solo_avvisi || !ref || !ref.id) return;
   const m = nuovoLocale('lavoro', {testo: testo || null, media: {lavoro: {id: ref.id, org: ref.org, n: String(ref.n || ref.nome || 'Lavoro').slice(0, 120)}}});
   S.risposta = null; disegnaScrivi(); mettiInLista(m); suono('invio');
   try{ await salvaMessaggio(m); }catch(e){ m._stato = 'errore'; ridisegnaMessaggio(m.id); errore(e, 'Lavoro non condiviso'); }

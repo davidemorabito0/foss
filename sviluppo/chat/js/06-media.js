@@ -68,7 +68,7 @@ function infoVideo(file){
 /* ---------- prima di mandare: anteprima, didascalia, disegno ---------- */
 let ai = null;
 function anteprimaInvio(files, modo){
-  if(!S.aperta){ return; }
+  if(!S.aperta || soloAvvisi()){ return; }
   files = files.slice(0, 30);
   if(!ai) ai = {voci: [], i: 0, modo};
   files.forEach(f => ai.voci.push({file: f, did: '', url: /^(image|video)\//.test(f.type) && !/svg/.test(f.type) ? URL.createObjectURL(f) : '', modo}));
@@ -109,7 +109,7 @@ function disegnaAnteprima(){
   if(!tocco()) d.focus();
 }
 async function mandaAnteprima(){
-  if(!ai) return;
+  if(!ai || soloAvvisi()) return;
   const voci = ai.voci.slice(), conv = S.aperta;
   const risp = S.risposta; S.risposta = null;
   chiudiAnteprima(); disegnaScrivi();

@@ -167,7 +167,7 @@ async function cercaGif(){
   finally{ if(giro === GIFW.giro){ GIFW.carica = false; ridisegnaGif(); } }
 }
 async function mandaGiphy(x){
-  if(!S.aperta) return;
+  if(!S.aperta || soloAvvisi()) return;
   /* l'indirizzo pulito di GIPHY (senza «?...»): e' quello che il database accetta */
   const url = /^[A-Za-z0-9]{1,40}$/.test(x.id || '') ? 'https://media.giphy.com/media/' + x.id + '/giphy.mp4' : String(x.mp4 || '').split('?')[0];
   const m = nuovoLocale('video', {media: {gif: true, url, w: x.w || 200, h: x.h || 200, giphy: x.id}});

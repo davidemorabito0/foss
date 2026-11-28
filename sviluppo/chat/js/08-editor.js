@@ -347,7 +347,7 @@ async function salvaInRaccolta(m, tipo){
   }catch(e){ toast('Non riesco a salvarlo.'); }
 }
 async function mandaDaRaccolta(x){
-  const conv = S.aperta; if(!conv) return;
+  const conv = S.aperta; if(!conv || soloAvvisi(conv)) return;
   if(x.tipo === 'gif'){
     /* una GIF salvata: la copio nella cartella della chat */
     const ext = estensione(x.path) || 'gif';
@@ -369,7 +369,7 @@ async function mandaDaRaccolta(x){
   try{ await salvaMessaggio(m); }catch(e){ m._stato = 'errore'; ridisegnaMessaggio(m.id); errore(e, 'Sticker non inviato'); }
 }
 async function mandaStickerFoss(nome){
-  if(!S.aperta) return;
+  if(!S.aperta || soloAvvisi()) return;
   const m = nuovoLocale('sticker', {media: {path: 'foss:' + nome, w: 512, h: 512}});
   S.risposta = null; disegnaScrivi(); mettiInLista(m); suono('invio');
   try{ await salvaMessaggio(m); }catch(e){ m._stato = 'errore'; ridisegnaMessaggio(m.id); errore(e, 'Sticker non inviato'); }

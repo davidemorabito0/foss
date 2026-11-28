@@ -140,7 +140,7 @@ function pulisciMedia(md){
   return Object.keys(o).length ? o : null;
 }
 async function mandaTesto(opz){
-  const t = el('testoIn'); if(!t) return;
+  const t = el('testoIn'); if(!t || soloAvvisi()) return;
   if(S.modifica) return salvaModifica();
   const testo = t.value.replace(/\s+$/, '').replace(/^\n+/, '');
   if(!testo.trim()) return;
@@ -177,7 +177,7 @@ function annullaCaricamento(id){
 }
 /* un file pronto (gia' compresso): lo carico con la barra e poi mando il messaggio */
 async function inviaPreparato(conv, tipo, p, extra){
-  const c = S.convs.get(conv); if(!c) return;
+  const c = S.convs.get(conv); if(!c || c.solo_avvisi) return;
   const m = nuovoLocale(tipo, {media: Object.assign({locale: URL.createObjectURL(p.blob)}, p.media || {}, extra || {}), _avanza: 0}, conv);
   m._file = p;
   mettiInLista(m);
@@ -498,6 +498,7 @@ document.addEventListener('pointerdown', e => {
 
 /* ---------- incollare e trascinare (anche GIF da altre app) ---------- */
 function incolla(e){
+  if(soloAvvisi()) return;
   const f = Array.from((e.clipboardData && e.clipboardData.files) || []);
   if(f.length){ e.preventDefault(); anteprimaInvio(f); }
 }
@@ -505,13 +506,13 @@ function attivaTrascina(zona){
   /* 2.9.12: la zona resta la stessa cambiando chat: si attiva una volta sola (prima ogni file arrivava doppio) */
   if(zona._trascina) return; zona._trascina = true;
   let n = 0, velo = null;
-  zona.addEventListener('dragenter', e => { if(!Array.from(e.dataTransfer.types || []).includes('Files')) return; e.preventDefault(); n++;
+  zona.addEventListener('dragenter', e => { if(soloAvvisi()) return; if(!Array.from(e.dataTransfer.types || []).includes('Files')) return; e.preventDefault(); n++;
     if(!velo){ velo = document.createElement('div'); velo.className = 'trascina'; velo.innerHTML = '<span>Lascia qui per inviare</span>'; zona.appendChild(velo); } });
   zona.addEventListener('dragover', e => { if(velo) e.preventDefault(); });
   zona.addEventListener('dragleave', () => { n--; if(n <= 0 && velo){ velo.remove(); velo = null; n = 0; } });
   zona.addEventListener('drop', e => {
     if(velo){ velo.remove(); velo = null; } n = 0;
-    const f = Array.from(e.dataTransfer.files || []); if(!f.length) return;
+    const f = Array.from(e.dataTransfer.files || []); if(!f.length || soloAvvisi()) return;
     e.preventDefault(); anteprimaInvio(f);
   });
 }

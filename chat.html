@@ -1564,7 +1564,7 @@ const SUPA_KEY = 'sb_publishable_f5Kjp6NHT9yTxr1bhWJjhg_4y72V-Kj';
 const VAPID_PUBBLICA = 'BNlGbW4nZrXmx8DioKxnl7ubULVOr5_6CAKvpuQYoiXeObmxYAzGU6UrkExx2zu1hACmtRNDcpoMh_ARQ0GSmlw';
 /* il server dei file sul NAS (es. 'https://media.foss.team'). Vuoto = si usa Supabase. */
 const MEDIA_NAS = 'https://media.foss.team';
-const VERSIONE = 'chat-2.9.19';
+const VERSIONE = 'chat-2.9.20';
 /* i temi colore: gli stessi di FOSS. Il predefinito per tutti è Brand (blu e giallo). */
 const TEMI_COLORE = [
   {id:'brand',   nome:'Brand',    ds:'Navy e ambra, il predefinito', c:['#0D1926','#1A3149','#FFAD01']},
@@ -1844,6 +1844,8 @@ const S = {
   menzBozza: [], lavBozza: [],   // menzioni e lavori scelti mentre scrivo
   selezione: null,          // Set dei messaggi scelti (modalita' selezione)
 };
+/* 2.9.20: una chat di soli avvisi («Richieste dal sito»): da qui non parte nessun messaggio */
+function soloAvvisi(id){ const c = S.convs.get(id || S.aperta); return !!(c && c.solo_avvisi); }
 function nomeDi(id){
   if(id === S.io) return 'Tu';
   const p = S.persone.get(id);
@@ -3558,7 +3560,7 @@ function pulisciMedia(md){
   return Object.keys(o).length ? o : null;
 }
 async function mandaTesto(opz){
-  const t = el('testoIn'); if(!t) return;
+  const t = el('testoIn'); if(!t || soloAvvisi()) return;
   if(S.modifica) return salvaModifica();
   const testo = t.value.replace(/\s+$/, '').replace(/^\n+/, '');
   if(!testo.trim()) return;
@@ -3595,7 +3597,7 @@ function annullaCaricamento(id){
 }
 /* un file pronto (gia' compresso): lo carico con la barra e poi mando il messaggio */
 async function inviaPreparato(conv, tipo, p, extra){
-  const c = S.convs.get(conv); if(!c) return;
+  const c = S.convs.get(conv); if(!c || c.solo_avvisi) return;
   const m = nuovoLocale(tipo, {media: Object.assign({locale: URL.createObjectURL(p.blob)}, p.media || {}, extra || {}), _avanza: 0}, conv);
   m._file = p;
   mettiInLista(m);
@@ -3916,6 +3918,7 @@ document.addEventListener('pointerdown', e => {
 
 /* ---------- incollare e trascinare (anche GIF da altre app) ---------- */
 function incolla(e){
+  if(soloAvvisi()) return;
   const f = Array.from((e.clipboardData && e.clipboardData.files) || []);
   if(f.length){ e.preventDefault(); anteprimaInvio(f); }
 }
@@ -3923,13 +3926,13 @@ function attivaTrascina(zona){
   /* 2.9.12: la zona resta la stessa cambiando chat: si attiva una volta sola (prima ogni file arrivava doppio) */
   if(zona._trascina) return; zona._trascina = true;
   let n = 0, velo = null;
-  zona.addEventListener('dragenter', e => { if(!Array.from(e.dataTransfer.types || []).includes('Files')) return; e.preventDefault(); n++;
+  zona.addEventListener('dragenter', e => { if(soloAvvisi()) return; if(!Array.from(e.dataTransfer.types || []).includes('Files')) return; e.preventDefault(); n++;
     if(!velo){ velo = document.createElement('div'); velo.className = 'trascina'; velo.innerHTML = '<span>Lascia qui per inviare</span>'; zona.appendChild(velo); } });
   zona.addEventListener('dragover', e => { if(velo) e.preventDefault(); });
   zona.addEventListener('dragleave', () => { n--; if(n <= 0 && velo){ velo.remove(); velo = null; n = 0; } });
   zona.addEventListener('drop', e => {
     if(velo){ velo.remove(); velo = null; } n = 0;
-    const f = Array.from(e.dataTransfer.files || []); if(!f.length) return;
+    const f = Array.from(e.dataTransfer.files || []); if(!f.length || soloAvvisi()) return;
     e.preventDefault(); anteprimaInvio(f);
   });
 }
@@ -4049,7 +4052,7 @@ function infoVideo(file){
 /* ---------- prima di mandare: anteprima, didascalia, disegno ---------- */
 let ai = null;
 function anteprimaInvio(files, modo){
-  if(!S.aperta){ return; }
+  if(!S.aperta || soloAvvisi()){ return; }
   files = files.slice(0, 30);
   if(!ai) ai = {voci: [], i: 0, modo};
   files.forEach(f => ai.voci.push({file: f, did: '', url: /^(image|video)\//.test(f.type) && !/svg/.test(f.type) ? URL.createObjectURL(f) : '', modo}));
@@ -4090,7 +4093,7 @@ function disegnaAnteprima(){
   if(!tocco()) d.focus();
 }
 async function mandaAnteprima(){
-  if(!ai) return;
+  if(!ai || soloAvvisi()) return;
   const voci = ai.voci.slice(), conv = S.aperta;
   const risp = S.risposta; S.risposta = null;
   chiudiAnteprima(); disegnaScrivi();
@@ -4774,7 +4777,7 @@ async function salvaInRaccolta(m, tipo){
   }catch(e){ toast('Non riesco a salvarlo.'); }
 }
 async function mandaDaRaccolta(x){
-  const conv = S.aperta; if(!conv) return;
+  const conv = S.aperta; if(!conv || soloAvvisi(conv)) return;
   if(x.tipo === 'gif'){
     /* una GIF salvata: la copio nella cartella della chat */
     const ext = estensione(x.path) || 'gif';
@@ -4796,7 +4799,7 @@ async function mandaDaRaccolta(x){
   try{ await salvaMessaggio(m); }catch(e){ m._stato = 'errore'; ridisegnaMessaggio(m.id); errore(e, 'Sticker non inviato'); }
 }
 async function mandaStickerFoss(nome){
-  if(!S.aperta) return;
+  if(!S.aperta || soloAvvisi()) return;
   const m = nuovoLocale('sticker', {media: {path: 'foss:' + nome, w: 512, h: 512}});
   S.risposta = null; disegnaScrivi(); mettiInLista(m); suono('invio');
   try{ await salvaMessaggio(m); }catch(e){ m._stato = 'errore'; ridisegnaMessaggio(m.id); errore(e, 'Sticker non inviato'); }
@@ -5292,7 +5295,7 @@ function disegnaCerca(){
 /* ---------- inoltra ---------- */
 function inoltra(msgs){
   const scelte = new Set();
-  const convs = convVisibili().filter(c => !c.bloccata || S.sbloccate.has(c.id));
+  const convs = convVisibili().filter(c => !c.solo_avvisi && (!c.bloccata || S.sbloccate.has(c.id)));
   const corpo = q => {
     q = (q || '').toLowerCase();
     return '<div class="cerca" style="padding:4px 0 8px"><label>'+svg('cerca')+'<input id="inoCerca" placeholder="Cerca" value="'+esc(q)+'"></label></div><div style="margin:0 -24px">'+
@@ -5629,7 +5632,7 @@ async function cercaGif(){
   finally{ if(giro === GIFW.giro){ GIFW.carica = false; ridisegnaGif(); } }
 }
 async function mandaGiphy(x){
-  if(!S.aperta) return;
+  if(!S.aperta || soloAvvisi()) return;
   /* l'indirizzo pulito di GIPHY (senza «?...»): e' quello che il database accetta */
   const url = /^[A-Za-z0-9]{1,40}$/.test(x.id || '') ? 'https://media.giphy.com/media/' + x.id + '/giphy.mp4' : String(x.mp4 || '').split('?')[0];
   const m = nuovoLocale('video', {media: {gif: true, url, w: x.w || 200, h: x.h || 200, giphy: x.id}});
@@ -5872,8 +5875,8 @@ document.addEventListener('click', async e => {
         ['Seleziona messaggi', 'seleziona', () => avviaSelezione()],
         ['Messaggi importanti', 'stella', () => apriInfo('importanti')]].concat(
         nFis ? [['Messaggi fissati', 'spillo', elencoFissati]] : [],
-        [['Crea un lavoro di FOSS', 'lavoro', () => creaLavoro({})]],
-        S.adminFoss ? [['Importa chat di WhatsApp', 'importa', importaWhatsApp]] : [],
+        c.solo_avvisi ? [] : [['Crea un lavoro di FOSS', 'lavoro', () => creaLavoro({})]],
+        S.adminFoss && !c.solo_avvisi ? [['Importa chat di WhatsApp', 'importa', importaWhatsApp]] : [],
         c.tipo === 'privata' && altro(c) !== S.io ? [['Dai un colpetto', 'mano', () => colpetto(altro(c))]] : [], [
         null,
         [c.silenziata ? 'Riattiva notifiche' : 'Silenzia notifiche', c.silenziata ? 'campana' : 'silenzia', () => impostaMembro(c, {silenziata: !c.silenziata})],
@@ -6045,7 +6048,7 @@ async function prendiCondivisi(){
   }catch(e){ console.warn('condivisi', e); }
 }
 function scegliChatPerCondivisi(files, testo){
-  const convs = convVisibili().filter(c => !c.bloccata);
+  const convs = convVisibili().filter(c => !c.bloccata && !c.solo_avvisi);
   const anteprima = files.length ? '<div class="condivisi-anteprima">'+files.slice(0, 6).map(f => /^image/.test(f.type) ? '<img src="'+URL.createObjectURL(f)+'" alt="">' : /^video/.test(f.type) ? '<video src="'+URL.createObjectURL(f)+'" muted></video>' : '<span>'+esc(f.name)+'</span>').join('')+'</div>' : '';
   const v = foglio('Invia a…', anteprima + (testo ? '<p style="white-space:pre-wrap;color:var(--testo)">'+esc(testo)+'</p>' : '')+'<div style="margin:0 -24px">'+
     convs.map(c => '<button class="voce" data-dest="'+c.id+'">'+avatarConv(c)+'<span class="vc"><b>'+esc(nomeConv(c))+'</b></span></button>').join('')+'</div>', [['Annulla']]);
@@ -7132,7 +7135,7 @@ function vediLavoro(ref){
   v.querySelector('.foglio').classList.add('foglio-lav');
 }
 async function mandaLavoro(ref, testo){
-  const c = S.convs.get(S.aperta); if(!c || !ref || !ref.id) return;
+  const c = S.convs.get(S.aperta); if(!c || c.solo_avvisi || !ref || !ref.id) return;
   const m = nuovoLocale('lavoro', {testo: testo || null, media: {lavoro: {id: ref.id, org: ref.org, n: String(ref.n || ref.nome || 'Lavoro').slice(0, 120)}}});
   S.risposta = null; disegnaScrivi(); mettiInLista(m); suono('invio');
   try{ await salvaMessaggio(m); }catch(e){ m._stato = 'errore'; ridisegnaMessaggio(m.id); errore(e, 'Lavoro non condiviso'); }
@@ -8340,7 +8343,7 @@ function avvisoDesktop(m, c, o){
     if(o.promemoria){ titolo = '⏰ Promemoria' + (gruppo ? ' · ' + nomeConv(c) : ''); testo = riservata ? 'Un messaggio da rivedere' : chi + ': ' + testoAnteprima(m); }
     const p = S.persone.get(m.autore) || {};
     window.fossDesktop.avviso({vista: 'chat', titolo, testo, foto: riservata ? '' : fotoSicura(p.foto),
-                               hash: '#c=' + c.id + '&m=' + m.id, suono: false, risposta: !o.promemoria});
+                               hash: '#c=' + c.id + '&m=' + m.id, suono: false, risposta: !o.promemoria && !c.solo_avvisi});   /* 2.9.20: agli avvisi non si risponde */
     if(o.colpetto) window.fossDesktop.attenzione();
   }catch(e){}
 }
@@ -8349,7 +8352,7 @@ function avvisoDesktop(m, c, o){
 async function rispondiDaAvviso(conv, msg, testo){
   const c = conv && S.convs.get(conv);
   testo = String(testo || '').replace(/\s+$/, '').slice(0, 6000);
-  if(!c || !testo.trim()) return false;
+  if(!c || c.solo_avvisi || !testo.trim()) return false;
   const m = nuovoLocale('testo', {testo, risponde_a: c.tipo === 'gruppo' && msg && trovaMsg(conv, msg) ? msg : null}, conv);
   mettiInLista(m);
   try{ await salvaMessaggio(m); segnaLetto(conv); return true; }

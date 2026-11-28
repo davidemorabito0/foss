@@ -290,7 +290,7 @@ function disegnaCerca(){
 /* ---------- inoltra ---------- */
 function inoltra(msgs){
   const scelte = new Set();
-  const convs = convVisibili().filter(c => !c.bloccata || S.sbloccate.has(c.id));
+  const convs = convVisibili().filter(c => !c.solo_avvisi && (!c.bloccata || S.sbloccate.has(c.id)));
   const corpo = q => {
     q = (q || '').toLowerCase();
     return '<div class="cerca" style="padding:4px 0 8px"><label>'+svg('cerca')+'<input id="inoCerca" placeholder="Cerca" value="'+esc(q)+'"></label></div><div style="margin:0 -24px">'+

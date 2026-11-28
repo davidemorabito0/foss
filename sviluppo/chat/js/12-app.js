@@ -128,8 +128,8 @@ document.addEventListener('click', async e => {
         ['Seleziona messaggi', 'seleziona', () => avviaSelezione()],
         ['Messaggi importanti', 'stella', () => apriInfo('importanti')]].concat(
         nFis ? [['Messaggi fissati', 'spillo', elencoFissati]] : [],
-        [['Crea un lavoro di FOSS', 'lavoro', () => creaLavoro({})]],
-        S.adminFoss ? [['Importa chat di WhatsApp', 'importa', importaWhatsApp]] : [],
+        c.solo_avvisi ? [] : [['Crea un lavoro di FOSS', 'lavoro', () => creaLavoro({})]],
+        S.adminFoss && !c.solo_avvisi ? [['Importa chat di WhatsApp', 'importa', importaWhatsApp]] : [],
         c.tipo === 'privata' && altro(c) !== S.io ? [['Dai un colpetto', 'mano', () => colpetto(altro(c))]] : [], [
         null,
         [c.silenziata ? 'Riattiva notifiche' : 'Silenzia notifiche', c.silenziata ? 'campana' : 'silenzia', () => impostaMembro(c, {silenziata: !c.silenziata})],
@@ -301,7 +301,7 @@ async function prendiCondivisi(){
   }catch(e){ console.warn('condivisi', e); }
 }
 function scegliChatPerCondivisi(files, testo){
-  const convs = convVisibili().filter(c => !c.bloccata);
+  const convs = convVisibili().filter(c => !c.bloccata && !c.solo_avvisi);
   const anteprima = files.length ? '<div class="condivisi-anteprima">'+files.slice(0, 6).map(f => /^image/.test(f.type) ? '<img src="'+URL.createObjectURL(f)+'" alt="">' : /^video/.test(f.type) ? '<video src="'+URL.createObjectURL(f)+'" muted></video>' : '<span>'+esc(f.name)+'</span>').join('')+'</div>' : '';
   const v = foglio('Invia a…', anteprima + (testo ? '<p style="white-space:pre-wrap;color:var(--testo)">'+esc(testo)+'</p>' : '')+'<div style="margin:0 -24px">'+
     convs.map(c => '<button class="voce" data-dest="'+c.id+'">'+avatarConv(c)+'<span class="vc"><b>'+esc(nomeConv(c))+'</b></span></button>').join('')+'</div>', [['Annulla']]);

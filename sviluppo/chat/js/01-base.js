@@ -10,7 +10,7 @@ const SUPA_KEY = 'sb_publishable_f5Kjp6NHT9yTxr1bhWJjhg_4y72V-Kj';
 const VAPID_PUBBLICA = 'BNlGbW4nZrXmx8DioKxnl7ubULVOr5_6CAKvpuQYoiXeObmxYAzGU6UrkExx2zu1hACmtRNDcpoMh_ARQ0GSmlw';
 /* il server dei file sul NAS (es. 'https://media.foss.team'). Vuoto = si usa Supabase. */
 const MEDIA_NAS = 'https://media.foss.team';
-const VERSIONE = 'chat-2.9.19';
+const VERSIONE = 'chat-2.9.20';
 /* i temi colore: gli stessi di FOSS. Il predefinito per tutti è Brand (blu e giallo). */
 const TEMI_COLORE = [
   {id:'brand',   nome:'Brand',    ds:'Navy e ambra, il predefinito', c:['#0D1926','#1A3149','#FFAD01']},
@@ -290,6 +290,8 @@ const S = {
   menzBozza: [], lavBozza: [],   // menzioni e lavori scelti mentre scrivo
   selezione: null,          // Set dei messaggi scelti (modalita' selezione)
 };
+/* 2.9.20: una chat di soli avvisi («Richieste dal sito»): da qui non parte nessun messaggio */
+function soloAvvisi(id){ const c = S.convs.get(id || S.aperta); return !!(c && c.solo_avvisi); }
 function nomeDi(id){
   if(id === S.io) return 'Tu';
   const p = S.persone.get(id);
