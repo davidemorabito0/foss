@@ -3231,6 +3231,38 @@ body.sto-spostando .hm-spazi.griglia{scroll-snap-type:none}
 .mov-add input{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:7px 9px;
   font-size:12.5px;outline:none;min-width:0;width:100%}
 .mov-add input:focus{border-color:var(--amber)}
+/* v85: «Pagata a» e correzione di un movimento */
+.mov-mod{margin:6px 0;padding:8px;border-radius:10px;background:var(--amber-soft);border:1px solid var(--amber)}
+.mov-mod-b{display:flex;gap:6px;justify-content:flex-end}
+@media (max-width:640px){ .mov .nt{white-space:normal} .mov .mov-a{display:flex;margin:2px 0 0} }
+.mov-chi{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
+.mov-chi svg{width:14px;height:14px;flex:none}
+.mov-chi select{flex:1;min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:12.5px;color:var(--text)}
+.mov .mov-a{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-style:normal;font-size:11.5px;color:var(--dim)}
+.mov .mov-a svg{width:11px;height:11px}
+/* v85: compensi nel profilo */
+.comp-per{flex-wrap:wrap;width:fit-content;max-width:100%;margin-bottom:12px}
+.comp-tot{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.comp-tot span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.comp-tot b{font-size:28px;font-weight:700;color:var(--text);line-height:1.15}
+.comp-gr{display:flex;align-items:flex-end;gap:2px;height:120px;padding-bottom:1px;border-bottom:1px solid var(--line)}
+.comp-gr .col{position:relative;flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;outline:none;cursor:default}
+.comp-gr .col i{display:block;width:100%;max-width:28px;margin:0 auto;border-radius:4px 4px 0 0;background:var(--amber);transition:opacity .15s}
+.comp-gr:hover .col i{opacity:.55}
+.comp-gr .col:hover i,.comp-gr .col:focus i{opacity:1}
+.comp-gr .col:hover::after,.comp-gr .col:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  white-space:nowrap;padding:5px 8px;border-radius:8px;background:var(--text);color:var(--surface);font-size:11.5px;font-weight:600;z-index:3;pointer-events:none}
+.comp-gr .col:first-child:hover::after,.comp-gr .col:first-child:focus::after{left:0;transform:none}
+.comp-gr .col:last-child:hover::after,.comp-gr .col:last-child:focus::after{left:auto;right:0;transform:none}
+.comp-ax{display:flex;gap:2px;margin-top:5px}
+.comp-ax span{flex:1;min-width:0;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:visible;text-align:left}
+.comp-vuoto{padding:28px 0;text-align:center;color:var(--mute);font-size:13px;border:1.5px dashed var(--line);border-radius:12px}
+.comp-lista{display:flex;flex-direction:column;gap:8px}
+.comp-r{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;align-items:center;gap:10px;font-size:13px}
+.comp-r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.comp-r .b{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.comp-r .b i{display:block;height:100%;border-radius:4px;background:var(--amber)}
+.comp-r b{font-weight:600;color:var(--text)}
 
 /* ---------- DATE DEL LAVORO ---------- */
 .date-l{display:flex;flex-direction:column}
@@ -8565,7 +8597,8 @@ function renderProfilo(){
 
   h += cartaProfessioni();
   h += cartaTeam();
-  h += cartaModelli() + cartaSoldi();
+  h += cartaGuadagni() + cartaModelli() + cartaSoldi() + cartaPagati();
+  setTimeout(()=>caricaCompensi(), 0);
 
   /* i tuoi dati */
   h += '<div class="card">'+pfTesta('salva','I tuoi dati','Esporta progetti, task, note e registro. Tieni sempre una copia del tuo lavoro.')+
@@ -10284,6 +10317,7 @@ function soldiHTML(p){
   '</div>';
 }
 
+let contiMod = null;          // v85: il movimento che sto correggendo {pid, k, id}
 function modaleConti(pid){
   const p = state.progetti.find(x=>x.id===pid); if(!p) return;
   const scrive = scriveSoldi();
@@ -10293,16 +10327,31 @@ function modaleConti(pid){
   const oggi = isoDi(OGGI);
   const movimenti = (k, ph) => {
     const lista = (c[k]||[]).slice().sort((a,b)=>String(a.d||'').localeCompare(String(b.d||'')));
-    return (lista.length ? lista.map(m=>'<div class="mov"><span class="d mono">'+(m.d? dataBreve(m.d) : '—')+'</span>'+
-        '<span class="nt">'+esc(m.nota||(k==='incassi'?'Incasso':'Spesa'))+'</span><b class="mono">'+euro(Number(m.importo)||0)+'</b>'+
-        (scrive? '<button class="iconbtn" data-action="conti-togli" data-pid="'+pid+'" data-k="'+k+'" data-id="'+esc(m.id)+'" title="Togli" aria-label="Togli">'+svg('x',2.4)+'</button>' : '')+
+    return (lista.length ? lista.map(m=>(scrive && contiMod && contiMod.pid===pid && contiMod.k===k && contiMod.id===m.id)
+      /* v85: il movimento si corregge qui, senza cancellarlo */
+      ? '<div class="mov-add mov-mod">'+
+          '<input type="date" id="ct_mod_d" value="'+esc(m.d||oggi)+'" aria-label="Giorno">'+
+          '<input id="ct_mod_i" inputmode="decimal" value="'+esc(String(Number(m.importo)||'').replace('.',','))+'" aria-label="Importo">'+
+          '<input id="ct_mod_n" value="'+esc(m.nota||'')+'" placeholder="Nota" maxlength="60" aria-label="Nota">'+
+          '<span class="mov-mod-b"><button class="btn sm" data-action="conti-mod-no" data-pid="'+pid+'">Annulla</button>'+
+          '<button class="btn sm primary" data-action="conti-mod-ok" data-pid="'+pid+'">'+svg('check')+'Salva</button></span>'+
+          (k==='spese' && personeOrg().length ? '<label class="mov-chi">'+svg('user',2)+'<span>Pagata a</span><select id="ct_mod_a" aria-label="Collaboratore pagato">'+
+            '<option value="">Nessun collaboratore</option>'+personeOrg().map(u=>'<option value="'+esc(u.id)+'"'+(m.a===u.id?' selected':'')+'>'+esc(u.nome)+'</option>').join('')+'</select></label>' : '')+
+        '</div>'
+      : '<div class="mov"><span class="d mono">'+(m.d? dataBreve(m.d) : '—')+'</span>'+
+        '<span class="nt">'+esc(m.nota||(k==='incassi'?'Incasso':'Spesa'))+(m.a && nomePagato(m.a) ? '<em class="mov-a">'+svg('user',2.2)+esc(nomePagato(m.a))+'</em>' : '')+'</span><b class="mono">'+euro(Number(m.importo)||0)+'</b>'+
+        (scrive? '<button class="iconbtn" data-action="conti-mod" data-pid="'+pid+'" data-k="'+k+'" data-id="'+esc(m.id)+'" title="Modifica" aria-label="Modifica">'+svg('pen',2.2)+'</button>'+
+          '<button class="iconbtn" data-action="conti-togli" data-pid="'+pid+'" data-k="'+k+'" data-id="'+esc(m.id)+'" title="Togli" aria-label="Togli">'+svg('x',2.4)+'</button>' : '')+
       '</div>').join('')
       : '<div class="mov vuoto">'+(k==='incassi'? 'Ancora nessun incasso.' : 'Nessuna spesa.')+'</div>')+
     (scrive? '<div class="mov-add" data-k="'+k+'">'+
         '<input type="date" id="ct_'+k+'_d" value="'+oggi+'" aria-label="Giorno">'+
         '<input id="ct_'+k+'_i" inputmode="decimal" placeholder="€" aria-label="Importo">'+
         '<input id="ct_'+k+'_n" placeholder="'+ph+'" maxlength="60" aria-label="Nota">'+
-        '<button class="btn sm" data-action="conti-add" data-pid="'+pid+'" data-k="'+k+'">'+svg('plus')+'<span>Aggiungi</span></button></div>' : '');
+        '<button class="btn sm" data-action="conti-add" data-pid="'+pid+'" data-k="'+k+'">'+svg('plus')+'<span>Aggiungi</span></button>'+
+        (k==='spese' && personeOrg().length ? '<label class="mov-chi">'+svg('user',2)+'<span>Pagata a</span><select id="ct_spese_a" aria-label="Collaboratore pagato">'+
+          '<option value="">Nessun collaboratore</option>'+personeOrg().map(u=>'<option value="'+esc(u.id)+'">'+esc(u.nome)+'</option>').join('')+'</select></label>' : '')+
+      '</div>' : '');
   };
   if(p.personale){
     modale('<h3>Spese</h3><div class="sub-t">'+esc(p.nome)+' · progetto personale</div>'+
@@ -10480,6 +10529,101 @@ function aggiornaCartaCal(){
   const n = el('cartaCal'); if(!n || state.schermo!=='profilo') return;
   const x = document.createElement('div'); x.innerHTML = cartaCalendario();
   if(x.firstChild) n.replaceWith(x.firstChild);
+}
+
+/* ============ COMPENSI AI COLLABORATORI (v85) ============
+   In una spesa si sceglie «Pagata a»: chi paga vede nel Profilo quanto ha pagato a ognuno,
+   chi e' stato pagato vede «Guadagnato lavorando insieme» (lo legge dal database con miei_compensi(),
+   che gli restituisce solo le sue righe: niente note, niente altri soldi del lavoro). */
+const PERIODI = [['30g','30 giorni',30,'giorno'],['3m','3 mesi',91,'settimana'],['6m','6 mesi',182,'mese'],
+                 ['1a','1 anno',365,'mese'],['2a','2 anni',730,'mese'],['4a','4 anni',1461,'trimestre']];
+let periodoPag = '1a', periodoGuad = '1a';
+let compensi = null, compensiT = 0, compensiInCorso = false;
+function nomePagato(id){ const u = state.utenti.find(x=>x.id===id); return u ? u.nome : ''; }
+function fraseePeriodo(k){ return k==='1a' ? 'Nell’ultimo anno' : 'Negli ultimi '+periodoDi(k)[1]; }
+function periodoDi(k){ return PERIODI.find(x=>x[0]===k) || PERIODI[3]; }
+function inizioPeriodo(k){ const t = new Date(OGGI); t.setDate(t.getDate() - periodoDi(k)[2] + 1); return isoDi(t); }
+/* i «secchi» del grafico: giorni, settimane, mesi o trimestri, dal piu' vecchio a oggi */
+function secchiPeriodo(k){
+  const P = periodoDi(k), fine = isoDi(OGGI), da = inizioPeriodo(k), out = [];
+  const mesiC = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+  if(P[3]==='giorno' || P[3]==='settimana'){
+    const passo = P[3]==='giorno' ? 1 : 7, t = new Date(da+'T12:00:00');
+    while(isoDi(t) <= fine){
+      const a = isoDi(t), z = new Date(t); z.setDate(z.getDate()+passo-1);
+      out.push({da:a, a:isoDi(z) > fine ? fine : isoDi(z), l:t.getDate()+' '+mesiC[t.getMonth()]});
+      t.setDate(t.getDate()+passo);
+    }
+  } else {
+    const passo = P[3]==='mese' ? 1 : 3, t = new Date(da+'T12:00:00'); t.setDate(1);
+    if(passo===3) t.setMonth(Math.floor(t.getMonth()/3)*3);
+    while(isoDi(t) <= fine){
+      const z = new Date(t); z.setMonth(z.getMonth()+passo); z.setDate(0);
+      out.push({da:isoDi(t) < da ? da : isoDi(t), a:isoDi(z) > fine ? fine : isoDi(z),
+        l:passo===3 ? 'T'+(Math.floor(t.getMonth()/3)+1)+' '+String(t.getFullYear()).slice(2) : mesiC[t.getMonth()]+(P[2]>400 || t.getMonth()===0 ? ' '+String(t.getFullYear()).slice(2) : '')});
+      t.setMonth(t.getMonth()+passo);
+    }
+  }
+  return out;
+}
+function sceltaPeriodo(azione, ora){
+  return '<div class="seg comp-per" role="group" aria-label="Periodo">'+PERIODI.map(x=>
+    '<button class="'+(x[0]===ora?'on':'')+'" data-action="'+azione+'" data-k="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>';
+}
+/* un solo colore, colonne sottili, il valore al passaggio del mouse (o al tocco) */
+function graficoComp(righe, k){
+  const S = secchiPeriodo(k), v = S.map(b=>righe.filter(r=>r.d>=b.da && r.d<=b.a).reduce((n,r)=>n+r.importo, 0));
+  const max = Math.max(...v, 0);
+  if(!max) return '<div class="comp-vuoto">Niente in questo periodo.</div>';
+  const passoL = Math.ceil(S.length/6);
+  return '<div class="comp-gr" role="img" aria-label="Andamento nel periodo">'+S.map((b,i)=>
+    '<span class="col" tabindex="0" data-tip="'+esc(b.l+' · '+euro(v[i]))+'"><i style="height:'+(v[i] ? Math.max(3, Math.round(v[i]/max*100)) : 0)+'%"></i></span>').join('')+'</div>'+
+    '<div class="comp-ax">'+S.map((b,i)=>'<span>'+(i%passoL===0 ? esc(b.l) : '')+'</span>').join('')+'</div>';
+}
+function barreComp(voci){
+  const max = Math.max(...voci.map(x=>x.v), 0);
+  return '<div class="comp-lista">'+voci.map(x=>'<div class="comp-r"><span class="nm">'+esc(x.n)+'</span>'+
+    '<span class="b"><i style="width:'+Math.max(2, Math.round(x.v/max*100))+'%"></i></span><b class="mono">'+euro(x.v)+'</b></div>').join('')+'</div>';
+}
+/* chi paga: quanto ho pagato ai collaboratori */
+function cartaPagati(){
+  if(!vedeSoldi()) return '';
+  const tutte = [];
+  state.progetti.forEach(p=>{ const c = state.conti && state.conti[p.id]; if(!c) return;
+    (c.spese||[]).forEach(m=>{ if(m.a && /^\d{4}-\d{2}-\d{2}$/.test(String(m.d||''))) tutte.push({d:m.d, importo:Number(m.importo)||0, a:m.a}); }); });
+  let h = '<div class="card" id="cartaPagati">'+pfTesta('users','Pagato ai collaboratori','Quanto hai pagato a chi lavora con te. Ognuno vede la sua parte nel suo profilo.');
+  if(!tutte.length) return h+'<div class="hint" style="margin:0">Quando segni una spesa in un lavoro, scegli <b>Pagata a</b>: qui vedi quanto hai pagato a ognuno, e lui lo vede nel suo profilo.</div></div>';
+  const da = inizioPeriodo(periodoPag), oggi = isoDi(OGGI);
+  const righe = tutte.filter(r=>r.d>=da && r.d<=oggi), tot = righe.reduce((n,r)=>n+r.importo, 0);
+  const per = {}; righe.forEach(r=>{ per[r.a] = (per[r.a]||0) + r.importo; });
+  const voci = Object.keys(per).map(id=>({n:nomePagato(id) || 'Collaboratore', v:per[id]})).sort((a,b)=>b.v-a.v);
+  h += sceltaPeriodo('periodo-pag', periodoPag)+
+    '<div class="comp-tot"><span>Pagato '+esc(fraseePeriodo(periodoPag).toLowerCase())+'</span><b class="mono">'+euro(tot)+'</b></div>'+
+    graficoComp(righe, periodoPag)+(voci.length ? '<div class="lbl" style="margin:14px 0 6px">A chi</div>'+barreComp(voci) : '');
+  return h+'</div>';
+}
+/* chi e' stato pagato: quanto ho guadagnato lavorando insieme */
+function caricaCompensi(forza){
+  if(compensiInCorso || !cloudAttivo() || (!forza && compensi && Date.now()-compensiT < 60000)) return;
+  compensiInCorso = true;
+  sb.rpc('miei_compensi').then(({data, error})=>{
+    compensiInCorso = false; if(error){ console.warn('compensi:', error.message); return; }
+    compensi = (data||[]).map(r=>({d:String(r.d).slice(0,10), importo:Number(r.importo)||0, lavoro:r.lavoro||'Lavoro', da:r.da||''}));
+    compensiT = Date.now();
+    if(state.schermo==='profilo'){ const n = el('cartaGuad'), x = document.createElement('div'); x.innerHTML = cartaGuadagni() || '<i id="cartaGuad" hidden></i>'; if(n && x.firstChild) n.replaceWith(x.firstChild); }
+  }, ()=>{ compensiInCorso = false; });
+}
+function cartaGuadagni(){
+  if(!compensi || !compensi.length) return '<i id="cartaGuad" hidden></i>';
+  const da = inizioPeriodo(periodoGuad), oggi = isoDi(OGGI);
+  const righe = compensi.filter(r=>r.d>=da && r.d<=oggi), tot = righe.reduce((n,r)=>n+r.importo, 0);
+  const perLav = {}; righe.forEach(r=>{ perLav[r.lavoro] = (perLav[r.lavoro]||0) + r.importo; });
+  const chi = Array.from(new Set(compensi.map(r=>r.da).filter(Boolean)));
+  const voci = Object.keys(perLav).map(n=>({n, v:perLav[n]})).sort((a,b)=>b.v-a.v).slice(0,6);
+  return '<div class="card" id="cartaGuad">'+pfTesta('euro','Guadagnato lavorando insieme','I compensi che '+(chi.length===1 ? esc(chi[0]) : 'chi lavora con te')+' ha segnato per te nei lavori.')+
+    sceltaPeriodo('periodo-guad', periodoGuad)+
+    '<div class="comp-tot"><span>'+esc(fraseePeriodo(periodoGuad))+'</span><b class="mono">'+euro(tot)+'</b></div>'+
+    graficoComp(righe, periodoGuad)+(voci.length ? '<div class="lbl" style="margin:14px 0 6px">Per lavoro</div>'+barreComp(voci) : '')+'</div>';
 }
 
 /* ============ SOLDI DI TUTTI I LAVORI ============ */
@@ -10904,7 +11048,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v84';
+const VERSIONE = 'v85';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -11000,6 +11144,7 @@ const GUIDA = [
 ]},
 {id:'soldi', liv:'medio', ic:'euro', t:'Soldi', s:'Preventivi, incassi e spese dei lavori', v:[
   ['Dove si segnano', 'Nella scheda del lavoro: <b>Aggiungi il preventivo</b>, poi <b>Incassi e spese</b> per acconto, saldo e costi. Preventivo e acconto puoi metterli già quando crei il progetto. La scheda ti mostra incassato, da incassare e margine.'],
+  ['Pagare un collaboratore', 'Quando segni una spesa, in <b>Pagata a</b> scegli la persona che hai pagato. Nel tuo Profilo, <b>Pagato ai collaboratori</b> mostra quanto hai pagato a ognuno; lui, nel suo Profilo, vede <b>Guadagnato lavorando insieme</b>, con il grafico degli ultimi 30 giorni, 3 e 6 mesi, 1, 2 e 4 anni. Vede solo i suoi compensi: niente note e niente altri soldi del lavoro. Ogni incasso o spesa si corregge con la <b>matita</b>, senza cancellarlo.'],
   ['Il riepilogo', 'Profilo → <b>Soldi dei lavori</b>: quanto ti devono, quanto hai incassato e speso quest’anno, e i lavori con più da incassare.'],
   ['Chi li vede', 'L’amministratore e chi ha il permesso per i soldi. Di base un guest non vede nessuna cifra; si può dargli anche la sola lettura.']
 ]},
@@ -13857,7 +14002,7 @@ document.addEventListener('click', function(e){
       render(); break; }
 
     /* ---- soldi del lavoro ---- */
-    case 'conti': if(p) modaleConti(p.id); break;
+    case 'conti': contiMod = null; if(p) modaleConti(p.id); break;
     case 'conti-prev':{
       if(!p) break;
       const v = numeroDa(el('ct_prev').value);
@@ -13873,10 +14018,28 @@ document.addEventListener('click', function(e){
       const imp = numeroDa(el('ct_'+k+'_i').value);
       if(!imp || imp<=0){ toast('Scrivi l’importo.','warn','Manca l’importo'); const i = el('ct_'+k+'_i'); if(i) i.focus(); break; }
       const c = contiDi(p.id, true);
-      c[k].push({id:(k==='spese'?'x':'i')+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
-                 d:el('ct_'+k+'_d').value || isoDi(OGGI), importo:imp, nota:(el('ct_'+k+'_n').value||'').trim()});
+      const mv = {id:(k==='spese'?'x':'i')+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+                 d:el('ct_'+k+'_d').value || isoDi(OGGI), importo:imp, nota:(el('ct_'+k+'_n').value||'').trim()};
+      /* v85: la spesa pagata a un collaboratore: lui la vede nel suo profilo («Guadagnato lavorando insieme») */
+      const chi = k==='spese' && el('ct_spese_a') ? el('ct_spese_a').value : '';
+      if(chi && personeOrg().some(u=>u.id===chi)) mv.a = chi;
+      c[k].push(mv);
       azione((k==='spese'? 'Spesa' : 'Incasso')+' di '+esc(euro(imp))+' su <b>'+esc(p.nome)+'</b>');
       modaleConti(p.id); render();
+      break; }
+    case 'periodo-pag': periodoPag = t.dataset.k; { const n = el('cartaPagati'), x = document.createElement('div'); x.innerHTML = cartaPagati(); if(n && x.firstChild) n.replaceWith(x.firstChild); } break;
+    case 'periodo-guad': periodoGuad = t.dataset.k; { const n = el('cartaGuad'), x = document.createElement('div'); x.innerHTML = cartaGuadagni(); if(n && x.firstChild) n.replaceWith(x.firstChild); } break;
+    case 'conti-mod': if(p){ contiMod = {pid:p.id, k:t.dataset.k === 'spese' ? 'spese' : 'incassi', id:t.dataset.id}; modaleConti(p.id); const i = el('ct_mod_i'); if(i) i.focus(); } break;
+    case 'conti-mod-no': contiMod = null; if(p) modaleConti(p.id); break;
+    case 'conti-mod-ok':{
+      if(!p || !contiMod || contiMod.pid !== p.id) break;
+      const c = contiDi(p.id); const m = c && (c[contiMod.k]||[]).find(x=>x.id===contiMod.id); if(!m){ contiMod = null; modaleConti(p.id); break; }
+      const imp = numeroDa(el('ct_mod_i').value);
+      if(!imp || imp<=0){ toast('Scrivi l’importo.','warn','Manca l’importo'); el('ct_mod_i').focus(); break; }
+      m.d = el('ct_mod_d').value || m.d || isoDi(OGGI); m.importo = imp; m.nota = (el('ct_mod_n').value||'').trim();
+      if(contiMod.k === 'spese' && el('ct_mod_a')){ const chi = el('ct_mod_a').value; if(chi && personeOrg().some(u=>u.id===chi)) m.a = chi; else delete m.a; }
+      azione((contiMod.k==='spese'? 'Spesa' : 'Incasso')+' corretto: '+esc(euro(imp))+' su <b>'+esc(p.nome)+'</b>');
+      contiMod = null; modaleConti(p.id); render();
       break; }
     case 'conti-togli':{
       if(!p) break;
