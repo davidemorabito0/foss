@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **1 dicembre 2026**: FOSS **v85**, FOSS.chat **2.9.22**, app per computer **1.0.6**,
-service worker `foss-guscio-v127`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata al **1 dicembre 2026**: FOSS **v86**, FOSS.chat **2.9.22**, app per computer **1.0.6**,
+service worker `foss-guscio-v128`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -403,6 +403,7 @@ gh run list -R davidemorabito0/foss -L 5
 
 ### Ultime modifiche
 
+- **v86** — nella Home, accanto al saluto, una cifra piccola: quanto si è incassato negli **ultimi 12 mesi** (`boxIncassi()`). Il titolare vede gli incassi di tutti i lavori; gli altri vedono i compensi segnati per loro, letti con `miei_compensi()`. È solo il numero con «ultimi 12 mesi» sotto, senza grafico. Se non ci sono soldi da mostrare non compare. Toccandola si apre il Profilo. Prova: `sviluppo/test/app/prova32.py`.
 - **v85** — **compensi ai collaboratori**. In una spesa c'è **Pagata a**: si sceglie la persona, che viene salvata nel campo `a` della spesa dentro `conti.dati.spese`. Nel Profilo di chi paga c'è la carta «Pagato ai collaboratori», calcolata dai conti locali. Nel Profilo di chi è stato pagato c'è «Guadagnato lavorando insieme», che si legge con `miei_compensi()` (SECURITY DEFINER): restituisce solo le sue spese, cioè giorno, importo, nome del lavoro e chi ha pagato, senza note. Entrambe hanno un grafico a colonne con i periodi 30 giorni, 3 e 6 mesi, 1, 2 e 4 anni. Incassi e spese si **correggono** con la matita, senza cancellarli. SQL in `sviluppo/sql/compensi.sql`, prova in `sviluppo/test/app/prova31.py`.
 - **FOSS.chat 2.9.22** — **«LAVORO FINITO»**: chi amministra un gruppo (o l'amministratore di FOSS) lo segna dal menu della chat. Accanto al nome compare l'etichetta verde (sul telefono sotto al nome), al posto della casella c'è «Lavoro finito · la chat è chiusa» con **Riapri**, e il database non accetta più messaggi (`chat_lavoro_finito()`, colonne `finito_il`/`finito_da`, SQL in `sviluppo/sql/lavoro_finito.sql`). Dopo la chiusura si sceglie se lasciarla tra le chat o spostarla nei **Lavori completati**, una sezione in cima all'elenco; usa l'archivio personale `chat_membri.archiviata`, quindi ognuno decide per sé. Prova: `sviluppo/test/app/prova30.py`.
 - **FOSS.chat 2.9.21** — «in linea» e «sta scrivendo» su canali **privati** del tempo reale (prima erano pubblici: li poteva ascoltare chiunque avesse la chiave pubblica). La presenza è sul canale `fosschat-presenza`, riservato a chi ha un profilo. Il «sta scrivendo» parte con la funzione `chat_scrivo()` del database, che lo manda solo agli altri membri della chat, ognuno sul suo canale `fosschat-scrive:<id>`. Regole in `sviluppo/sql/canali_privati.sql`, prova in `sviluppo/test/app/prova29.py`.
