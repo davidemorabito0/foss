@@ -85,13 +85,15 @@ function disegnaListaPresto(){ clearTimeout(tLista); tLista = setTimeout(disegna
 function disegnaLista(){
   const L = el('lista'); if(!L) return;
   const tutte = convVisibili();
-  const arch = tutte.filter(c => c.archiviata);
-  let v = S.vista === 'archiviate' ? arch : tutte.filter(c => !c.archiviata);
+  /* 2.9.22: le chat dei lavori finiti, se le archivio, vanno tra i «Lavori completati» */
+  const compl = tutte.filter(c => c.archiviata && c.finito_il);
+  const arch = tutte.filter(c => c.archiviata && !c.finito_il);
+  let v = S.vista === 'archiviate' ? arch : S.vista === 'completati' ? compl : tutte.filter(c => !c.archiviata);
   const bloccate = tutte.some(c => c.bloccata);
   /* filtri */
   const F = [['tutte','Tutte'],['nonlette','Da leggere'],['gruppi','Gruppi']].concat(bloccate ? [['bloccate','Private']] : []);
   if(S.filtro === 'bloccate' && !bloccate) S.filtro = 'tutte';
-  el('filtri').innerHTML = S.vista === 'archiviate' ? '' : F.map(f => '<button class="filtro'+(S.filtro === f[0] ? ' on' : '')+'" data-a="filtro" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
+  el('filtri').innerHTML = S.vista !== 'chat' ? '' : F.map(f => '<button class="filtro'+(S.filtro === f[0] ? ' on' : '')+'" data-a="filtro" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
   if(S.filtro === 'nonlette') v = v.filter(c => c.non_lette > 0 || c._nonLetta);
   if(S.filtro === 'gruppi') v = v.filter(c => c.tipo === 'gruppo');
   if(S.filtro === 'bloccate') v = v.filter(c => c.bloccata);
@@ -100,9 +102,14 @@ function disegnaLista(){
   let h = '';
   if(S.vista === 'archiviate'){
     h += '<button class="archivio-riga" data-a="vista-chat">'+svg('indietro')+'<span>Archiviate</span></button>';
-  } else if(arch.length && !S.cerca && S.filtro === 'tutte'){
-    const n = arch.reduce((x, c) => x + (c.non_lette ? 1 : 0), 0);
-    h += '<button class="archivio-riga" data-a="vista-archiviate">'+svg('archivio')+'<span>Archiviate</span>'+(n ? '<b>'+n+'</b>' : '')+'</button>';
+  } else if(S.vista === 'completati'){
+    h += '<button class="archivio-riga" data-a="vista-chat">'+svg('indietro')+'<span>Lavori completati</span></button>';
+  } else if(!S.cerca && S.filtro === 'tutte'){
+    if(arch.length){
+      const n = arch.reduce((x, c) => x + (c.non_lette ? 1 : 0), 0);
+      h += '<button class="archivio-riga" data-a="vista-archiviate">'+svg('archivio')+'<span>Archiviate</span>'+(n ? '<b>'+n+'</b>' : '')+'</button>';
+    }
+    if(compl.length) h += '<button class="archivio-riga completati" data-a="vista-completati">'+svg('spunta', 2.4)+'<span>Lavori completati</span><em>'+compl.length+'</em></button>';
   }
   h += v.map(rigaHTML).join('');
   /* cercando: anche le persone del team con cui non ho ancora una chat */
@@ -114,6 +121,7 @@ function disegnaLista(){
     if(!v.length && !pp.length) h += '<div class="vuoto-lista">Nessun risultato per «'+esc(S.cerca)+'».</div>';
   } else if(!v.length){
     h += S.vista === 'archiviate' ? '<div class="vuoto-lista">Nessuna chat archiviata.</div>'
+      : S.vista === 'completati' ? '<div class="vuoto-lista">Nessun lavoro completato qui.</div>'
       : S.filtro !== 'tutte' ? '<div class="vuoto-lista">Nessuna chat qui.<br><button class="btn" data-a="filtro" data-f="tutte">Vedi tutte le chat</button></div>'
       : '<div class="vuoto-lista"><b>Inizia a chattare</b>Scrivi a qualcuno del tuo team o crea un gruppo per un lavoro.<br><button class="btn pieno" data-a="nuova">Nuova chat</button></div>';
   }
@@ -161,7 +169,7 @@ function rigaHTML(c){
     (c.menzioni > 0 ? '<span class="contatore menz" title="Ti hanno menzionato">@</span>' : '') +
     (nl ? '<span class="contatore">'+(c.non_lette > 0 ? (c.non_lette > 99 ? '99+' : c.non_lette) : '')+'</span>' : '');
   return '<div class="riga'+(S.aperta === c.id ? ' on' : '')+(nl ? ' da-leggere' : '')+'" role="button" tabindex="0" data-a="apri" data-id="'+c.id+'">'+avatarConv(c)+
-    '<span class="corpo"><span class="r1"><span class="nome">'+esc(nomeConv(c))+'</span>'+
+    '<span class="corpo"><span class="r1"><span class="nome">'+esc(nomeConv(c))+'</span>'+etichettaFinito(c)+
       '<span class="ora'+(nl && !c.silenziata ? ' nuovo' : '')+'">'+(u ? dataBreve(u.creato_il) : dataBreve(c.creata_il))+'</span></span>'+
     '<span class="r2"><span class="anteprima">'+ant+'</span><span class="icone">'+icone+
       '<button class="giu" data-a="menu-riga" data-id="'+c.id+'" aria-label="Opzioni">'+svg('giu')+'</button></span></span></span></div>';
@@ -179,7 +187,8 @@ function menuRiga(id, x, y){
   const c = S.convs.get(id); if(!c) return;
   const nl = c.non_lette > 0 || c._nonLetta;
   apriMenu(x, y, [
-    [c.archiviata ? 'Togli dall’archivio' : 'Archivia chat', 'archivio', () => impostaMembro(c, {archiviata: !c.archiviata})],
+    c.finito_il ? [c.archiviata ? 'Rimetti tra le chat' : 'Sposta nei lavori completati', 'spunta', () => impostaMembro(c, {archiviata: !c.archiviata})]
+                : [c.archiviata ? 'Togli dall’archivio' : 'Archivia chat', 'archivio', () => impostaMembro(c, {archiviata: !c.archiviata})],
     [c.silenziata ? 'Riattiva notifiche' : 'Silenzia notifiche', c.silenziata ? 'campana' : 'silenzia', () => impostaMembro(c, {silenziata: !c.silenziata})],
     [c.fissata ? 'Sgancia chat' : 'Fissa in alto', 'fissa', () => impostaMembro(c, {fissata: !c.fissata})],
     [nl ? 'Segna come letta' : 'Segna come da leggere', 'spunte', () => {
@@ -197,7 +206,7 @@ async function impostaMembro(c, campi){
   disegnaLista(); if(S.aperta === c.id) aggiornaTestaConv();
   const {error} = await sb.from('chat_membri').update(campi).eq('conv_id', c.id).eq('utente_id', S.io);
   if(error){ errore(error, 'Non salvato'); recupera(); }
-  else if('archiviata' in campi) toast(campi.archiviata ? 'Chat archiviata' : 'Chat tolta dall’archivio', 'Annulla', () => impostaMembro(c, {archiviata: !campi.archiviata}));
+  else if('archiviata' in campi) toast(c.finito_il ? (campi.archiviata ? 'Spostata nei lavori completati' : 'Rimessa tra le chat') : campi.archiviata ? 'Chat archiviata' : 'Chat tolta dall’archivio', 'Annulla', () => impostaMembro(c, {archiviata: !campi.archiviata}));
 }
 function eliminaChat(c){
   conferma('Eliminare questa chat?', 'I messaggi spariscono da questo elenco e dalla chat solo per te. Se ti scrivono di nuovo, la chat ricompare.', 'Elimina chat', async () => {

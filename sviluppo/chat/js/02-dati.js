@@ -479,8 +479,9 @@ function cambiaMembro(p){
 }
 function cambiaConv(n){
   const c = S.convs.get(n.id); if(!c) return;
-  ['nome','descrizione','foto','ultimo_il','stile'].forEach(k => { c[k] = n[k]; });
-  if(n.id === S.aperta){ aggiornaTestaConv(); applicaSfondoConv(); }
+  const eraFinito = !!c.finito_il;
+  ['nome','descrizione','foto','ultimo_il','stile','finito_il','finito_da'].forEach(k => { c[k] = n[k]; });
+  if(n.id === S.aperta){ aggiornaTestaConv(); applicaSfondoConv(); if(eraFinito !== !!c.finito_il) disegnaScrivi(); }
   disegnaListaPresto();
   if(infoAperta === n.id) disegnaInfo();
 }

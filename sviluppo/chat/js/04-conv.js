@@ -104,9 +104,9 @@ function aggiornaTestaConv(){
   let altre = 0; S.convs.forEach(x => { if(x.id !== c.id && !x.archiviata && !x.silenziata && x.non_lette > 0) altre++; });
   T.innerHTML = '<button class="ib indietro" data-a="chiudi-conv" aria-label="Indietro"><span class="ic-dt">'+svg('indietro')+'</span><span class="ic-ios">'+svg('chevron', 2.4)+'</span>'+
       (altre ? '<b>'+altre+'</b>' : '')+'</button>'+
-    '<button class="chi" data-a="info">'+avatarConv(c)+'<span class="tt"><b>'+esc(nomeConv(c))+
+    '<button class="chi" data-a="info">'+avatarConv(c)+'<span class="tt"><b'+(c.finito_il ? ' class="con-finito"><span class="nm">'+esc(nomeConv(c))+'</span>' : '>'+esc(nomeConv(c)))+etichettaFinito(c)+
       (c.bloccata ? ' <span style="color:var(--testo-2);display:inline-block;width:14px;vertical-align:-1px">'+svg('lucchetto',2.2)+'</span>' : '')+'</b>'+
-      '<span class="'+(verde ? 'verde' : '')+'">'+esc(stato || (c.tipo === 'gruppo' ? 'tocca per le info del gruppo' : 'tocca per le info del contatto'))+'</span></span></button>'+
+      '<span class="'+(verde ? 'verde' : '')+'">'+(c.finito_il ? '<i class="lav-finito sotto">LAVORO FINITO</i>' : '')+esc(stato || (c.tipo === 'gruppo' ? 'tocca per le info del gruppo' : 'tocca per le info del contatto'))+'</span></span></button>'+
     '<span class="azioni-testa"><button class="ib" data-a="cerca-in-chat" title="Cerca">'+svg('cerca')+'</button>'+
     '<button class="ib" data-a="menu-conv" title="Menu"><span class="ic-dt">'+svg('menu')+'</span><span class="ic-ios">'+svg('puntini')+'</span></button></span>';
 }
@@ -581,7 +581,7 @@ function chiReagisce(id){
   foglio('Reazioni · ' + r.size, '<div style="margin:0 -24px">'+righe+'</div>', [['Chiudi']]);
 }
 function impostaRisposta(m){
-  const cv = S.convs.get(m.conv_id); if(cv && cv.solo_avvisi) return;   /* 2.9.19: negli avvisi non si risponde */
+  const cv = S.convs.get(m.conv_id); if(chiusa(cv)) return;   /* 2.9.19: negli avvisi non si risponde */
   S.risposta = m;
   disegnaScrivi();
   const t = el('testoIn'); if(t) t.focus();

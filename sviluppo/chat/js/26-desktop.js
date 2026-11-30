@@ -19,7 +19,7 @@ function avvisoDesktop(m, c, o){
     if(o.promemoria){ titolo = '⏰ Promemoria' + (gruppo ? ' · ' + nomeConv(c) : ''); testo = riservata ? 'Un messaggio da rivedere' : chi + ': ' + testoAnteprima(m); }
     const p = S.persone.get(m.autore) || {};
     window.fossDesktop.avviso({vista: 'chat', titolo, testo, foto: riservata ? '' : fotoSicura(p.foto),
-                               hash: '#c=' + c.id + '&m=' + m.id, suono: false, risposta: !o.promemoria && !c.solo_avvisi});   /* 2.9.20: agli avvisi non si risponde */
+                               hash: '#c=' + c.id + '&m=' + m.id, suono: false, risposta: !o.promemoria && !chiusa(c)});   /* 2.9.20: agli avvisi non si risponde */
     if(o.colpetto) window.fossDesktop.attenzione();
   }catch(e){}
 }
@@ -28,7 +28,7 @@ function avvisoDesktop(m, c, o){
 async function rispondiDaAvviso(conv, msg, testo){
   const c = conv && S.convs.get(conv);
   testo = String(testo || '').replace(/\s+$/, '').slice(0, 6000);
-  if(!c || c.solo_avvisi || !testo.trim()) return false;
+  if(!c || chiusa(c) || !testo.trim()) return false;
   const m = nuovoLocale('testo', {testo, risponde_a: c.tipo === 'gruppo' && msg && trovaMsg(conv, msg) ? msg : null}, conv);
   mettiInLista(m);
   try{ await salvaMessaggio(m); segnaLetto(conv); return true; }

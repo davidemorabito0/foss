@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **28 novembre 2026**: FOSS **v84**, FOSS.chat **2.9.21**, app per computer **1.0.6**,
-service worker `foss-guscio-v125`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata al **30 novembre 2026**: FOSS **v84**, FOSS.chat **2.9.22**, app per computer **1.0.6**,
+service worker `foss-guscio-v126`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -403,6 +403,7 @@ gh run list -R davidemorabito0/foss -L 5
 
 ### Ultime modifiche
 
+- **FOSS.chat 2.9.22** — **«LAVORO FINITO»**: chi amministra un gruppo (o l'amministratore di FOSS) lo segna dal menu della chat. Accanto al nome compare l'etichetta verde (sul telefono sotto al nome), al posto della casella c'è «Lavoro finito · la chat è chiusa» con **Riapri**, e il database non accetta più messaggi (`chat_lavoro_finito()`, colonne `finito_il`/`finito_da`, SQL in `sviluppo/sql/lavoro_finito.sql`). Dopo la chiusura si sceglie se lasciarla tra le chat o spostarla nei **Lavori completati**, una sezione in cima all'elenco; usa l'archivio personale `chat_membri.archiviata`, quindi ognuno decide per sé. Prova: `sviluppo/test/app/prova30.py`.
 - **FOSS.chat 2.9.21** — «in linea» e «sta scrivendo» su canali **privati** del tempo reale (prima erano pubblici: li poteva ascoltare chiunque avesse la chiave pubblica). La presenza è sul canale `fosschat-presenza`, riservato a chi ha un profilo. Il «sta scrivendo» parte con la funzione `chat_scrivo()` del database, che lo manda solo agli altri membri della chat, ognuno sul suo canale `fosschat-scrive:<id>`. Regole in `sviluppo/sql/canali_privati.sql`, prova in `sviluppo/test/app/prova29.py`.
 - **v84** — **immagini e file nella scheda dello spazio** (carta «Immagini e file»): stesso archivio `allegati` dei lavori, cartella `<org>/spazi/<id spazio>/`; li vede chi vede lo spazio, li carica chi può modificare gli spazi (`carica_allegato_ok()`), li toglie chi li ha caricati o il titolare. SQL in `sviluppo/sql/allegati_spazio.sql`. Pulizia dell'aspetto: riquadri del Profilo che non si schiacciano più; sul telefono tasto «Scheda» piccolo nella barra delle fasi, saluto intero in Home e via i quattro numeri (come sul computer dalla v82); colonne della bacheca che si adattano quando la scheda dello spazio è aperta, viste su una riga sola, fondo delle carte dei progetti che va a capo invece di tagliarsi; tolta la scritta «NUOVO» accanto a FOSS.chat. Prove in `sviluppo/test/app/prova29.py`.
 - **v83** — un lavoro appena messo nel cestino non ricompare più per un attimo: finché il server non l'ha cancellato (o per 30 secondi) FOSS ignora gli aggiornamenti arrivati in ritardo e le riletture (`appenaTolto()` in `index.html`).

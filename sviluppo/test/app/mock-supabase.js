@@ -200,6 +200,12 @@
   const nomeP = id => { const p = db.profili.find(x => x.id === id); return p ? (p.nickname || p.nome) : 'Qualcuno'; };
   const RPC = {
     chat_scrivo: a => null,
+    /* 2.9.22: lavoro finito (come sviluppo/sql/lavoro_finito.sql) */
+    chat_lavoro_finito: a => { const c = db.chat_conversazioni.find(x => x.id === a.p_conv); const m = db.chat_membri.find(x => x.conv_id === a.p_conv && x.utente_id === io);
+      if(!c || c.tipo !== 'gruppo' || !m || m.ruolo !== 'admin') throw new Error('solo chi amministra il gruppo');
+      c.finito_il = a.p_finito ? ora() : null; c.finito_da = a.p_finito ? io : null;
+      const r = {id: uid(), conv_id: c.id, autore: io, tipo: 'sistema', testo: a.p_finito ? '✅ Davide ha segnato il lavoro come finito: la chat è chiusa' : 'Davide ha riaperto la chat', media: null, risponde_a: null, creato_il: ora(), eliminato: false};
+      db.chat_messaggi.push(r); emetti('chat_messaggi', 'INSERT', r); emetti('chat_conversazioni', 'UPDATE', Object.assign({}, c)); return null; },
     e_admin_foss: () => !window.__NON_ADMIN,
     chat_importa: a => {
       const me = db.chat_membri.find(m => m.conv_id === a.p_conv && m.utente_id === io);

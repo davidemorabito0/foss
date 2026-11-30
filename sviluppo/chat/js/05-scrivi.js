@@ -3,6 +3,9 @@ function disegnaScrivi(){
   const F = el('scrivi'); const c = S.convs.get(S.aperta); if(!F || !c) return;
   /* 2.9.19: chat di soli avvisi (es. «Richieste dal sito»): al posto della casella, una riga che lo spiega */
   if(c.solo_avvisi){ F.innerHTML = '<div class="solo-avvisi" id="soloAvvisi">'+svg('info', 1.8)+'<span>Qui arrivano solo avvisi: non si può rispondere. Per rispondere usa l\'email.</span></div>'; return; }
+  /* 2.9.22: lavoro finito, la chat è chiusa */
+  if(c.finito_il){ F.innerHTML = '<div class="solo-avvisi finito" id="soloAvvisi">'+svg('spunta', 2.4)+'<span><b>Lavoro finito</b> · la chat è chiusa, nessuno può più scrivere.</span>'+
+    (puoFinireLavoro(c) ? '<button class="btn" data-a="riapri-lavoro">Riapri</button>' : '')+'</div>'; return; }
   if(S.selezione){ disegnaSelezione(); return; }
   const vecchio = el('testoIn'), testo = vecchio ? vecchio.value : (S.bozze[c.id] || '');
   const r = S.risposta && S.risposta.conv_id === c.id ? S.risposta : null;
@@ -177,7 +180,7 @@ function annullaCaricamento(id){
 }
 /* un file pronto (gia' compresso): lo carico con la barra e poi mando il messaggio */
 async function inviaPreparato(conv, tipo, p, extra){
-  const c = S.convs.get(conv); if(!c || c.solo_avvisi) return;
+  const c = S.convs.get(conv); if(!c || chiusa(c)) return;
   const m = nuovoLocale(tipo, {media: Object.assign({locale: URL.createObjectURL(p.blob)}, p.media || {}, extra || {}), _avanza: 0}, conv);
   m._file = p;
   mettiInLista(m);

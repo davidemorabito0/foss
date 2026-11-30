@@ -114,6 +114,8 @@ document.addEventListener('click', async e => {
     case 'chiudi-pannello': chiudiPannelloSinistra(); break;
     case 'filtro': S.filtro = t.dataset.f; disegnaLista(); break;
     case 'vista-chat': S.vista = 'chat'; chiudiPannelloSinistra(); disegnaLista(); break;
+    case 'riapri-lavoro': { const c = S.convs.get(S.aperta); if(c) lavoroFinito(c, false); break; }
+    case 'vista-completati': S.vista = 'completati'; chiudiPannelloSinistra(); disegnaLista(); break;
     case 'vista-archiviate': S.vista = 'archiviate'; chiudiPannelloSinistra(); disegnaLista(); break;
     case 'menu-riga': { e.stopPropagation(); const r = t.getBoundingClientRect(); menuRiga(id, r.right, r.bottom); break; }
     case 'menu-lista': { const r = t.getBoundingClientRect(); apriMenu(r.right, r.bottom, [
@@ -128,8 +130,10 @@ document.addEventListener('click', async e => {
         ['Seleziona messaggi', 'seleziona', () => avviaSelezione()],
         ['Messaggi importanti', 'stella', () => apriInfo('importanti')]].concat(
         nFis ? [['Messaggi fissati', 'spillo', elencoFissati]] : [],
-        c.solo_avvisi ? [] : [['Crea un lavoro di FOSS', 'lavoro', () => creaLavoro({})]],
-        S.adminFoss && !c.solo_avvisi ? [['Importa chat di WhatsApp', 'importa', importaWhatsApp]] : [],
+        chiusa(c) ? [] : [['Crea un lavoro di FOSS', 'lavoro', () => creaLavoro({})]],
+        S.adminFoss && !chiusa(c) ? [['Importa chat di WhatsApp', 'importa', importaWhatsApp]] : [],
+        puoFinireLavoro(c) ? [c.finito_il ? ['Riapri la chat', 'spunta', () => lavoroFinito(c, false)] : ['Segna «Lavoro finito»', 'spunta', () => lavoroFinito(c, true)]] : [],
+        c.finito_il ? [[c.archiviata ? 'Rimetti tra le chat' : 'Sposta nei lavori completati', 'archivio', () => impostaMembro(c, {archiviata: !c.archiviata})]] : [],
         c.tipo === 'privata' && altro(c) !== S.io ? [['Dai un colpetto', 'mano', () => colpetto(altro(c))]] : [], [
         null,
         [c.silenziata ? 'Riattiva notifiche' : 'Silenzia notifiche', c.silenziata ? 'campana' : 'silenzia', () => impostaMembro(c, {silenziata: !c.silenziata})],
@@ -301,7 +305,7 @@ async function prendiCondivisi(){
   }catch(e){ console.warn('condivisi', e); }
 }
 function scegliChatPerCondivisi(files, testo){
-  const convs = convVisibili().filter(c => !c.bloccata && !c.solo_avvisi);
+  const convs = convVisibili().filter(c => !c.bloccata && !chiusa(c));
   const anteprima = files.length ? '<div class="condivisi-anteprima">'+files.slice(0, 6).map(f => /^image/.test(f.type) ? '<img src="'+URL.createObjectURL(f)+'" alt="">' : /^video/.test(f.type) ? '<video src="'+URL.createObjectURL(f)+'" muted></video>' : '<span>'+esc(f.name)+'</span>').join('')+'</div>' : '';
   const v = foglio('Invia a…', anteprima + (testo ? '<p style="white-space:pre-wrap;color:var(--testo)">'+esc(testo)+'</p>' : '')+'<div style="margin:0 -24px">'+
     convs.map(c => '<button class="voce" data-dest="'+c.id+'">'+avatarConv(c)+'<span class="vc"><b>'+esc(nomeConv(c))+'</b></span></button>').join('')+'</div>', [['Annulla']]);

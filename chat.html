@@ -1545,6 +1545,25 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 /* 2.9.19: chat di soli avvisi (es. «Richieste dal sito»): al posto della casella per scrivere */
 .solo-avvisi{display:flex;align-items:center;justify-content:center;gap:8px;min-height:62px;padding:10px 18px;color:var(--testo-2);font-size:13.5px;line-height:1.35;text-align:center}
 .solo-avvisi svg{width:18px;height:18px;flex:none}
+.solo-avvisi.finito{color:var(--testo)}
+.solo-avvisi.finito svg{color:#1faa59}
+.solo-avvisi.finito .btn{margin-left:6px;flex:none}
+.lav-finito{display:inline-block;flex:none;margin-left:8px;padding:2px 7px;border-radius:6px;background:#1faa59;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em;line-height:1.5;vertical-align:2px;white-space:nowrap}
+.riga .r1 .lav-finito{margin:0 auto 0 0}
+.riga .r1 .nome:has(+ .lav-finito){flex:0 1 auto}
+.archivio-riga.completati svg{color:#1faa59}
+/* in alto: il nome si accorcia, l'etichetta resta sempre intera */
+.conv-testa .tt b.con-finito{display:flex;align-items:center;min-width:0;max-width:100%}
+.conv-testa .tt b.con-finito .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.conv-testa .tt b.con-finito .lav-finito{vertical-align:0}
+.conv-testa .tt .lav-finito{font-size:10.5px!important;color:#fff!important;font-style:normal}
+.conv-testa .tt .lav-finito.sotto{display:none;margin:0 6px 0 0;vertical-align:1px}
+/* sul telefono in alto c'è poco posto: l'etichetta va sotto al nome, prima dei membri */
+@media (max-width:899px){
+  .conv-testa .tt b.con-finito .lav-finito{display:none}
+  .conv-testa .tt .lav-finito.sotto{display:inline-block}
+}
+.archivio-riga.completati em{margin-left:auto;font-style:normal;font-size:12.5px;color:var(--testo-2)}
 </style>
 </head>
 <body>
@@ -1564,7 +1583,7 @@ const SUPA_KEY = 'sb_publishable_f5Kjp6NHT9yTxr1bhWJjhg_4y72V-Kj';
 const VAPID_PUBBLICA = 'BNlGbW4nZrXmx8DioKxnl7ubULVOr5_6CAKvpuQYoiXeObmxYAzGU6UrkExx2zu1hACmtRNDcpoMh_ARQ0GSmlw';
 /* il server dei file sul NAS (es. 'https://media.foss.team'). Vuoto = si usa Supabase. */
 const MEDIA_NAS = 'https://media.foss.team';
-const VERSIONE = 'chat-2.9.21';
+const VERSIONE = 'chat-2.9.22';
 /* i temi colore: gli stessi di FOSS. Il predefinito per tutti è Brand (blu e giallo). */
 const TEMI_COLORE = [
   {id:'brand',   nome:'Brand',    ds:'Navy e ambra, il predefinito', c:['#0D1926','#1A3149','#FFAD01']},
@@ -1845,7 +1864,12 @@ const S = {
   selezione: null,          // Set dei messaggi scelti (modalita' selezione)
 };
 /* 2.9.20: una chat di soli avvisi («Richieste dal sito»): da qui non parte nessun messaggio */
-function soloAvvisi(id){ const c = S.convs.get(id || S.aperta); return !!(c && c.solo_avvisi); }
+/* una chat dove non si scrive: di soli avvisi (2.9.19) o con il lavoro finito (2.9.22) */
+function chiusa(c){ return !!(c && (c.solo_avvisi || c.finito_il)); }
+function soloAvvisi(id){ return chiusa(S.convs.get(id || S.aperta)); }
+/* 2.9.22: «LAVORO FINITO» lo segna (e lo toglie) chi amministra il gruppo, o l'amministratore di FOSS */
+function puoFinireLavoro(c){ return !!c && c.tipo === 'gruppo' && !c.solo_avvisi && (c.ruolo === 'admin' || S.adminFoss); }
+function etichettaFinito(c){ return c && c.finito_il ? '<span class="lav-finito" title="Lavoro finito: la chat è chiusa">LAVORO FINITO</span>' : ''; }
 function nomeDi(id){
   if(id === S.io) return 'Tu';
   const p = S.persone.get(id);
@@ -2457,8 +2481,9 @@ function cambiaMembro(p){
 }
 function cambiaConv(n){
   const c = S.convs.get(n.id); if(!c) return;
-  ['nome','descrizione','foto','ultimo_il','stile'].forEach(k => { c[k] = n[k]; });
-  if(n.id === S.aperta){ aggiornaTestaConv(); applicaSfondoConv(); }
+  const eraFinito = !!c.finito_il;
+  ['nome','descrizione','foto','ultimo_il','stile','finito_il','finito_da'].forEach(k => { c[k] = n[k]; });
+  if(n.id === S.aperta){ aggiornaTestaConv(); applicaSfondoConv(); if(eraFinito !== !!c.finito_il) disegnaScrivi(); }
   disegnaListaPresto();
   if(infoAperta === n.id) disegnaInfo();
 }
@@ -2608,13 +2633,15 @@ function disegnaListaPresto(){ clearTimeout(tLista); tLista = setTimeout(disegna
 function disegnaLista(){
   const L = el('lista'); if(!L) return;
   const tutte = convVisibili();
-  const arch = tutte.filter(c => c.archiviata);
-  let v = S.vista === 'archiviate' ? arch : tutte.filter(c => !c.archiviata);
+  /* 2.9.22: le chat dei lavori finiti, se le archivio, vanno tra i «Lavori completati» */
+  const compl = tutte.filter(c => c.archiviata && c.finito_il);
+  const arch = tutte.filter(c => c.archiviata && !c.finito_il);
+  let v = S.vista === 'archiviate' ? arch : S.vista === 'completati' ? compl : tutte.filter(c => !c.archiviata);
   const bloccate = tutte.some(c => c.bloccata);
   /* filtri */
   const F = [['tutte','Tutte'],['nonlette','Da leggere'],['gruppi','Gruppi']].concat(bloccate ? [['bloccate','Private']] : []);
   if(S.filtro === 'bloccate' && !bloccate) S.filtro = 'tutte';
-  el('filtri').innerHTML = S.vista === 'archiviate' ? '' : F.map(f => '<button class="filtro'+(S.filtro === f[0] ? ' on' : '')+'" data-a="filtro" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
+  el('filtri').innerHTML = S.vista !== 'chat' ? '' : F.map(f => '<button class="filtro'+(S.filtro === f[0] ? ' on' : '')+'" data-a="filtro" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
   if(S.filtro === 'nonlette') v = v.filter(c => c.non_lette > 0 || c._nonLetta);
   if(S.filtro === 'gruppi') v = v.filter(c => c.tipo === 'gruppo');
   if(S.filtro === 'bloccate') v = v.filter(c => c.bloccata);
@@ -2623,9 +2650,14 @@ function disegnaLista(){
   let h = '';
   if(S.vista === 'archiviate'){
     h += '<button class="archivio-riga" data-a="vista-chat">'+svg('indietro')+'<span>Archiviate</span></button>';
-  } else if(arch.length && !S.cerca && S.filtro === 'tutte'){
-    const n = arch.reduce((x, c) => x + (c.non_lette ? 1 : 0), 0);
-    h += '<button class="archivio-riga" data-a="vista-archiviate">'+svg('archivio')+'<span>Archiviate</span>'+(n ? '<b>'+n+'</b>' : '')+'</button>';
+  } else if(S.vista === 'completati'){
+    h += '<button class="archivio-riga" data-a="vista-chat">'+svg('indietro')+'<span>Lavori completati</span></button>';
+  } else if(!S.cerca && S.filtro === 'tutte'){
+    if(arch.length){
+      const n = arch.reduce((x, c) => x + (c.non_lette ? 1 : 0), 0);
+      h += '<button class="archivio-riga" data-a="vista-archiviate">'+svg('archivio')+'<span>Archiviate</span>'+(n ? '<b>'+n+'</b>' : '')+'</button>';
+    }
+    if(compl.length) h += '<button class="archivio-riga completati" data-a="vista-completati">'+svg('spunta', 2.4)+'<span>Lavori completati</span><em>'+compl.length+'</em></button>';
   }
   h += v.map(rigaHTML).join('');
   /* cercando: anche le persone del team con cui non ho ancora una chat */
@@ -2637,6 +2669,7 @@ function disegnaLista(){
     if(!v.length && !pp.length) h += '<div class="vuoto-lista">Nessun risultato per «'+esc(S.cerca)+'».</div>';
   } else if(!v.length){
     h += S.vista === 'archiviate' ? '<div class="vuoto-lista">Nessuna chat archiviata.</div>'
+      : S.vista === 'completati' ? '<div class="vuoto-lista">Nessun lavoro completato qui.</div>'
       : S.filtro !== 'tutte' ? '<div class="vuoto-lista">Nessuna chat qui.<br><button class="btn" data-a="filtro" data-f="tutte">Vedi tutte le chat</button></div>'
       : '<div class="vuoto-lista"><b>Inizia a chattare</b>Scrivi a qualcuno del tuo team o crea un gruppo per un lavoro.<br><button class="btn pieno" data-a="nuova">Nuova chat</button></div>';
   }
@@ -2684,7 +2717,7 @@ function rigaHTML(c){
     (c.menzioni > 0 ? '<span class="contatore menz" title="Ti hanno menzionato">@</span>' : '') +
     (nl ? '<span class="contatore">'+(c.non_lette > 0 ? (c.non_lette > 99 ? '99+' : c.non_lette) : '')+'</span>' : '');
   return '<div class="riga'+(S.aperta === c.id ? ' on' : '')+(nl ? ' da-leggere' : '')+'" role="button" tabindex="0" data-a="apri" data-id="'+c.id+'">'+avatarConv(c)+
-    '<span class="corpo"><span class="r1"><span class="nome">'+esc(nomeConv(c))+'</span>'+
+    '<span class="corpo"><span class="r1"><span class="nome">'+esc(nomeConv(c))+'</span>'+etichettaFinito(c)+
       '<span class="ora'+(nl && !c.silenziata ? ' nuovo' : '')+'">'+(u ? dataBreve(u.creato_il) : dataBreve(c.creata_il))+'</span></span>'+
     '<span class="r2"><span class="anteprima">'+ant+'</span><span class="icone">'+icone+
       '<button class="giu" data-a="menu-riga" data-id="'+c.id+'" aria-label="Opzioni">'+svg('giu')+'</button></span></span></span></div>';
@@ -2702,7 +2735,8 @@ function menuRiga(id, x, y){
   const c = S.convs.get(id); if(!c) return;
   const nl = c.non_lette > 0 || c._nonLetta;
   apriMenu(x, y, [
-    [c.archiviata ? 'Togli dall’archivio' : 'Archivia chat', 'archivio', () => impostaMembro(c, {archiviata: !c.archiviata})],
+    c.finito_il ? [c.archiviata ? 'Rimetti tra le chat' : 'Sposta nei lavori completati', 'spunta', () => impostaMembro(c, {archiviata: !c.archiviata})]
+                : [c.archiviata ? 'Togli dall’archivio' : 'Archivia chat', 'archivio', () => impostaMembro(c, {archiviata: !c.archiviata})],
     [c.silenziata ? 'Riattiva notifiche' : 'Silenzia notifiche', c.silenziata ? 'campana' : 'silenzia', () => impostaMembro(c, {silenziata: !c.silenziata})],
     [c.fissata ? 'Sgancia chat' : 'Fissa in alto', 'fissa', () => impostaMembro(c, {fissata: !c.fissata})],
     [nl ? 'Segna come letta' : 'Segna come da leggere', 'spunte', () => {
@@ -2720,7 +2754,7 @@ async function impostaMembro(c, campi){
   disegnaLista(); if(S.aperta === c.id) aggiornaTestaConv();
   const {error} = await sb.from('chat_membri').update(campi).eq('conv_id', c.id).eq('utente_id', S.io);
   if(error){ errore(error, 'Non salvato'); recupera(); }
-  else if('archiviata' in campi) toast(campi.archiviata ? 'Chat archiviata' : 'Chat tolta dall’archivio', 'Annulla', () => impostaMembro(c, {archiviata: !campi.archiviata}));
+  else if('archiviata' in campi) toast(c.finito_il ? (campi.archiviata ? 'Spostata nei lavori completati' : 'Rimessa tra le chat') : campi.archiviata ? 'Chat archiviata' : 'Chat tolta dall’archivio', 'Annulla', () => impostaMembro(c, {archiviata: !campi.archiviata}));
 }
 function eliminaChat(c){
   conferma('Eliminare questa chat?', 'I messaggi spariscono da questo elenco e dalla chat solo per te. Se ti scrivono di nuovo, la chat ricompare.', 'Elimina chat', async () => {
@@ -2841,9 +2875,9 @@ function aggiornaTestaConv(){
   let altre = 0; S.convs.forEach(x => { if(x.id !== c.id && !x.archiviata && !x.silenziata && x.non_lette > 0) altre++; });
   T.innerHTML = '<button class="ib indietro" data-a="chiudi-conv" aria-label="Indietro"><span class="ic-dt">'+svg('indietro')+'</span><span class="ic-ios">'+svg('chevron', 2.4)+'</span>'+
       (altre ? '<b>'+altre+'</b>' : '')+'</button>'+
-    '<button class="chi" data-a="info">'+avatarConv(c)+'<span class="tt"><b>'+esc(nomeConv(c))+
+    '<button class="chi" data-a="info">'+avatarConv(c)+'<span class="tt"><b'+(c.finito_il ? ' class="con-finito"><span class="nm">'+esc(nomeConv(c))+'</span>' : '>'+esc(nomeConv(c)))+etichettaFinito(c)+
       (c.bloccata ? ' <span style="color:var(--testo-2);display:inline-block;width:14px;vertical-align:-1px">'+svg('lucchetto',2.2)+'</span>' : '')+'</b>'+
-      '<span class="'+(verde ? 'verde' : '')+'">'+esc(stato || (c.tipo === 'gruppo' ? 'tocca per le info del gruppo' : 'tocca per le info del contatto'))+'</span></span></button>'+
+      '<span class="'+(verde ? 'verde' : '')+'">'+(c.finito_il ? '<i class="lav-finito sotto">LAVORO FINITO</i>' : '')+esc(stato || (c.tipo === 'gruppo' ? 'tocca per le info del gruppo' : 'tocca per le info del contatto'))+'</span></span></button>'+
     '<span class="azioni-testa"><button class="ib" data-a="cerca-in-chat" title="Cerca">'+svg('cerca')+'</button>'+
     '<button class="ib" data-a="menu-conv" title="Menu"><span class="ic-dt">'+svg('menu')+'</span><span class="ic-ios">'+svg('puntini')+'</span></button></span>';
 }
@@ -3318,7 +3352,7 @@ function chiReagisce(id){
   foglio('Reazioni · ' + r.size, '<div style="margin:0 -24px">'+righe+'</div>', [['Chiudi']]);
 }
 function impostaRisposta(m){
-  const cv = S.convs.get(m.conv_id); if(cv && cv.solo_avvisi) return;   /* 2.9.19: negli avvisi non si risponde */
+  const cv = S.convs.get(m.conv_id); if(chiusa(cv)) return;   /* 2.9.19: negli avvisi non si risponde */
   S.risposta = m;
   disegnaScrivi();
   const t = el('testoIn'); if(t) t.focus();
@@ -3426,6 +3460,9 @@ function disegnaScrivi(){
   const F = el('scrivi'); const c = S.convs.get(S.aperta); if(!F || !c) return;
   /* 2.9.19: chat di soli avvisi (es. «Richieste dal sito»): al posto della casella, una riga che lo spiega */
   if(c.solo_avvisi){ F.innerHTML = '<div class="solo-avvisi" id="soloAvvisi">'+svg('info', 1.8)+'<span>Qui arrivano solo avvisi: non si può rispondere. Per rispondere usa l\'email.</span></div>'; return; }
+  /* 2.9.22: lavoro finito, la chat è chiusa */
+  if(c.finito_il){ F.innerHTML = '<div class="solo-avvisi finito" id="soloAvvisi">'+svg('spunta', 2.4)+'<span><b>Lavoro finito</b> · la chat è chiusa, nessuno può più scrivere.</span>'+
+    (puoFinireLavoro(c) ? '<button class="btn" data-a="riapri-lavoro">Riapri</button>' : '')+'</div>'; return; }
   if(S.selezione){ disegnaSelezione(); return; }
   const vecchio = el('testoIn'), testo = vecchio ? vecchio.value : (S.bozze[c.id] || '');
   const r = S.risposta && S.risposta.conv_id === c.id ? S.risposta : null;
@@ -3600,7 +3637,7 @@ function annullaCaricamento(id){
 }
 /* un file pronto (gia' compresso): lo carico con la barra e poi mando il messaggio */
 async function inviaPreparato(conv, tipo, p, extra){
-  const c = S.convs.get(conv); if(!c || c.solo_avvisi) return;
+  const c = S.convs.get(conv); if(!c || chiusa(c)) return;
   const m = nuovoLocale(tipo, {media: Object.assign({locale: URL.createObjectURL(p.blob)}, p.media || {}, extra || {}), _avanza: 0}, conv);
   m._file = p;
   mettiInLista(m);
@@ -5298,7 +5335,7 @@ function disegnaCerca(){
 /* ---------- inoltra ---------- */
 function inoltra(msgs){
   const scelte = new Set();
-  const convs = convVisibili().filter(c => !c.solo_avvisi && (!c.bloccata || S.sbloccate.has(c.id)));
+  const convs = convVisibili().filter(c => !chiusa(c) && (!c.bloccata || S.sbloccate.has(c.id)));
   const corpo = q => {
     q = (q || '').toLowerCase();
     return '<div class="cerca" style="padding:4px 0 8px"><label>'+svg('cerca')+'<input id="inoCerca" placeholder="Cerca" value="'+esc(q)+'"></label></div><div style="margin:0 -24px">'+
@@ -5864,6 +5901,8 @@ document.addEventListener('click', async e => {
     case 'chiudi-pannello': chiudiPannelloSinistra(); break;
     case 'filtro': S.filtro = t.dataset.f; disegnaLista(); break;
     case 'vista-chat': S.vista = 'chat'; chiudiPannelloSinistra(); disegnaLista(); break;
+    case 'riapri-lavoro': { const c = S.convs.get(S.aperta); if(c) lavoroFinito(c, false); break; }
+    case 'vista-completati': S.vista = 'completati'; chiudiPannelloSinistra(); disegnaLista(); break;
     case 'vista-archiviate': S.vista = 'archiviate'; chiudiPannelloSinistra(); disegnaLista(); break;
     case 'menu-riga': { e.stopPropagation(); const r = t.getBoundingClientRect(); menuRiga(id, r.right, r.bottom); break; }
     case 'menu-lista': { const r = t.getBoundingClientRect(); apriMenu(r.right, r.bottom, [
@@ -5878,8 +5917,10 @@ document.addEventListener('click', async e => {
         ['Seleziona messaggi', 'seleziona', () => avviaSelezione()],
         ['Messaggi importanti', 'stella', () => apriInfo('importanti')]].concat(
         nFis ? [['Messaggi fissati', 'spillo', elencoFissati]] : [],
-        c.solo_avvisi ? [] : [['Crea un lavoro di FOSS', 'lavoro', () => creaLavoro({})]],
-        S.adminFoss && !c.solo_avvisi ? [['Importa chat di WhatsApp', 'importa', importaWhatsApp]] : [],
+        chiusa(c) ? [] : [['Crea un lavoro di FOSS', 'lavoro', () => creaLavoro({})]],
+        S.adminFoss && !chiusa(c) ? [['Importa chat di WhatsApp', 'importa', importaWhatsApp]] : [],
+        puoFinireLavoro(c) ? [c.finito_il ? ['Riapri la chat', 'spunta', () => lavoroFinito(c, false)] : ['Segna «Lavoro finito»', 'spunta', () => lavoroFinito(c, true)]] : [],
+        c.finito_il ? [[c.archiviata ? 'Rimetti tra le chat' : 'Sposta nei lavori completati', 'archivio', () => impostaMembro(c, {archiviata: !c.archiviata})]] : [],
         c.tipo === 'privata' && altro(c) !== S.io ? [['Dai un colpetto', 'mano', () => colpetto(altro(c))]] : [], [
         null,
         [c.silenziata ? 'Riattiva notifiche' : 'Silenzia notifiche', c.silenziata ? 'campana' : 'silenzia', () => impostaMembro(c, {silenziata: !c.silenziata})],
@@ -6051,7 +6092,7 @@ async function prendiCondivisi(){
   }catch(e){ console.warn('condivisi', e); }
 }
 function scegliChatPerCondivisi(files, testo){
-  const convs = convVisibili().filter(c => !c.bloccata && !c.solo_avvisi);
+  const convs = convVisibili().filter(c => !c.bloccata && !chiusa(c));
   const anteprima = files.length ? '<div class="condivisi-anteprima">'+files.slice(0, 6).map(f => /^image/.test(f.type) ? '<img src="'+URL.createObjectURL(f)+'" alt="">' : /^video/.test(f.type) ? '<video src="'+URL.createObjectURL(f)+'" muted></video>' : '<span>'+esc(f.name)+'</span>').join('')+'</div>' : '';
   const v = foglio('Invia a…', anteprima + (testo ? '<p style="white-space:pre-wrap;color:var(--testo)">'+esc(testo)+'</p>' : '')+'<div style="margin:0 -24px">'+
     convs.map(c => '<button class="voce" data-dest="'+c.id+'">'+avatarConv(c)+'<span class="vc"><b>'+esc(nomeConv(c))+'</b></span></button>').join('')+'</div>', [['Annulla']]);
@@ -6199,7 +6240,7 @@ function vociMessaggio(m, c){
     return {p, a};
   }
   const colp = m.tipo === 'colpetto';
-  if(!colp && !c.solo_avvisi) p.push(['Rispondi', 'rispondi', () => impostaRisposta(m)]);
+  if(!colp && !chiusa(c)) p.push(['Rispondi', 'rispondi', () => impostaRisposta(m)]);
   if(m.tipo === 'lavoro' && md.lavoro) p.push(['Apri in FOSS', 'apri', () => apriLavoroInFoss(md.lavoro)]);
   if(testoDi(m) && m.tipo !== 'lavoro') p.push(['Copia', 'copia', () => copia(testoDi(m))]);
   if(m.tipo === 'vocale') p.push(['Trascrivi', 'testo', () => apriTrascrizione(m.id)]);
@@ -7138,7 +7179,7 @@ function vediLavoro(ref){
   v.querySelector('.foglio').classList.add('foglio-lav');
 }
 async function mandaLavoro(ref, testo){
-  const c = S.convs.get(S.aperta); if(!c || c.solo_avvisi || !ref || !ref.id) return;
+  const c = S.convs.get(S.aperta); if(!c || chiusa(c) || !ref || !ref.id) return;
   const m = nuovoLocale('lavoro', {testo: testo || null, media: {lavoro: {id: ref.id, org: ref.org, n: String(ref.n || ref.nome || 'Lavoro').slice(0, 120)}}});
   S.risposta = null; disegnaScrivi(); mettiInLista(m); suono('invio');
   try{ await salvaMessaggio(m); }catch(e){ m._stato = 'errore'; ridisegnaMessaggio(m.id); errore(e, 'Lavoro non condiviso'); }
@@ -8346,7 +8387,7 @@ function avvisoDesktop(m, c, o){
     if(o.promemoria){ titolo = '⏰ Promemoria' + (gruppo ? ' · ' + nomeConv(c) : ''); testo = riservata ? 'Un messaggio da rivedere' : chi + ': ' + testoAnteprima(m); }
     const p = S.persone.get(m.autore) || {};
     window.fossDesktop.avviso({vista: 'chat', titolo, testo, foto: riservata ? '' : fotoSicura(p.foto),
-                               hash: '#c=' + c.id + '&m=' + m.id, suono: false, risposta: !o.promemoria && !c.solo_avvisi});   /* 2.9.20: agli avvisi non si risponde */
+                               hash: '#c=' + c.id + '&m=' + m.id, suono: false, risposta: !o.promemoria && !chiusa(c)});   /* 2.9.20: agli avvisi non si risponde */
     if(o.colpetto) window.fossDesktop.attenzione();
   }catch(e){}
 }
@@ -8355,7 +8396,7 @@ function avvisoDesktop(m, c, o){
 async function rispondiDaAvviso(conv, msg, testo){
   const c = conv && S.convs.get(conv);
   testo = String(testo || '').replace(/\s+$/, '').slice(0, 6000);
-  if(!c || c.solo_avvisi || !testo.trim()) return false;
+  if(!c || chiusa(c) || !testo.trim()) return false;
   const m = nuovoLocale('testo', {testo, risponde_a: c.tipo === 'gruppo' && msg && trovaMsg(conv, msg) ? msg : null}, conv);
   mettiInLista(m);
   try{ await salvaMessaggio(m); segnaLetto(conv); return true; }
@@ -8585,6 +8626,28 @@ window.addEventListener('beforeunload', e => {
   S.msgs.forEach(st => { if((st.lista || []).some(m => m._stato === 'invio' && m._file)) inInvio = true; });
   if(inInvio){ e.preventDefault(); e.returnValue = ''; }
 });
+
+/* ---------- 2.9.22: «LAVORO FINITO» ----------
+   Chi amministra il gruppo chiude la chat quando il lavoro è finito: accanto al nome compare l'etichetta
+   verde, al posto della casella una riga che lo dice, e il database non accetta più messaggi
+   (chat_lavoro_finito, sviluppo/sql/lavoro_finito.sql). Ognuno sceglie se tenerla tra le chat o spostarla
+   nei «Lavori completati» (è l'archivio personale: chat_membri.archiviata). Si può riaprire. */
+function lavoroFinito(c, finito){
+  if(!puoFinireLavoro(c)) return;
+  const vai = async () => {
+    const {error} = await sb.rpc('chat_lavoro_finito', {p_conv: c.id, p_finito: finito});
+    if(error){ errore(error, finito ? 'Non sono riuscito a chiudere la chat' : 'Non sono riuscito a riaprire la chat'); return; }
+    c.finito_il = finito ? new Date().toISOString() : null; c.finito_da = finito ? S.io : null;
+    if(S.aperta === c.id){ aggiornaTestaConv(); disegnaScrivi(); }
+    disegnaLista();
+    if(finito){
+      foglio('Dove la tengo?', 'Puoi lasciarla tra le chat, con l’etichetta verde «LAVORO FINITO», oppure spostarla nei «Lavori completati». La trovi sempre lì, in cima all’elenco.',
+        [['Lasciala tra le chat'], ['Sposta nei lavori completati', () => { impostaMembro(c, {archiviata: true}); if(S.aperta === c.id && typeof chiudiConv === 'function') chiudiConv(); }, 'pieno']]);
+    } else if(c.archiviata) impostaMembro(c, {archiviata: false});
+  };
+  if(finito) conferma('Segnare il lavoro come finito?', 'La chat si chiude: nessuno potrà più scriverci. I messaggi restano da leggere e puoi riaprirla quando vuoi.', 'Lavoro finito', vai);
+  else conferma('Riaprire la chat?', 'Tutti potranno di nuovo scriverci. Sparisce l’etichetta «LAVORO FINITO».', 'Riapri', vai);
+}
 
 /* ======================= VIA ======================= */
 avvia();

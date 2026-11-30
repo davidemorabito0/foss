@@ -871,3 +871,13 @@ Sul Mac di Davide git e python non ci sono più: `pubblica.pl` carica le modific
   Fino ad allora i due gruppi non si vedono «in linea» a vicenda.
 - SQL: `sviluppo/sql/canali_privati.sql`. Prova: `sviluppo/test/app/prova29.py`, che copre anche il cestino di FOSS v83.
   Il finto Supabase (`mock-supabase.js`) ha `__mock.canali()` e `__mock.scrive(conv, chi)`.
+
+## FOSS.chat 2.9.22 — «LAVORO FINITO»
+
+- **Chi.** Solo i gruppi, non le chat di soli avvisi. Lo segna chi è amministratore del gruppo (`ruolo = 'admin'`) o l'amministratore di FOSS che ne fa parte: menu della chat → «Segna «Lavoro finito»». Dallo stesso posto, o dal tasto **Riapri** in basso, si riapre.
+- **Database.** `chat_conversazioni.finito_il` e `finito_da`. La funzione `chat_lavoro_finito(p_conv, p_finito)` cambia lo stato e scrive il messaggio di sistema («✅ … ha segnato il lavoro come finito: la chat è chiusa» oppure «… ha riaperto la chat»), con `chat.interno = 1`. `chat_prima_del_messaggio` rifiuta ogni messaggio degli utenti, anche di sistema, nelle chat finite. `chat_elenco` restituisce `finito_il`.
+- **Chat.** `chiusa(c)` vale sia per le chat di soli avvisi sia per quelle finite, e chiude tutte le strade per scrivere: casella, file, inoltro, rispondi, risposta dall'avviso del computer, «sta scrivendo». Il nome e la foto di chi scrive restano, perché lì le persone ci hanno scritto davvero.
+- **Etichetta** `.lav-finito`. Nell'elenco sta accanto al nome. In alto sta accanto al nome sul computer e sotto al nome sul telefono, dove il posto non basta.
+- **Lavori completati.** Una chat finita e archiviata (`chat_membri.archiviata`, personale) non va tra le «Archiviate» ma nella sezione «Lavori completati» in cima all'elenco (`S.vista = 'completati'`). Riaprendo la chat, chi la riapre la toglie dall'archivio.
+- Codice in `js/30-finito.js`. Prova: `sviluppo/test/app/prova30.py`.
+
