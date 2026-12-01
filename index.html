@@ -3242,12 +3242,30 @@ body.sto-spostando .hm-spazi.griglia{scroll-snap-type:none}
 .mov .mov-a{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-style:normal;font-size:11.5px;color:var(--dim)}
 .mov .mov-a svg{width:11px;height:11px}
 /* v85: compensi nel profilo */
-/* v86: la cifra degli ultimi 12 mesi nella Home, piccola */
-.hm-inc{position:relative;z-index:1;flex:none;align-self:flex-start;display:flex;flex-direction:column;align-items:flex-end;gap:1px;padding:9px 13px;border-radius:12px;
-  background:rgba(12,18,34,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);color:#fff;cursor:pointer}
-:root[data-theme="light"] .hm-inc{background:rgba(255,255,255,.72);color:#16203a;border-color:rgba(22,32,58,.1)}
-.hm-inc b{font-size:17px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
-.hm-inc span{font-size:10.5px;font-weight:500;opacity:.7}
+/* v88: il saluto della Home sul computer: etichetta, titolo, sottotitolo e la card degli incassi */
+.hm-hero{gap:28px}
+.hm-bentornato{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 11px;border-radius:999px;font-size:13.5px;font-weight:500;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hm-bentornato .mano{font-size:16px}
+.hm-saluto h1{font-size:clamp(28px,3vw,40px);line-height:1.1;margin:14px 0 8px}
+.hm-saluto p{font-size:15px}
+.hm-hero.tono-scuro .hm-bentornato{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75)}
+.hm-incassi{position:relative;z-index:1;flex:none;align-self:center;width:min(380px,40%);padding:22px 24px;border-radius:18px;
+  background:rgba(12,18,34,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);color:#fff}
+:root[data-theme="light"] .hm-incassi,.hm-hero.tono-scuro .hm-incassi{background:rgba(255,255,255,.72);color:#16203a;border-color:rgba(22,32,58,.1)}
+.hm-incassi .r1{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hm-incassi .et{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.75;white-space:nowrap}
+.hm-incassi .per{position:relative;display:inline-flex;align-items:center;flex:none}
+.hm-incassi .per select{appearance:none;-webkit-appearance:none;cursor:pointer;padding:6px 30px 6px 13px;border-radius:999px;font:600 13px Sora,sans-serif;
+  color:#4ade80;background:rgba(34,197,94,.14);border:1px solid rgba(74,222,128,.38);outline:none}
+.hm-incassi .per select:focus-visible{box-shadow:0 0 0 3px rgba(74,222,128,.35)}
+.hm-incassi .per select option{color:#16203a;background:#fff}
+.hm-incassi .per svg{position:absolute;right:10px;width:13px;height:13px;color:#4ade80;pointer-events:none}
+:root[data-theme="light"] .hm-incassi .per select,.hm-hero.tono-scuro .hm-incassi .per select{color:#13854a;background:rgba(19,133,74,.1);border-color:rgba(19,133,74,.35)}
+:root[data-theme="light"] .hm-incassi .per svg,.hm-hero.tono-scuro .hm-incassi .per svg{color:#13854a}
+.hm-incassi .cifra{display:block;margin-top:16px;font-family:Sora,sans-serif;font-size:clamp(28px,2.8vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:1100px){ .hm-incassi{width:min(320px,44%);padding:18px 20px} }
+@media (max-width:760px){ .hm-incassi{width:auto;align-self:stretch} .hm-hero{gap:14px} }
 .ht-inc{position:relative;z-index:1;margin-top:10px;display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;border-radius:999px;
   background:rgba(12,18,34,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);color:#fff}
 .ht-inc b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -7323,10 +7341,12 @@ function renderSpazi(){
   /* saluto e ora */
   const scena = paesaggioHome();
   h += '<section class="hm-hero tono-'+scena.tono+'" style="--cielo:'+scena.cielo+'">'+scena.svg+
-    '<div class="hm-saluto"><h1>'+saluto()+',<br>'+esc(nomeVisibile().split(' ')[0])+' <span class="mano">👋</span></h1></div>'+boxIncassi(false)+
-    '<div class="hm-ora"><span class="g" id="hmOraG">'+o.g+'</span><span class="d" id="hmOraD">'+o.data+'</span>'+
-      '<b id="hmOraT">'+o.ora+'</b>'+
-    '</div></section>';
+    /* v88: etichetta, saluto (dinamico, col nome di chi è entrato), sottotitolo e la card degli incassi. Niente orologio. */
+    '<div class="hm-saluto"><span class="hm-bentornato"><span class="mano" aria-hidden="true">👋</span>Bentornato</span>'+
+      '<h1>'+saluto()+', '+esc(nomeVisibile().split(' ')[0])+'</h1>'+
+      '<p>Ecco cosa sta succedendo nei tuoi spazi di lavoro.</p></div>'+
+    cardIncassi()+
+    '</section>';
 
 
   /* spazi di lavoro */
@@ -10661,32 +10681,37 @@ function cartaGuadagni(){
 /* ============ IL BOX DEGLI ULTIMI 12 MESI NELLA HOME (v86) ============
    Il titolare (che vede i soldi): gli incassi di tutti i lavori. Gli altri: i compensi segnati per loro
    («Pagata a» nelle spese, letti con miei_compensi). Nessun soldo da mostrare: nessun box. */
-function incassi12(){
-  const mesiC = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
-  const io = sonoAdmin && vedeSoldi();
-  let righe = [];
-  if(io) state.progetti.forEach(p=>{ const c = state.conti && state.conti[p.id]; if(c) (c.incassi||[]).forEach(m=>{ righe.push({d:String(m.d||''), importo:Number(m.importo)||0}); }); });
-  else if(compensi) righe = compensi;
-  if(!righe.length) return null;
-  const oggi = isoDi(OGGI), mesi = [];
-  for(let i = 11; i >= 0; i--){ const t = new Date(OGGI.getFullYear(), OGGI.getMonth()-i, 1); mesi.push({k:isoDi(t).slice(0,7), l:mesiC[t.getMonth()]+' '+String(t.getFullYear()).slice(2), v:0}); }
-  const da = mesi[0].k + '-01', prima = isoDi(new Date(OGGI.getFullYear(), OGGI.getMonth()-23, 1));
-  let tot = 0, prec = 0;
-  righe.forEach(r=>{
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(r.d) || r.d > oggi) return;
-    if(r.d >= da){ const m = mesi.find(x=>x.k===r.d.slice(0,7)); if(m) m.v += r.importo; tot += r.importo; }
-    else if(r.d >= prima) prec += r.importo;
-  });
-  if(!tot && !prec) return null;
-  const chi = io ? [] : Array.from(new Set(righe.map(r=>r.da).filter(Boolean)));
-  return {io, tot, prec, mesi, chi};
+const PERIODI_HOME = [['3m','Ultimi 3 mesi',3],['6m','Ultimi 6 mesi',6],['12m','Ultimi 12 mesi',12]];
+let periodoHome = (()=>{ try{ const v = localStorage.getItem('foss_periodo_home'); return PERIODI_HOME.some(x=>x[0]===v) ? v : '12m'; }catch(e){ return '12m'; } })();
+/* le righe dei soldi: gli incassi di tutti i lavori per il titolare, i compensi per gli altri (null = niente da mostrare) */
+function righeIncassi(){
+  if(sonoAdmin && vedeSoldi()){
+    const r = [];
+    state.progetti.forEach(p=>{ const c = state.conti && state.conti[p.id]; if(c) (c.incassi||[]).forEach(m=>{ r.push({d:String(m.d||''), importo:Number(m.importo)||0}); }); });
+    return {io:true, righe:r};
+  }
+  return compensi && compensi.length ? {io:false, righe:compensi} : null;
 }
+function totaleIncassi(righe, k){
+  const P = PERIODI_HOME.find(x=>x[0]===k) || PERIODI_HOME[2];
+  const t = new Date(OGGI.getFullYear(), OGGI.getMonth() - P[2], OGGI.getDate() + 1), da = isoDi(t), oggi = isoDi(OGGI);
+  return righe.reduce((n, r)=> /^\d{4}-\d{2}-\d{2}$/.test(r.d) && r.d >= da && r.d <= oggi ? n + r.importo : n, 0);
+}
+function euroCent(n){ return '€ ' + (Number(n)||0).toLocaleString('it-IT', {minimumFractionDigits:2, maximumFractionDigits:2, useGrouping:true}); }
+function cardIncassi(){
+  const x = righeIncassi(); if(!x) return '';
+  return '<div class="hm-incassi"><div class="r1"><span class="et">Incassi totali</span>'+
+      '<label class="per"><select data-periodo-home aria-label="Periodo degli incassi">'+
+        PERIODI_HOME.map(p=>'<option value="'+p[0]+'"'+(p[0]===periodoHome?' selected':'')+'>'+p[1]+'</option>').join('')+
+      '</select>'+svg('down',2.4)+'</label></div>'+
+    '<b class="cifra mono" id="hmIncassi">'+esc(euroCent(totaleIncassi(x.righe, periodoHome)))+'</b></div>';
+}
+/* telefono: la stessa cifra, piccola, sotto il saluto */
 function boxIncassi(tel){
-  /* v86: piccolo, solo la cifra (e il periodo, in piccolo) */
-  const x = incassi12(); if(!x) return '';
-  const tit = (x.io ? 'Incassato' : 'Guadagnato')+' negli ultimi 12 mesi: '+euro(x.tot);
-  return '<button class="'+(tel ? 'ht-inc' : 'hm-inc')+'" data-action="tab-tel" data-k="profilo" title="'+esc(tit)+'" aria-label="'+esc(tit)+'">'+
-    '<b>'+esc(euro(x.tot))+'</b><span>ultimi 12 mesi</span></button>';
+  const x = righeIncassi(); if(!x || !tel) return '';
+  const P = PERIODI_HOME.find(p=>p[0]===periodoHome) || PERIODI_HOME[2], v = totaleIncassi(x.righe, periodoHome);
+  return '<button class="ht-inc" data-action="tab-tel" data-k="profilo" aria-label="Incassi totali, '+esc(P[1].toLowerCase())+': '+esc(euroCent(v))+'">'+
+    '<b>'+esc(euroCent(v))+'</b><span>'+esc(P[1].toLowerCase())+'</span></button>';
 }
 
 /* ============ SOLDI DI TUTTI I LAVORI ============ */
@@ -11111,7 +11136,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v87';
+const VERSIONE = 'v88';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -14972,6 +14997,11 @@ document.addEventListener('keydown', function(e){
 }, true);
 document.addEventListener('change', function(e){
   if(e.target.id==='cm_file'){ const f = e.target.files && e.target.files[0]; e.target.value = ''; sceltoFileCommento(f); }
+  if(e.target.matches && e.target.matches('select[data-periodo-home]')){
+    const v = e.target.value; if(PERIODI_HOME.some(x=>x[0]===v)){ periodoHome = v; try{ localStorage.setItem('foss_periodo_home', v); }catch(er){}
+      const x = righeIncassi(), n = el('hmIncassi'); if(x && n) n.textContent = euroCent(totaleIncassi(x.righe, v)); }
+    return;
+  }
   if(e.target.dataset && e.target.dataset.allegaSp){ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) allegaAlloSpazio(e.target.dataset.allegaSp, f); }
   if(e.target.dataset && e.target.dataset.allega){ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) allegaAlLavoro(e.target.dataset.allega, f); }
 });
