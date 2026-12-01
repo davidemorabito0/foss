@@ -3251,21 +3251,21 @@ body.sto-spostando .hm-spazi.griglia{scroll-snap-type:none}
 .hm-saluto p{font-size:15px;text-shadow:0 1px 10px rgba(0,0,0,.55)}
 .hm-hero.tono-scuro .hm-saluto p{text-shadow:0 1px 10px rgba(255,255,255,.7)}
 .hm-hero.tono-scuro .hm-bentornato{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75)}
-.hm-incassi{position:relative;z-index:1;flex:none;align-self:center;width:min(380px,40%);padding:22px 24px;border-radius:18px;
+.hm-incassi{position:relative;z-index:1;flex:none;align-self:center;width:min(280px,36%);padding:14px 16px;border-radius:14px;
   background:rgba(12,18,34,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);color:#fff}
 :root[data-theme="light"] .hm-incassi,.hm-hero.tono-scuro .hm-incassi{background:rgba(255,255,255,.72);color:#16203a;border-color:rgba(22,32,58,.1)}
 .hm-incassi .r1{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.hm-incassi .et{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.75;white-space:nowrap}
+.hm-incassi .et{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.75;white-space:nowrap}
 .hm-incassi .per{position:relative;display:inline-flex;align-items:center;flex:none}
-.hm-incassi .per select{appearance:none;-webkit-appearance:none;cursor:pointer;padding:6px 30px 6px 13px;border-radius:999px;font:600 13px Sora,sans-serif;
+.hm-incassi .per select{appearance:none;-webkit-appearance:none;cursor:pointer;padding:4px 26px 4px 10px;border-radius:999px;font:600 12px Sora,sans-serif;
   color:#4ade80;background:rgba(34,197,94,.14);border:1px solid rgba(74,222,128,.38);outline:none}
 .hm-incassi .per select:focus-visible{box-shadow:0 0 0 3px rgba(74,222,128,.35)}
 .hm-incassi .per select option{color:#16203a;background:#fff}
-.hm-incassi .per svg{position:absolute;right:10px;width:13px;height:13px;color:#4ade80;pointer-events:none}
+.hm-incassi .per svg{position:absolute;right:8px;width:12px;height:12px;color:#4ade80;pointer-events:none}
 :root[data-theme="light"] .hm-incassi .per select,.hm-hero.tono-scuro .hm-incassi .per select{color:#13854a;background:rgba(19,133,74,.1);border-color:rgba(19,133,74,.35)}
 :root[data-theme="light"] .hm-incassi .per svg,.hm-hero.tono-scuro .hm-incassi .per svg{color:#13854a}
-.hm-incassi .cifra{display:block;margin-top:16px;font-family:Sora,sans-serif;font-size:clamp(28px,2.8vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
-@media (max-width:1100px){ .hm-incassi{width:min(320px,44%);padding:18px 20px} }
+.hm-incassi .cifra{display:block;margin-top:10px;font-family:Sora,sans-serif;font-size:clamp(22px,2vw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:1100px){ .hm-incassi{width:min(260px,42%)} }
 @media (max-width:760px){ .hm-incassi{width:auto;align-self:stretch} .hm-hero{gap:14px} }
 .ht-inc{position:relative;z-index:1;margin-top:10px;display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;border-radius:999px;
   background:rgba(12,18,34,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);color:#fff}
@@ -7345,7 +7345,7 @@ function renderSpazi(){
     /* v88: etichetta, saluto (dinamico, col nome di chi è entrato), sottotitolo e la card degli incassi. Niente orologio. */
     '<div class="hm-saluto"><span class="hm-bentornato"><span class="mano" aria-hidden="true">👋</span>Bentornato</span>'+
       '<h1>'+saluto()+',<br>'+esc(nomeVisibile().split(' ')[0])+'</h1>'+
-      '<p>Ecco cosa sta succedendo nei tuoi spazi di lavoro.</p></div>'+
+      '</div>'+
     cardIncassi()+
     '</section>';
 
@@ -11137,7 +11137,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v89';
+const VERSIONE = 'v90';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[

@@ -31,8 +31,8 @@ async def giro(b, w, h, mob):
     if not mob:
         ok(await p.locator('.hm-ora').count() == 0 and await p.locator('#hmOraT').count() == 0, nome + ': niente orologio né data')
         sal = await p.locator('.hm-saluto').inner_text()
-        ok('Bentornato' in sal and 'Davide' in sal and 'Ecco cosa sta succedendo nei tuoi spazi di lavoro.' in sal and any(x in sal for x in ['Buongiorno', 'Buon pomeriggio', 'Buonasera', 'Buonanotte']),
-           nome + ': etichetta, saluto dinamico col nome, sottotitolo (%r)' % sal.replace('\n', ' | '))
+        ok('Bentornato' in sal and 'Davide' in sal and 'Ecco cosa' not in sal and any(x in sal for x in ['Buongiorno', 'Buon pomeriggio', 'Buonasera', 'Buonanotte']),
+           nome + ': etichetta e saluto dinamico col nome, senza sottotitolo (%r)' % sal.replace('\n', ' | '))
     # titolare: incassi negli ultimi 3, 6, 12 mesi
     await p.evaluate("""(() => { const g = %s, s = __p.st(), pid = s.progetti[0].id; Object.values(s.conti || {}).forEach(c => { c.incassi = []; });
       s.conti[pid] = s.conti[pid] || {preventivo: 5000, incassi: [], spese: []};
