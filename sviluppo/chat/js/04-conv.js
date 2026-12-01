@@ -114,8 +114,10 @@ function aggiornaTestaConv(){
 /* ---------- i messaggi ---------- */
 function msgVisibili(id){
   const s = S.msgs.get(id); if(!s) return [];
-  return s.lista.filter(m => !S.nascosti.has(m.id));
+  return s.lista.filter(m => !S.nascosti.has(m.id) && !(m.tipo === 'sistema' && FOTO_GRUPPO_VECCHIO.test(m.testo || '')));
 }
+/* 2.9.23: i vecchi avvisi «ha cambiato/tolto l'immagine del gruppo» non si mostrano più (anche se un telefono li aveva già) */
+const FOTO_GRUPPO_VECCHIO = / ha (cambiato|tolto) l.immagine del gruppo$/;
 function disegnaMessaggi(mantieni){
   ultimoDisegno = Date.now();
   const M = el('msgs'); const c = S.convs.get(S.aperta); if(!M || !c) return;

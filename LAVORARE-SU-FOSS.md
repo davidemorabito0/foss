@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **1 dicembre 2026**: FOSS **v90**, FOSS.chat **2.9.23**, app per computer **1.0.6**,
-service worker `foss-guscio-v133`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata al **1 dicembre 2026**: FOSS **v90**, FOSS.chat **2.9.24**, app per computer **1.0.6**,
+service worker `foss-guscio-v134`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -403,6 +403,7 @@ gh run list -R davidemorabito0/foss -L 5
 
 ### Ultime modifiche
 
+- **FOSS.chat 2.9.24** — cancellati dal database i 3 vecchi avvisi «… ha cambiato l'immagine del gruppo» del 1 dicembre 2026. La chat non mostra più avvisi di questo tipo, nemmeno se un dispositivo li aveva già caricati (`FOTO_GRUPPO_VECCHIO` in `msgVisibili()`).
 - **FOSS.chat 2.9.23** — (1) Scaricando o aprendo un file, sull'icona gira la rotellina e poi compare la spunta; sul file c'è «Scaricato N volte» (`chat_messaggi.scaricato`, che cresce con `chat_scaricato()`). (2) Cambiare o togliere l'immagine del gruppo non scrive più il messaggio in chat. (3) L'immagine del gruppo si inquadra prima di caricarla (`js/31-ritaglio.js`: si trascina, si ingrandisce con il cursore, la rotella o due dita) e c'è «Cambia inquadratura». Inoltre `chat_sistema()` scrive con `chat.interno`, quindi nelle chat con il lavoro finito si possono di nuovo cambiare il nome e la descrizione del gruppo. SQL in `sviluppo/sql/chat_2_9_23.sql`, prova in `prova33.py`.
 - **v90** — la card «Incassi totali» nella Home è più piccola: circa 280 px di larghezza e la cifra a 22–28 px. Tolto il sottotitolo sotto il saluto.
 - **v89** — nel saluto della Home il nome torna a capo dopo la virgola («Buonanotte,» e sotto «Davide»). Il sottotitolo ha una leggera ombra, così si legge anche sui paesaggi chiari.

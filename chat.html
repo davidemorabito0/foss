@@ -1596,7 +1596,7 @@ const SUPA_KEY = 'sb_publishable_f5Kjp6NHT9yTxr1bhWJjhg_4y72V-Kj';
 const VAPID_PUBBLICA = 'BNlGbW4nZrXmx8DioKxnl7ubULVOr5_6CAKvpuQYoiXeObmxYAzGU6UrkExx2zu1hACmtRNDcpoMh_ARQ0GSmlw';
 /* il server dei file sul NAS (es. 'https://media.foss.team'). Vuoto = si usa Supabase. */
 const MEDIA_NAS = 'https://media.foss.team';
-const VERSIONE = 'chat-2.9.23';
+const VERSIONE = 'chat-2.9.24';
 /* i temi colore: gli stessi di FOSS. Il predefinito per tutti è Brand (blu e giallo). */
 const TEMI_COLORE = [
   {id:'brand',   nome:'Brand',    ds:'Navy e ambra, il predefinito', c:['#0D1926','#1A3149','#FFAD01']},
@@ -2898,8 +2898,10 @@ function aggiornaTestaConv(){
 /* ---------- i messaggi ---------- */
 function msgVisibili(id){
   const s = S.msgs.get(id); if(!s) return [];
-  return s.lista.filter(m => !S.nascosti.has(m.id));
+  return s.lista.filter(m => !S.nascosti.has(m.id) && !(m.tipo === 'sistema' && FOTO_GRUPPO_VECCHIO.test(m.testo || '')));
 }
+/* 2.9.23: i vecchi avvisi «ha cambiato/tolto l'immagine del gruppo» non si mostrano più (anche se un telefono li aveva già) */
+const FOTO_GRUPPO_VECCHIO = / ha (cambiato|tolto) l.immagine del gruppo$/;
 function disegnaMessaggi(mantieni){
   ultimoDisegno = Date.now();
   const M = el('msgs'); const c = S.convs.get(S.aperta); if(!M || !c) return;
