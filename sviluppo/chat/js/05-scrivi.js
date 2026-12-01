@@ -143,6 +143,8 @@ function pulisciMedia(md){
   return Object.keys(o).length ? o : null;
 }
 async function mandaTesto(opz){
+  /* 2.9.25: rispondendo, la riga «N messaggi non letti» non serve più */
+  if(primaNonLetta){ primaNonLetta = null; const sp = el('sepNonLette'); if(sp) sp.remove(); }
   const t = el('testoIn'); if(!t || soloAvvisi()) return;
   if(S.modifica) return salvaModifica();
   const testo = t.value.replace(/\s+$/, '').replace(/^\n+/, '');

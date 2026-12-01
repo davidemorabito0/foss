@@ -310,7 +310,7 @@ svg{display:block}
 .vocale .barre i{flex:1;border-radius:2px;background:var(--testo-3);opacity:.55;min-height:3px}
 .vocale .barre i.su{background:var(--blu-spunta);opacity:1}
 .msg.mio .vocale .barre i.su{background:#53bdeb}
-.vocale .tempo{position:absolute;left:0;bottom:-8px;font-size:11px;color:var(--testo-2)}
+.vocale .tempo{position:absolute;left:0;bottom:-8px;font-size:11px;color:var(--testo-2);white-space:nowrap}
 .vocale .vel{flex:none;height:24px;min-width:38px;border-radius:12px;background:rgba(134,150,160,.25);font:600 12px/24px var(--font);color:var(--testo);padding:0 6px;display:block}
 .vocale.va .vav{display:none}
 
@@ -385,8 +385,8 @@ svg{display:block}
 
 /* ---------- menu e fogli ---------- */
 .velo{position:fixed;inset:0;z-index:50}
-.velo.scuro{background:rgba(11,20,26,.55);display:flex;align-items:center;justify-content:center;padding:20px;animation:appari .15s ease}
-:root[data-tema="chiaro"] .velo.scuro{background:rgba(255,255,255,.75)}
+.velo.scuro{background:rgba(11,20,26,.62);display:flex;align-items:center;justify-content:center;padding:20px;animation:appari .15s ease}
+:root[data-tema="chiaro"] .velo.scuro{background:rgba(17,27,33,.45)}
 @keyframes appari{from{opacity:0}}
 .menu{position:fixed;z-index:60;background:var(--menu);border-radius:3px;box-shadow:var(--ombra);padding:9px 0;min-width:200px;max-width:300px;
   animation:menu-in .12s ease;transform-origin:top right}
@@ -592,11 +592,11 @@ svg{display:block}
 .avvio .btn{margin-top:4px}
 
 /* ======================= EFFETTI (iMessage) ======================= */
-.eff-schermo{position:fixed;inset:0;z-index:80;pointer-events:none}
-.eff-buio{position:fixed;inset:0;z-index:79;pointer-events:none;background:rgba(0,0,0,.6);animation:buio 3.4s ease forwards}
+.eff-schermo{position:fixed;inset:0;z-index:45;pointer-events:none}
+.eff-buio{position:fixed;inset:0;z-index:44;pointer-events:none;background:rgba(0,0,0,.6);animation:buio 3.4s ease forwards}
 @keyframes buio{0%{opacity:0} 12%,80%{opacity:1} 100%{opacity:0}}
-.eff-riflettore{position:fixed;inset:0;z-index:79;pointer-events:none;animation:buio 3.6s ease forwards}
-.eff-eco{position:fixed;z-index:80;pointer-events:none;padding:6px 10px;border-radius:8px;font-size:15px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.eff-riflettore{position:fixed;inset:0;z-index:44;pointer-events:none;animation:buio 3.6s ease forwards}
+.eff-eco{position:fixed;z-index:45;pointer-events:none;padding:6px 10px;border-radius:8px;font-size:15px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .bolla.eff-slam{animation:slam .7s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes slam{0%{transform:scale(3.2) rotate(-6deg);opacity:0} 45%{transform:scale(.92) rotate(0);opacity:1} 60%{transform:scale(1.06)} 75%{transform:scale(.98)} 100%{transform:scale(1)}}
 .conv.scossa{animation:scossa .45s ease .28s}
@@ -1532,5 +1532,15 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
   .conv-testa .tt .lav-finito.sotto{display:inline-block}
 }
 .archivio-riga.completati em{margin-left:auto;font-style:normal;font-size:12.5px;color:var(--testo-2)}
+/* 2.9.25: tablet orizzontale e computer piccoli con le info aperte: la chat in mezzo resta larga abbastanza */
+@media (min-width:900px) and (max-width:1280px){
+  .pannello-info{width:min(340px,30%)}
+}
+/* 2.9.25: sul tocco i tasti piccoli diventano comodi da toccare */
+@media (hover:none),(pointer:coarse){
+  .riga .giu{width:32px;height:32px;padding:6px;margin:-6px -6px -6px 0}
+  .vocale .vel{height:32px;min-width:44px;line-height:32px;border-radius:16px}
+  .media-offline button{min-height:40px;padding:0 18px}
+}
 </style>
 </head>

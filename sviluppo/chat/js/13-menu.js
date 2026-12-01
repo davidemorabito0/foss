@@ -255,6 +255,7 @@ function piazzaComputer(nodo, x, y){
   const w = M.offsetWidth, h = M.offsetHeight;
   let l = x - w, t = y;
   if(l < 8) l = Math.min(x, window.innerWidth - w - 8);
+  if(l + w > window.innerWidth - 8) l = window.innerWidth - w - 8;   /* 2.9.25: mai oltre il bordo destro */
   if(t + h > window.innerHeight - 8) t = Math.max(8, window.innerHeight - 8 - h);
   M.style.left = Math.max(8, l) + 'px'; M.style.top = Math.max(8, t) + 'px';
 }

@@ -551,11 +551,19 @@ input,textarea,select{font:inherit;color:inherit}
 .cal-title span{color:var(--mute);font-weight:400}
 .cal-wrap{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 20px 16px}
 .cal{
-  flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);
+  flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
   grid-template-rows:auto repeat(6,minmax(0,1fr));gap:1px;background:var(--line);
   border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden;
 }
-.cal .dow{background:var(--surface-2);padding:5px 8px;font-size:10px;letter-spacing:.12em;
+.cal .dow .corto{display:none}
+/* v91: sul telefono la testata del calendario va su due righe: la scritta sopra, mese e «Oggi» sotto */
+@media (max-width:760px){
+  .cal-head{grid-template-columns:1fr auto;gap:6px 10px;padding-left:0;padding-right:0}
+  .cal-head > .count{grid-column:1 / -1}
+  .cal-head .cal-title{font-size:20px}
+}
+@media (max-width:760px){ .cal .dow .lungo{display:none} .cal .dow .corto{display:inline} .cal .dow{padding:5px 2px;letter-spacing:0;font-size:9.5px;text-align:center;text-overflow:clip} }
+.cal .dow{background:var(--surface-2);padding:5px 8px;font-size:10px;letter-spacing:.12em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
   text-transform:uppercase;color:var(--mute);font-family:Sora;font-weight:600}
 .cal .day{background:var(--surface);min-height:0;padding:4px 5px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
 .cal .day.out{background:var(--surface-2);opacity:.45}
@@ -1010,6 +1018,7 @@ input,textarea,select{font:inherit;color:inherit}
 .toast .ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex:none}
 .toast .ic svg{width:13px;height:13px}
 .toast b{font-family:Sora;font-weight:600}
+.toast .tst-az{flex:none;margin-left:auto;padding:6px 12px;border-radius:8px;font:700 12.5px Sora,sans-serif;color:var(--amber-ink);background:var(--amber-soft);border:1px solid var(--amber);cursor:pointer}
 .toast .bar{position:absolute;left:0;bottom:0;height:2px;background:var(--amber);animation:drain 3.4s linear forwards}
 @keyframes drain{from{width:100%}to{width:0}}
 .toast.ok .ic{background:var(--ok-soft);color:var(--ok)} .toast.ok .bar{background:var(--ok)}
@@ -1053,6 +1062,16 @@ input,textarea,select{font:inherit;color:inherit}
 .gate-legal a:hover{color:var(--amber-ink)}
 /* ---------- SCHEDA RIEPILOGO DEL PROGETTO ---------- */
 .rp{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-content:start;padding:2px 0 20px}
+/* v91: sul tocco i comandi piccoli hanno un'area più grande */
+@media (hover:none),(pointer:coarse){
+  [data-action="hm-cal"],[data-action="nuova-task"],[data-action="tagga"]{min-height:36px;display:inline-flex;align-items:center}
+  .hm-incassi .per select{min-height:34px}
+  [data-action="check-mia"],[data-action="consegna-cal"]{position:relative}
+  [data-action="check-mia"]::after,[data-action="consegna-cal"]::after{content:'';position:absolute;inset:-9px}
+}
+.rp-kv.mod{cursor:pointer;border-radius:8px;margin:0 -6px;padding-left:6px;padding-right:6px}
+.rp-kv.mod:hover{background:var(--surface-2)}
+.rp-kv.mod b svg{width:12px;height:12px;margin-left:6px;vertical-align:-1px;opacity:.45}
 .rp-c{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:15px 16px 14px;min-width:0}
 .rp-c.largo{grid-column:1/-1}
 .rp-t{display:flex;align-items:center;gap:9px;margin-bottom:11px}
@@ -1083,6 +1102,7 @@ input,textarea,select{font:inherit;color:inherit}
 .rp-col .x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--surface-3);border:1px solid var(--line);display:grid;place-items:center;opacity:0;color:var(--text)}
 .rp-col:hover .x{opacity:1}
 .rp-col .x svg{width:10px;height:10px}
+@media (hover:none),(pointer:coarse){ .rp-ob .x{opacity:.7} .rp-col .x{opacity:1;width:28px;height:28px;top:-10px;right:-10px} .rp-col .x svg{width:12px;height:12px} }
 .rp-foto{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px;margin-bottom:10px}
 .rp-foto figure{margin:0;position:relative;border-radius:11px;overflow:hidden;background:var(--surface-2);aspect-ratio:4/3}
 .rp-foto img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
@@ -1837,7 +1857,7 @@ body.sto-spostando *{user-select:none!important}
   .step .idx{display:none}
   .home-head{padding:12px 16px 8px}
   .scroller{padding:4px 16px 16px}
-  .cal{margin:0 16px 16px}
+  .cal{margin:0 0 16px}
   .cal .day{min-height:62px}
   .ev b{display:none}
 }
@@ -2765,7 +2785,11 @@ button.all-apri:hover .nm{color:var(--amber-ink);text-decoration:underline}
 .sp2-info .hm-a{padding:9px 2px}
 .sp2-info .hm-a .w{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 
-@media (max-width:1279px){ .sp2-lay.con-scheda .sp2-info{display:none} .sp2-ling{display:none} }
+@media (max-width:1279px){
+  /* v91: la scheda dello spazio sopra i progetti, con la linguetta per aprirla */
+  .sp2-lay{position:relative}
+  .sp2-lay.con-scheda .sp2-info{position:absolute;top:0;right:0;bottom:0;z-index:25;width:min(420px,92%);box-shadow:-18px 0 40px rgba(0,0,0,.28)}
+}
 /* v81: la scheda dello spazio si chiude e si riapre (ognuno sul suo dispositivo) */
 .sp2-testa{display:flex;align-items:center;gap:8px;margin:-4px 0 -2px}
 .sp2-testa b{flex:1;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -2826,6 +2850,12 @@ button.all-apri:hover .nm{color:var(--amber-ink);text-decoration:underline}
 .chk.v2:hover .v-data.vuota,.v-data.vuota:focus-visible{opacity:1}
 .v-data.rosso{color:var(--t-rosso)}.v-data.giallo{color:var(--t-giallo)}
 .vd-in{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+/* v91: su tablet e telefono il calendario nascosto non si apre da codice (iPad): il campo data copre tutta la
+   «Data» e si tocca direttamente, cosi' il sistema apre il suo calendario */
+@media (hover:none),(pointer:coarse){
+  .vd-in{inset:0;width:100%;height:100%;pointer-events:auto;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none;background:transparent;color:transparent;z-index:1}
+  .vd-in::-webkit-date-and-time-value{text-align:left}
+}
 .v-st{width:100px;flex:none;display:inline-flex;justify-content:center;padding:6px 8px;border-radius:9px;font-size:12px;font-weight:600;white-space:nowrap;
   background:color-mix(in srgb,var(--t-blu) 16%,var(--surface-2));color:color-mix(in srgb,var(--t-blu) 45%,var(--text))}
 .v-st[role="button"]{cursor:pointer}
@@ -3234,6 +3264,7 @@ body.sto-spostando .hm-spazi.griglia{scroll-snap-type:none}
 /* v85: «Pagata a» e correzione di un movimento */
 .mov-mod{margin:6px 0;padding:8px;border-radius:10px;background:var(--amber-soft);border:1px solid var(--amber)}
 .mov-mod-b{display:flex;gap:6px;justify-content:flex-end}
+.mov-add input.da-salvare,.conti-prev input.da-salvare{border-color:var(--alert)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--alert) 25%,transparent)}
 .mov-spiega{font-size:11.5px;line-height:1.4;color:var(--mute);margin:2px 0 4px}
 @media (max-width:640px){ .mov .nt{white-space:normal} .mov .mov-a{display:flex;margin:2px 0 0} }
 .mov-chi{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
@@ -3880,7 +3911,7 @@ button.pf-p:hover{background:var(--surface-2);border-radius:10px}
   <div class="drawer-h">
     <h3>Notifiche</h3>
     <button class="btn sm ghost" data-action="svuota-notifiche" title="Togli tutte le notifiche dalla lista">Svuota</button>
-    <button class="btn sm ghost" data-action="read-all">Segna tutte</button>
+    <button class="btn sm ghost" data-action="read-all">Segna tutte come lette</button>
     <button class="iconbtn" data-action="close-all" title="Chiudi">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
@@ -5300,16 +5331,18 @@ function bloccato(p){
 
 /* ============ FEEDBACK ============ */
 let toastN = 0;
-function toast(testo, tipo, titolo){
-  /* niente conferme: passano solo gli avvisi che bloccano davvero qualcosa */
-  if(tipo!=='warn') return;
+function toast(testo, tipo, titolo, azione){
+  /* v91: passano gli avvisi e le conferme («ok»); restano zitti solo i messaggi informativi */
+  if(tipo!=='warn' && tipo!=='ok') return;
   const n = el('toasts'); const id = 'tst'+(++toastN);
   const ic = tipo==='ok'?'check':tipo==='warn'?'bell':'spark';
   const d = document.createElement('div');
   d.className = 'toast '+(tipo||'info'); d.id = id;
-  d.innerHTML = '<div class="ic">'+svg(ic,2.4)+'</div><div>'+(titolo?'<b>'+esc(titolo)+'</b> ':'')+esc(testo)+'</div><i class="bar"></i>';
+  d.innerHTML = '<div class="ic">'+svg(ic,2.4)+'</div><div>'+(titolo?'<b>'+esc(titolo)+'</b> ':'')+esc(testo)+'</div>'+
+    (azione ? '<button class="tst-az">'+esc(azione.l)+'</button>' : '')+'<i class="bar"></i>';
+  if(azione) d.querySelector('.tst-az').onclick = ()=>{ d.remove(); azione.f(); };
   n.appendChild(d);
-  setTimeout(()=>{ const x=el(id); if(x){ x.classList.add('out'); setTimeout(()=>x.remove(),260);} }, 3400);
+  setTimeout(()=>{ const x=el(id); if(x){ x.classList.add('out'); setTimeout(()=>x.remove(),260);} }, azione ? 6000 : 3400);
   while(n.children.length>3) n.firstChild.remove();
 }
 function logga(p, tx, acc, daAltri){
@@ -5503,7 +5536,7 @@ function intestazioneSpazio(lista){
           : (lista.length-fatti===1?'progetto attivo':'progetti attivi'))+'</span>'+
         (fatti? '<span class="dato"><b>'+fatti+'</b> completati</span>':'')+
         '<span class="dato"><b>'+task+'</b> task</span>'+
-        (urg? '<span class="dato urg"><b>'+urg+'</b> in scadenza</span>':'')+
+        (urg? '<span class="dato urg">'+esc(testoScad(lista))+'</span>':'')+
         (membri.length? '<span class="dato" style="gap:7px">'+
           '<span class="av-stack">'+membri.map(id=>av(U(id),'sm')).join('')+'</span>'+membri.length+' nel team</span>':'')+
       '</div>'+
@@ -5523,6 +5556,13 @@ function intestazioneSpazio(lista){
    schede sotto al titolo, la bacheca a colonne e a destra la scheda dello spazio. */
 const COL_GRUPPI = {dafare:'viola', corso:'giallo', fatto:'verde', alta:'rosso', media:'giallo', bassa:'grigio',
   'Scadenza oggi':'rosso', 'Questa settimana':'giallo', 'Prossime scadenze':'blu', 'Senza scadenza':'grigio', 'Completati':'verde'};
+/* v91: «in ritardo» (consegna passata) e «in scadenza» (entro 7 giorni) detti separati */
+function testoScad(ps){
+  let r = 0, sc = 0;
+  ps.forEach(p=>{ if(p.completato) return; const g = giorniA(p.consegna); if(g==null) return; if(g<0) r++; else if(g<=7) sc++; });
+  return [r ? r+' in ritardo' : '', sc ? sc+' in scadenza' : ''].filter(Boolean).join(' · ');
+}
+function schedaStretta(){ return window.innerWidth < 1280; }
 function numeriSpazio(ps){
   let voci = 0, fatte = 0, task = 0, taskFatte = 0;
   ps.forEach(p=>(p.subs||[]).forEach(s=>{
@@ -5549,7 +5589,7 @@ function testataSpazioLarga(sp, lista){
       '<div class="sp2-meta">'+
         '<span class="sp2-chi" title="'+esc(membri.map((id,i)=>U(id).nome+(i===0?' (proprietario)':'')).join(', '))+'">'+pilaAvatar(membri, 4)+'</span>'+
         '<span>'+ps.filter(p=>!p.completato).length+(state.filtroAttivo?' filtrati':' progetti')+'</span>'+
-        (n.urg? '<span class="urg">'+svg('clock',2)+n.urg+' in scadenza</span>' : '')+
+        (n.urg? '<span class="urg">'+svg('clock',2)+esc(testoScad(ps))+'</span>' : '')+
       '</div>'+
     '</div>'+
     (state.ospite? '' : '<div class="azioni">'+
@@ -5945,7 +5985,7 @@ function gruppiDi(lista){
   return GRUPPI.map(g=>Object.assign({}, g, {ps:lista.filter(p=>statoDi(p)===g.id)}));
 }
 function segmenti(){
-  const V = [['compiti','Compiti','Divisi per stato: da fare, in corso, completati'],
+  const V = [['compiti','Stato','Divisi per stato: da fare, in corso, completati'],
              ['priorita','Priorità','Dal più urgente al meno urgente'],
              ['scadenza','Scadenza','Oggi, questa settimana, più avanti']];
   const att = V.find(v=>v[0]===state.raggruppa) || V[0];
@@ -6023,6 +6063,8 @@ function renderHome(){
   /* la scheda dello spazio sta accanto ai progetti: si spegne da Modifica spazio */
   const conScheda = largo0 && !sp.schedaOff;
   let schedaChiusa = false; try{ schedaChiusa = localStorage.getItem('foss_scheda_chiusa') === '1'; }catch(e){}
+  /* v91: su tablet e computer stretti la scheda si apre sopra i progetti, e parte chiusa (resta la linguetta) */
+  if(schedaStretta()){ try{ schedaChiusa = sessionStorage.getItem('foss_scheda_stretta') !== 'aperta'; }catch(e){ schedaChiusa = true; } }
   if(largo) h += '<div class="hm sp2-lay'+(conScheda?' con-scheda':'')+'">'+barraSinistra(sp.id)+'<div class="sp2-main'+(bgSp?' con-sfondo':'')+'"'+(bgSp? ' style="--bg-img:url(\''+bgSp+'\');'+varsRit(ritDi(sp,'sfondo'))+'"':'')+'>';
   if(tutto) h += '<div class="scroller tel-tutto">' + testataTelefono();
   h += intestazioneSpazio(lista);
@@ -6089,7 +6131,7 @@ function renderCal(lista){
       '<button class="iconbtn" data-action="mese" data-d="1" title="Mese successivo">'+svg('right')+'</button></div>'+
     '<div style="justify-self:end"><button class="btn sm" data-action="oggi">Oggi</button></div></div>';
   h += '<div class="cal-wrap"><div class="cal">';
-  ['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'].forEach(d=> h+='<div class="dow">'+d+'</div>');
+  ['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'].forEach(d=> h+='<div class="dow"><span class="lungo">'+d+'</span><span class="corto">'+d.slice(0,3)+'</span></div>');
   for(let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i);
     const iso = d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
@@ -6167,7 +6209,8 @@ function renderProgetto(){
     (cloudAttivo() && !state.ospite ? tastoChatLavoro(p) : '')+
     '<div class="side">'+
       '<button class="btn sm'+(state.riep?' primary':' ghost')+' no-tel" data-action="riep" title="Scheda progetto: descrizione, obiettivi, colori, immagini, link: tutto il lavoro in un posto solo">'+svg('file')+'Scheda'+(riepPieno(p)?'':'<span class="chip" style="margin-left:6px;padding:1px 6px;font-size:10px">nuovo</span>')+'</button>'+
-      '<button class="btn sm ghost solo-stretto no-tel" data-action="toggle-rail" title="Scheda progetto, team e blocco">'+svg('file')+'Scheda</button>'+
+      /* v91: due tasti «Scheda» uno accanto all'altro confondevano: questo apre i dettagli (colonna di sinistra) */
+      '<button class="btn sm ghost solo-stretto no-tel" data-action="toggle-rail" title="Dettagli del lavoro: avanzamento, cliente, consegna, team">'+svg('list')+'Dettagli</button>'+
       '<button class="btn sm no-tel" data-action="condividi" data-pid="'+p.id+'">'+svg('share')+'Condividi</button>'+
       (!state.ospite ? '<button class="btn sm ghost no-tel" data-action="menu-progetto" data-pid="'+p.id+'" title="Altre azioni: copertina, blocco, preset, completa…" aria-label="Altre azioni">'+svg('altro',2)+'</button>' : '')+
       ((p.lock&&p.lock.on)? '<button class="lockchip" data-action="lock" data-pid="'+p.id+'" title="Sblocca con password">'+svg('lock')+'Bloccato</button>':'')+
@@ -6678,7 +6721,7 @@ const PERM_AZIONE = {
   'fase':'modifica','indietro':'modifica','torna-a-fase':'modifica','riprendi':'modifica','completa':'modifica',
   'riapri-progetto':'modifica','fasi-libere-si':'modifica','fasi-libere-no':'modifica','menu-sposta':'modifica','lock':'modifica','attiva-lock':'modifica','invia':'modifica',
   'nuova-lista':'modifica','add-lista':'modifica','togli-voce':'modifica',
-  'check':'spunta','voce-stato':'spunta','voce-data':'modifica','togli-data-voce':'modifica','check-riga':'spunta','check-mia':'spunta','mie-stato':'spunta','check-lista':'spunta',
+  'check':'spunta','voce-stato':'spunta','voce-data':'modifica','togli-data-voce':'modifica','data-voce-mod':'modifica','data-voce-ok':'modifica','check-riga':'spunta','check-mia':'spunta','mie-stato':'spunta','check-lista':'spunta',
   'elimina-progetto':'elimina','conferma-elimina':'elimina','rimuovi-fatti':'elimina','rimuovi-fatti-ok':'elimina','togli-fatto':'elimina','togli-fatto-ok':'elimina','elimina-task':'elimina','elimina-compito':'elimina',
   'elimina-nota':'elimina','elimina-ev':'elimina','elimina-spazio':'elimina','conferma-elimina-spazio':'elimina',
   'add-user':'visibilita','assegna':'visibilita','togli-team':'visibilita',
@@ -7380,7 +7423,7 @@ function renderSpazi(){
       '<span class="cp"><span class="r1"><b>'+esc(sp.nome)+'</b>'+pilaAvatar(team, 3)+'</span>'+
       '<span class="ds">'+ds+'</span>'+
       '<span class="pb" title="'+pct+'% delle subtask fatte"><i style="width:'+pct+'%"></i></span>'+
-      '<span class="nums corti"><span>'+aperti.length+(aperti.length===1?' progetto':' progetti')+'</span>'+(urg? '<span class="urg">'+urg+' in scadenza</span>' : '')+'</span></span></button>';
+      '<span class="nums corti"><span>'+aperti.length+(aperti.length===1?' progetto':' progetti')+'</span>'+(urg? '<span class="urg">'+esc(testoScad(aperti))+'</span>' : '')+'</span></span></button>';
   });
   if(!elenco.length) h += '<div class="empty" style="padding:24px">Ancora nessuno spazio: creane uno per iniziare.</div>';
   h += '</div>'+(!lista && elenco.length>3 ? '<button class="hm-freccia" data-action="hm-scorri" title="Altri spazi" aria-label="Altri spazi">'+svg('right',2.4)+'</button>' : '')+
@@ -10208,16 +10251,21 @@ function riepilogoHTML(p){
   {
     const sc = scadenza(p), capo = U(titolareDiProgetto(p) || adminId() || state.utente);
     const riga = (k, v) => v ? '<div class="rp-kv"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>' : '';
+    /* v91: cliente, inizio, consegna e luogo si cambiano toccandoli */
+    const rigaMod = (k, v, campo) => !v ? '' : !mod ? riga(k, v) :
+      '<div class="rp-kv mod" role="button" tabindex="0" data-action="edit" data-t="proj" data-k="'+campo+'" '+dd+' title="Cambia">'+
+        '<span>'+esc(k)+'</span><b>'+esc(v)+svg('pen',2)+'</b></div>';
     let c = riga('Tipo', nomeLavoro(p)) +
-      (p.personale ? riga('Per chi','Progetto personale') : riga(TIPO(p.tipo).chi||'Cliente', p.cliente)) +
+      (p.personale ? riga('Per chi','Progetto personale') : rigaMod(TIPO(p.tipo).chi||'Cliente', p.cliente, 'cliente')) +
       '<div class="rp-kv"><span>Stato</span><b>'+(p.completato ? 'Completato' : 'Attivo')+'</b></div>'+
       '<div class="rp-kv"><span>Priorità</span><b><span class="prio '+p.prio+'">'+PRIO[p.prio]+'</span></b></div>'+
-      riga('Inizio', p.inizio) + riga(etichettaData(p), p.consegna) +
+      rigaMod('Inizio', p.inizio, 'inizio') + rigaMod(etichettaData(p), p.consegna, 'consegna') +
       (p.consegna ? '<div class="rp-kv"><span>Scadenza</span><b><span class="chip '+sc.c+'">'+esc(sc.t)+'</span></b></div>' : '')+
-      riga('Dove', p.indirizzo) +
+      rigaMod('Dove', p.indirizzo, 'indirizzo') +
       '<div class="rp-kv"><span>Responsabile</span><b>'+esc(capo.nome)+'</b></div>'+
       '<div class="rp-kv"><span>Team</span><b>'+[...new Set([capo.id].concat(p.team||[]))].length+' persone</b></div>';
     if(mod && !p.inizio) c += rpPiu('edit','Aggiungi la data di inizio',' data-t="proj" data-k="inizio" '+dd);
+    if(mod && !p.consegna) c += rpPiu('edit','Aggiungi la consegna',' data-t="proj" data-k="consegna" '+dd);
     h += rpCarta('file','Informazioni', c);
   }
 
@@ -10398,7 +10446,7 @@ function modaleConti(pid){
     modale('<h3>Spese</h3><div class="sub-t">'+esc(p.nome)+' · progetto personale</div>'+
       '<div class="modal-b"><div class="conti-top uno"><div><span>Spese totali</span><b class="mono">'+euro(r.sp)+'</b></div></div>'+
         movimenti('spese', 'Es. noleggio, materiali, viaggio')+
-      '</div><div class="modal-f"><button class="btn" data-action="chiudi-modale">Fatto</button></div>', 'conti-m');
+      '</div><div class="modal-f"><button class="btn" data-action="conti-fatto">Fatto</button></div>', 'conti-m');
     return;
   }
   modale('<h3>Soldi del lavoro</h3><div class="sub-t">'+esc(p.nome)+(p.cliente? ' · '+esc(p.cliente) : '')+'</div>'+
@@ -10420,7 +10468,7 @@ function modaleConti(pid){
       '<div class="nota-box" style="margin-top:6px">'+(sonoAdmin
         ? 'Li vedi tu e chi ha il permesso «Vedere i soldi»: gli altri non sanno nemmeno che ci sono.'
         : 'Li vedi perché l’amministratore ti ha dato il permesso di vedere i soldi.')+'</div>'+
-    '</div><div class="modal-f"><button class="btn" data-action="chiudi-modale">Fatto</button></div>', 'conti-m');
+    '</div><div class="modal-f"><button class="btn" data-action="conti-fatto" data-pid="'+pid+'">Fatto</button></div>', 'conti-m');
 }
 
 /* ============ DATE DEL LAVORO ============ */
@@ -11137,7 +11185,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v90';
+const VERSIONE = 'v91';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -11214,7 +11262,7 @@ const GUIDA = [
   ['Le risposte del cliente e i vecchi commenti', 'Le risposte che il cliente dà dalla sua pagina arrivano nella chat del progetto, con l’etichetta <b>Cliente</b> e l’esito. Lì trovi anche i commenti scritti prima di questa versione, con la fase a cui si riferivano.']
 ]},
 {id:'notifiche', liv:'medio', ic:'bell', t:'Notifiche e avvisi sul telefono', s:'Sapere cosa succede senza controllare di continuo', v:[
-  ['La campanella', 'In alto a destra. Il numero dice quante notifiche non hai letto; toccane una e ti porta dove è successo: la task, la discussione di una task o la chat del progetto. <b>Segna tutte</b> le segna come lette, <b>Svuota</b> (dopo una conferma) le toglie tutte dalla lista.'],
+  ['La campanella', 'In alto a destra. Il numero dice quante notifiche non hai letto; toccane una e ti porta dove è successo: la task, la discussione di una task o la chat del progetto. <b>Segna tutte come lette</b> le segna come lette, <b>Svuota</b> (dopo una conferma) le toglie tutte dalla lista.'],
   ['Cosa ti arriva', 'Quando ti assegnano una cosa, ti aggiungono a una task o ti menzionano; quando qualcuno commenta una task o scrive nella chat dei tuoi lavori; quando un lavoro cambia fase o viene consegnato; quando ti aprono un lavoro nuovo; quando il cliente risponde.'],
   ['Il box a schermo intero', 'Menzioni e assegnazioni possono oscurare lo schermo finché non premi <b>VISUALIZZATO</b>. Lo accendi o lo spegni in Profilo → Notifiche; la <b>×</b> lo silenzia per 10, 30 o 60 minuti.'],
   ['Solo i miei progetti', 'In Profilo → Notifiche: niente notifiche dai progetti in cui non sei assegnato.'],
@@ -12453,7 +12501,20 @@ function apriEdit(ctx){
 }
 
 /* v2.9.4: toccando la consegna nella scheda si apre subito il calendario; scelto il giorno, chiede conferma */
+function suTocco(){ try{ return matchMedia('(hover:none),(pointer:coarse)').matches || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); }catch(e){ return false; } }
+/* v91: la scadenza di una subtask in una finestra con il campo data */
+function apriDataVoce(p, sid, i){
+  const s = p && p.subs.find(x=>x.id===sid); const it = s && s.items[Number(i)]; if(!it) return;
+  const dd = D({id:s.id, i:String(i)});
+  modale('<h3>Scadenza della subtask</h3><div class="sub-t">'+esc(it.t)+'</div><div class="modal-b">'+
+    '<div class="field"><label>Giorno</label><input id="vd_mod" type="date" value="'+esc(it.d||'')+'"></div></div>'+
+    '<div class="modal-f">'+(it.d? '<button class="btn ghost" data-action="togli-data-voce" '+dd+'>Togli la scadenza</button><span class="spacer"></span>' : '')+
+    '<button class="btn ghost" data-action="chiudi-modale">Annulla</button>'+
+    '<button class="btn primary" data-action="data-voce-ok" '+dd+'>'+svg('check')+'Salva</button></div>');
+}
 function scegliDataConsegna(p, ancora){
+  /* v91: su tablet e telefono (e iPad con trackpad) un calendario invisibile non si apre: uso la finestra con il campo data */
+  if(suTocco()){ apriEdit({t:'proj', k:'consegna', pid:p.id}); return; }
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(p.consegna||''), prima = m ? m[3]+'-'+m[2]+'-'+m[1] : '';
   const vecchio = el('consegnaCal'); if(vecchio) vecchio.remove();
   const r = ancora.getBoundingClientRect(), i = document.createElement('input');
@@ -12617,7 +12678,7 @@ const PROTETTE = ['rp-ob-nuovo','rp-ob-ok','rp-ob-via','rp-ob-tog','rp-pal-via',
                   'add-compito','elimina-compito','elimina-task','tagga','tagga-chi','stagga',
                   'assegna-sub','assegna-sub-chi','ass-salva',
                   'sub-tutto','sub-azzera','annulla',
-                  'nuova-task','sposta-spazio','completa','data-nuova','data-salva','voce-stato','voce-data','togli-data-voce'];
+                  'nuova-task','sposta-spazio','completa','data-nuova','data-salva','voce-stato','voce-data','togli-data-voce','data-voce-mod','data-voce-ok'];
 
 document.addEventListener('click', function(e){
   if(appenaTenuto){ appenaTenuto = false; e.preventDefault(); e.stopPropagation(); return; }
@@ -12730,8 +12791,8 @@ document.addEventListener('click', function(e){
         '<button class="btn primary" data-action="salva-spazio" data-id="'+sp.id+'">'+svg('check')+'Salva</button></div>');
       break; }
 
-    case 'scheda-chiudi': try{ localStorage.setItem('foss_scheda_chiusa','1'); }catch(e){} render(); break;
-    case 'scheda-apri': try{ localStorage.removeItem('foss_scheda_chiusa'); }catch(e){} render(); break;
+    case 'scheda-chiudi': try{ if(schedaStretta()) sessionStorage.removeItem('foss_scheda_stretta'); else localStorage.setItem('foss_scheda_chiusa','1'); }catch(e){} render(); break;
+    case 'scheda-apri': try{ if(schedaStretta()) sessionStorage.setItem('foss_scheda_stretta','aperta'); else localStorage.removeItem('foss_scheda_chiusa'); }catch(e){} render(); break;
     case 'sp-scheda':{
       const sp = state.spazi.find(x=>x.id===spazioMod); if(!sp) break;
       leggiCampiSpazio(sp);
@@ -12966,7 +13027,7 @@ document.addEventListener('click', function(e){
       snap('Eliminazione di «'+ev.t+'»');
       azione('Eliminato l\'evento <b>'+esc(ev.t)+'</b> del '+itaData(ev.d)+' — '+esc(p.cliente));
       p.eventi.splice(i,1); logga(p,'Evento eliminato: '+esc(ev.t));
-      render(); toast('Evento eliminato. Ctrl+Z per annullare.','warn','Eliminato'); break; }
+      render(); toast('Evento eliminato.','ok','Eliminato', {l:'Annulla', f:annulla}); break; }
 
     case 'mostra-task':{
       const sb2 = p.subs.find(x=>x.id===t.dataset.id);
@@ -13000,10 +13061,23 @@ document.addEventListener('click', function(e){
       if(it.done){ if(box) box.click(); const it2 = s.items.find(x=>x===it); if(it2 && !it2.done) delete it2.st; render(); break; }
       delete it.st; if(box) box.click(); break; }
     case 'voce-data':{
+      if(e.target.classList && e.target.classList.contains('vd-in')) break;   // v91: tocco diretto sul campo (tablet): ci pensa il sistema
       const n = t.querySelector('.vd-in'); if(!n) break;
-      try{ n.showPicker(); }catch(err){ n.focus(); n.click(); }
+      /* v91: su iPad/iPhone (anche con tastiera e trackpad) o senza calendario a comparsa: la finestra con il campo data */
+      if(suTocco() || typeof n.showPicker !== 'function'){ apriDataVoce(p, n.dataset.id, n.dataset.i); break; }
+      try{ n.showPicker(); }catch(err){ apriDataVoce(p, n.dataset.id, n.dataset.i); }
       break; }
+    /* v91: la scadenza in una finestra con il campo data (telefono, o dal menu della subtask) */
+    case 'data-voce-mod': apriDataVoce(p, t.dataset.id, t.dataset.i); break;
+    case 'data-voce-ok':{
+      const s = p && p.subs.find(x=>x.id===t.dataset.id); const it = s && s.items[Number(t.dataset.i)]; if(!it) break;
+      const v = (el('vd_mod')||{}).value || '';
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ toast('Scegli un giorno.','warn','Manca la data'); const n = el('vd_mod'); if(n) n.focus(); break; }
+      snap('Data di «'+it.t+'»'); it.d = v;
+      logga(p, 'Scadenza di <b>'+esc(it.t)+'</b>: '+esc(dataVoce(it).t));
+      chiudiModale(); render(); break; }
     case 'togli-data-voce':{
+      chiudiModale();
       const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
       const it = s.items[Number(t.dataset.i)]; if(!it || !it.d) break;
       snap('Data tolta da «'+it.t+'»'); delete it.d; render(); break; }
@@ -13028,7 +13102,7 @@ document.addEventListener('click', function(e){
       snap('Eliminazione della subtask «'+s.items[i].t+'»');
       azione('Eliminata la subtask <b>'+esc(s.items[i].t)+'</b> — '+esc(p.nome));
       s.items.splice(i,1); render();
-      toast('Subtask eliminata. Ctrl+Z per annullare.','warn','Eliminata'); break; }
+      toast('Subtask eliminata.','ok','Eliminata', {l:'Annulla', f:annulla}); break; }
 
     case 'elimina-task':{
       const s2 = p.subs.find(x=>x.id===t.dataset.id); if(!s2) break;
@@ -13037,7 +13111,7 @@ document.addEventListener('click', function(e){
       logga(p,'Task <b>'+esc(s2.titolo)+'</b> eliminata');
       p.subs = p.subs.filter(x=>x.id!==s2.id);
       render();
-      toast('«'+s2.titolo+'» eliminata con le sue subtask. Ctrl+Z per annullare.','warn','Task eliminata');
+      toast('«'+s2.titolo+'» eliminata con le sue subtask.','ok','Task eliminata', {l:'Annulla', f:annulla});
       break; }
 
     case 'sub-tutto':
@@ -14135,10 +14209,27 @@ document.addEventListener('click', function(e){
       azione(NOMI_MOV[contiMod.k]+' corretto: '+esc(euro(imp))+' su <b>'+esc(p.nome)+'</b>');
       contiMod = null; modaleConti(p.id); render();
       break; }
+    /* v91: «Fatto» con un importo scritto ma non aggiunto: lo dico, invece di perderlo in silenzio */
+    case 'conti-fatto':{
+      const pend = ['ct_incassi_i','ct_spese_i','ct_dirette_i','ct_mod_i'].map(el).find(n=>n && String(n.value||'').trim() && (n.id!=='ct_mod_i' || contiMod));
+      const prevN = el('ct_prev'), pr = p && contiDi(p.id);
+      const prevCambiato = prevN && p && String(numeroDa(prevN.value)) !== String(pr && pr.preventivo!=null ? pr.preventivo : null) && !(prevN.value.trim()==='' && (!pr || pr.preventivo==null));
+      if(pend || prevCambiato){
+        toast(pend && pend.id==='ct_mod_i' ? 'Stai correggendo una voce: premi «Salva» oppure «Annulla».' : prevCambiato && !pend ? 'Hai cambiato il preventivo: premi «Salva» per tenerlo.' : 'Hai scritto un importo: premi «Aggiungi» per segnarlo, oppure cancellalo.','warn','Non ancora salvato');
+        const f = pend || prevN; if(f){ f.focus(); f.classList.add('da-salvare'); setTimeout(()=>f.classList.remove('da-salvare'), 1600); }
+        break;
+      }
+      contiMod = null; chiudiModale(); break; }
     case 'conti-togli':{
       if(!p) break;
       const k = kConti(t.dataset.k);
       const c = contiDi(p.id); if(!c || !Array.isArray(c[k])) break;
+      /* v91: tolta, ma si può rimettere subito */
+      const via = c[k].find(m=>m.id===t.dataset.id), pid0 = p.id;
+      if(via) toast((NOMI_MOV[k]||'Voce')+' di '+euro(Number(via.importo)||0)+' tolta.','ok','Tolta', {l:'Annulla', f:()=>{
+        const cc = contiDi(pid0, true); if(k==='dirette' && !Array.isArray(cc.dirette)) cc.dirette = [];
+        if(!cc[k].some(m=>m.id===via.id)) cc[k].push(via);
+        if(document.querySelector('.conti-m')) modaleConti(pid0); render(); }});
       c[k] = c[k].filter(m=>m.id!==t.dataset.id);
       modaleConti(p.id); render();
       break; }
@@ -14914,6 +15005,7 @@ document.addEventListener('contextmenu', function(e){
       {a:'edit', l:'Rinomina la subtask', ic:'pen', d:dd+' data-t="item"', off:isLock(p)},
       {a:'cm-apri', l:'Commenti, link e file', ic:'chat', d:D({pid:p.id, task:s.id, voce:idVoce(s.items[i])})},
       {a:'add-compito', l:'Aggiungi subtask sotto', ic:'plus', d:dd, off:isLock(p)},
+      {a:'data-voce-mod', l:s.items[i].d? 'Cambia la scadenza' : 'Aggiungi una scadenza', ic:'calendar', d:dd, off:isLock(p)},
       (s.items[i].d? {a:'togli-data-voce', l:'Togli la scadenza', ic:'calendar', d:dd, off:isLock(p)} : null),
       {a:'nuova-lista', l:s.items[i].lista? 'Apri la checklist' : 'Aggiungi una checklist', ic:'list', d:dd, off:isLock(p)},
       {a:'assegna-sub', l:'Assegna questa subtask…', ic:'user', d:dd, off:isLock(p)},
@@ -15475,6 +15567,7 @@ document.addEventListener('keydown', function(e){
     e.preventDefault(); e.target.click(); return;
   }
   if(e.target.id==='composer' && e.key==='Enter' && !e.shiftKey){ e.preventDefault(); inviaMessaggio(); }
+  if(e.key==='Escape' && el('wzLayer')){ chiudiWizard(); render(); return; }   // v91: anche il nuovo spazio
   if(e.key==='Escape'){
     if(alertCorrente) return;           // il box a schermo intero si chiude solo con VISUALIZZATO
     state.drawer=false; chiudiModale(); render();

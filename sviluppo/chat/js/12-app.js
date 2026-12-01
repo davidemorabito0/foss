@@ -26,13 +26,16 @@ function foglio(titolo, corpo, bottoni){
   v.innerHTML = '<div class="foglio" role="dialog"><div class="foglio-t">'+esc(titolo)+'</div><div class="foglio-c">'+(/^\s*</.test(corpo) ? corpo : esc(corpo))+'</div>'+
     '<div class="foglio-f">'+(bottoni || [['OK']]).map((b, i) => '<button class="btn '+(b[2] || '')+'" data-b="'+i+'">'+esc(b[0])+'</button>').join('')+'</div></div>';
   document.body.appendChild(v);
+  /* 2.9.25: Esc chiude solo questa finestra (non anche quello che c'è sotto), e il tasto si stacca sempre */
+  const k = e => { if(e.key === 'Escape' && v.isConnected){ e.stopPropagation(); e.preventDefault(); chiudi(); } };
+  const chiudi = () => { v.remove(); window.removeEventListener('keydown', k, true); };
+  window.addEventListener('keydown', k, true);
   v.addEventListener('click', e => {
-    if(e.target === v){ v.remove(); return; }
+    if(e.target === v){ chiudi(); return; }
     const b = e.target.closest('[data-b]'); if(!b) return;
-    const f = (bottoni || [])[+b.dataset.b]; v.remove(); if(f && f[1]) f[1]();
+    const f = (bottoni || [])[+b.dataset.b]; chiudi(); if(f && f[1]) f[1]();
   });
-  const k = e => { if(e.key === 'Escape'){ v.remove(); document.removeEventListener('keydown', k); } };
-  document.addEventListener('keydown', k);
+  v.chiudi = chiudi;
   return v;
 }
 function conferma(titolo, testo, tasto, ok, rosso, no){

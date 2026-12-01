@@ -229,11 +229,12 @@ function fotoGruppo(){
     if(!b) return;
     try{
       const nomeF = 'gruppo-' + uuid() + '.jpg';
-      toast('Carico l’immagine…');
+      toast('Carico l’immagine…'); clearTimeout(tToast);   /* resta finché non ha finito */
       await caricaPerPercorso(c.id + '/' + nomeF, b);
       firme.set(c.id + '/' + nomeF, {url: URL.createObjectURL(b), scade: Date.now() + 864e5});
       const {error} = await sb.rpc('chat_modifica_gruppo', {p_conv: c.id, p_foto: nomeF}); if(error) throw error;
       c.foto = c.id + '/' + nomeF; disegnaInfo(); aggiornaTestaConv(); disegnaLista();
+      toast('Immagine del gruppo aggiornata');
     }catch(e){ errore(e, 'Immagine non cambiata'); }
   };
   const voci = [['Carica una foto', 'foto', () => scegliFile('image/*', false, async f => carica(await ritagliaFoto(f[0])))]];
@@ -244,7 +245,7 @@ function fotoGruppo(){
   }]);
   if(c.foto) voci.push(['Togli l’immagine', 'cestino', async () => {
     const {error} = await sb.rpc('chat_modifica_gruppo', {p_conv: c.id, p_togli_foto: true}); if(error) return errore(error);
-    c.foto = null; disegnaInfo(); aggiornaTestaConv(); disegnaLista();
+    c.foto = null; disegnaInfo(); aggiornaTestaConv(); disegnaLista(); toast('Immagine del gruppo tolta');
   }, 'rosso']);
   const r = $('.profilo-big .av', el('info')).getBoundingClientRect();
   apriMenu(r.left + r.width / 2, r.bottom - 20, voci);

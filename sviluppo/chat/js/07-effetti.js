@@ -118,6 +118,8 @@ function eseguiEffettoSchermo(m){
 function effettoSchermo(nome, o){
   o = o || {};
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  /* 2.9.25: mai sopra una finestra aperta (inquadra la foto, visore, editor, menu): l'effetto non parte */
+  if(document.querySelector('.velo, .visore, .editor, .trascr-velo')) return;
   const vecchio = el('effSchermo'); if(vecchio) vecchio.remove();
   if(nome === 'riflettore') return riflettore(o.el);
   if(nome === 'eco') return eco(o.testo, o.el);
@@ -220,5 +222,7 @@ function eco(testo, bolla){
     n.animate([{transform: 'translateX(0) scale(' + (.7 + Math.random() * .6) + ')', opacity: 0}, {opacity: 1, offset: .15}, {opacity: 1, offset: .85},
                {transform: 'translateX(' + dist + 'px) scale(1)', opacity: 0}], {duration: 1800 + Math.random() * 1400, delay: i * 70, easing: 'ease-in-out', fill: 'both'})
       .onfinish = () => n.remove();
+    /* 2.9.25: se l'animazione si ferma (app in secondo piano, iPad) la copia non resta sullo schermo */
+    setTimeout(() => n.remove(), 4000 + i * 70);
   }
 }

@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **1 dicembre 2026**: FOSS **v90**, FOSS.chat **2.9.24**, app per computer **1.0.6**,
-service worker `foss-guscio-v134`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata al **1 dicembre 2026**: FOSS **v91**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
+service worker `foss-guscio-v135`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -403,6 +403,37 @@ gh run list -R davidemorabito0/foss -L 5
 
 ### Ultime modifiche
 
+- **FOSS v91 + FOSS.chat 2.9.25 — controllo completo** su telefono, tablet (verticale e orizzontale, a tocco) e computer. Prove: `prova34.py`, `prova35.py`, `prova36.py`.
+  - **Date su tablet.** Prima c'era un campo data invisibile aperto con `showPicker()`, che su iPad non si apre. Ora:
+    - sul tocco il campo `.vd-in` copre la «Data» e si tocca direttamente;
+    - su iPad/iPhone, e dove manca `showPicker`, si apre la finestra `apriDataVoce()`;
+    - la consegna, sul tocco, si cambia nella finestra con il campo data (`suTocco()`);
+    - nel menu della subtask c'è «Aggiungi/Cambia la scadenza»: sul telefono è l'unico modo per mettere una data.
+  - **Conferme.** `toast()` torna a mostrare anche le conferme «ok», e può avere un tasto (`azione`). Eliminando subtask, task, eventi e voci dei soldi compare **Annulla** (prima c'era «Ctrl+Z», che sul tocco non c'è).
+  - **Soldi del lavoro.**
+    - «Fatto» non perde più in silenzio un importo scritto ma non aggiunto, o un preventivo cambiato e non salvato: lo dice e lascia la finestra aperta.
+    - Una voce tolta si rimette con Annulla.
+  - **Scheda del lavoro.** Cliente, inizio, consegna e luogo si toccano per cambiarli (`.rp-kv.mod`).
+  - **Scheda dello spazio sotto i 1280 px** (tablet): si apre sopra i progetti dalla linguetta e parte chiusa (`schedaStretta()`, `sessionStorage` `foss_scheda_stretta`).
+  - **Calendario sul telefono.** Prima era tagliato a destra: ora ha colonne `minmax(0,1fr)`, i nomi dei giorni corti e la testata su due righe.
+  - **Parole e tasti.**
+    - «Dividi per: Stato» anche sul telefono.
+    - «Segna tutte come lette».
+    - «N in ritardo · M in scadenza» detti separati (`testoScad()`).
+    - Il secondo «Scheda» in un lavoro su tablet ora si chiama «Dettagli».
+    - Le ✕ di obiettivi e colori si vedono sul tocco.
+    - I tasti piccoli hanno un'area più grande sul tocco.
+    - Esc chiude «Nuovo spazio».
+  - **Chat.**
+    - Gli effetti (coriandoli, eco…) non partono se c'è una finestra aperta, stanno sotto le finestre (z-index 45) e le copie dell'eco si tolgono comunque dopo pochi secondi. Era il «messaggio sotto il cursore» di «Inquadra la foto».
+    - Lo sfondo dietro le finestre è più scuro.
+    - Esc chiude solo la finestra in cima (`foglio()` e il ritaglio ascoltano in cattura e fermano il tasto).
+    - Il menu dei propri messaggi resta nello schermo.
+    - Quando la casella cresce, l'ultimo messaggio resta visibile (`tieniFondoSeCresce()`).
+    - Con le info aperte tra 900 e 1280 px il pannello è più stretto, e la durata dei vocali sta su una riga.
+    - Tasti più grandi sul tocco.
+    - «Immagine del gruppo aggiornata/tolta».
+    - Rispondendo sparisce «N messaggi non letti».
 - **FOSS.chat 2.9.24** — cancellati dal database i 3 vecchi avvisi «… ha cambiato l'immagine del gruppo» del 1 dicembre 2026. La chat non mostra più avvisi di questo tipo, nemmeno se un dispositivo li aveva già caricati (`FOTO_GRUPPO_VECCHIO` in `msgVisibili()`).
 - **FOSS.chat 2.9.23** — (1) Scaricando o aprendo un file, sull'icona gira la rotellina e poi compare la spunta; sul file c'è «Scaricato N volte» (`chat_messaggi.scaricato`, che cresce con `chat_scaricato()`). (2) Cambiare o togliere l'immagine del gruppo non scrive più il messaggio in chat. (3) L'immagine del gruppo si inquadra prima di caricarla (`js/31-ritaglio.js`: si trascina, si ingrandisce con il cursore, la rotella o due dita) e c'è «Cambia inquadratura». Inoltre `chat_sistema()` scrive con `chat.interno`, quindi nelle chat con il lavoro finito si possono di nuovo cambiare il nome e la descrizione del gruppo. SQL in `sviluppo/sql/chat_2_9_23.sql`, prova in `prova33.py`.
 - **v90** — la card «Incassi totali» nella Home è più piccola: circa 280 px di larghezza e la cifra a 22–28 px. Tolto il sottotitolo sotto il saluto.

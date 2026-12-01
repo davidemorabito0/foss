@@ -36,14 +36,14 @@ function ritagliaFoto(sorgente){
     cv.addEventListener('pointerup', via); cv.addEventListener('pointercancel', via);
     cv.addEventListener('wheel', e => { e.preventDefault(); metti(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, {passive: false});
     const chiudi = async ok => {
-      if(chiuso) return; chiuso = true; document.removeEventListener('keydown', tasto);
+      if(chiuso) return; chiuso = true; window.removeEventListener('keydown', tasto, true);
       if(!ok){ v.remove(); fine(null); return; }
       const m = misure(), N = 640, k = N / L, out = document.createElement('canvas'); out.width = out.height = N;
       const o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, N, N); o.drawImage(im, m.dx * k, m.dy * k, m.dw * k, m.dh * k);
       v.remove(); fine(await versoBlob(out, 'image/jpeg', .88));
     };
-    const tasto = e => { if(e.key === 'Escape') chiudi(false); if(e.key === 'Enter') chiudi(true); };
-    document.addEventListener('keydown', tasto);
+    const tasto = e => { if(e.key !== 'Escape' && e.key !== 'Enter') return; e.stopPropagation(); e.preventDefault(); chiudi(e.key === 'Enter'); };
+    window.addEventListener('keydown', tasto, true);
     v.addEventListener('click', e => { if(e.target === v) return chiudi(false); const b = e.target.closest('[data-b]'); if(b) chiudi(b.dataset.b === 'ok'); });
   });
 }

@@ -79,6 +79,7 @@ function disegnaConv(){
     '<footer class="scrivi" id="scrivi"></footer>';
   aggiornaTestaConv();
   disegnaScrivi();
+  tieniFondoSeCresce();
   applicaSfondoConv();
   const M = el('msgs');
   M.addEventListener('scroll', alloScorrere, {passive: true});
@@ -486,6 +487,14 @@ function aggiungiMessaggioAlFondo(m, altrui){
 function segnaVisto(id){ S.visti.add(id); const a = Array.from(S.visti).slice(-400); memoria('effetti_visti', a); }
 
 /* ---------- scorrere ---------- */
+/* 2.9.25: se la casella cresce (risposta, più righe) e stavo in fondo, l'ultimo messaggio resta in vista */
+function tieniFondoSeCresce(){
+  const M = el('msgs'), F = el('scrivi'); if(!M || !F || !window.ResizeObserver) return;
+  let alFondo = true;
+  M.addEventListener('scroll', () => { alFondo = M.scrollHeight - M.scrollTop - M.clientHeight < 40; }, {passive: true});
+  let h0 = F.offsetHeight;
+  new ResizeObserver(() => { const h = F.offsetHeight; if(h !== h0){ const su = h > h0; h0 = h; if(su && alFondo) M.scrollTop = M.scrollHeight; } }).observe(F);
+}
 function vicinoAlFondo(){ const M = el('msgs'); return !M || M.scrollHeight - M.scrollTop - M.clientHeight < 160; }
 function togliEntra(n){
   if(!n || !n.classList) return;
