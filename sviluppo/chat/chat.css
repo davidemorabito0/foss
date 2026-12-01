@@ -291,6 +291,10 @@ svg{display:block}
 .doc .nm span{font-size:12px;color:var(--testo-2)}
 .doc .sc{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--testo-2);display:grid;place-items:center;color:var(--testo-2);flex:none}
 .doc .sc svg{width:18px;height:18px}
+.doc .sc.fatto{border-color:var(--verde);color:#fff;background:var(--verde);animation:sc-ok .35s ease-out}
+@keyframes sc-ok{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.doc .nm .scaricato{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:11.5px;color:var(--testo-2)}
+.doc .nm .scaricato svg{width:12px;height:12px}
 
 /* vocale */
 .vocale{display:flex;align-items:center;gap:10px;width:300px;max-width:100%;padding:2px 0 0}
@@ -1500,6 +1504,15 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 /* 2.9.19: chat di soli avvisi (es. «Richieste dal sito»): al posto della casella per scrivere */
 .solo-avvisi{display:flex;align-items:center;justify-content:center;gap:8px;min-height:62px;padding:10px 18px;color:var(--testo-2);font-size:13.5px;line-height:1.35;text-align:center}
 .solo-avvisi svg{width:18px;height:18px;flex:none}
+.ritaglio{width:min(360px,calc(100vw - 32px))}
+.rit-area{position:relative;width:280px;height:280px;margin:4px auto 0;border-radius:12px;overflow:hidden;background:#111;touch-action:none}
+.rit-area canvas{display:block;width:280px;height:280px;cursor:grab;touch-action:none}
+.rit-area canvas:active{cursor:grabbing}
+.rit-cerchio{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.85);pointer-events:none}
+.rit-aiuto{margin:10px 0 4px;text-align:center;font-size:12.5px;color:var(--testo-2)}
+.rit-zoom{display:flex;align-items:center;gap:10px;margin:6px 6px 0}
+.rit-zoom input{flex:1;accent-color:var(--verde)}
+.rit-zoom span{font-size:18px;color:var(--testo-2);width:12px;text-align:center}
 .solo-avvisi.finito{color:var(--testo)}
 .solo-avvisi.finito svg{color:#1faa59}
 .solo-avvisi.finito .btn{margin-left:6px;flex:none}

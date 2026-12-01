@@ -336,6 +336,10 @@ svg{display:block}
 .doc .nm span{font-size:12px;color:var(--testo-2)}
 .doc .sc{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--testo-2);display:grid;place-items:center;color:var(--testo-2);flex:none}
 .doc .sc svg{width:18px;height:18px}
+.doc .sc.fatto{border-color:var(--verde);color:#fff;background:var(--verde);animation:sc-ok .35s ease-out}
+@keyframes sc-ok{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.doc .nm .scaricato{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:11.5px;color:var(--testo-2)}
+.doc .nm .scaricato svg{width:12px;height:12px}
 
 /* vocale */
 .vocale{display:flex;align-items:center;gap:10px;width:300px;max-width:100%;padding:2px 0 0}
@@ -1545,6 +1549,15 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 /* 2.9.19: chat di soli avvisi (es. «Richieste dal sito»): al posto della casella per scrivere */
 .solo-avvisi{display:flex;align-items:center;justify-content:center;gap:8px;min-height:62px;padding:10px 18px;color:var(--testo-2);font-size:13.5px;line-height:1.35;text-align:center}
 .solo-avvisi svg{width:18px;height:18px;flex:none}
+.ritaglio{width:min(360px,calc(100vw - 32px))}
+.rit-area{position:relative;width:280px;height:280px;margin:4px auto 0;border-radius:12px;overflow:hidden;background:#111;touch-action:none}
+.rit-area canvas{display:block;width:280px;height:280px;cursor:grab;touch-action:none}
+.rit-area canvas:active{cursor:grabbing}
+.rit-cerchio{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.85);pointer-events:none}
+.rit-aiuto{margin:10px 0 4px;text-align:center;font-size:12.5px;color:var(--testo-2)}
+.rit-zoom{display:flex;align-items:center;gap:10px;margin:6px 6px 0}
+.rit-zoom input{flex:1;accent-color:var(--verde)}
+.rit-zoom span{font-size:18px;color:var(--testo-2);width:12px;text-align:center}
 .solo-avvisi.finito{color:var(--testo)}
 .solo-avvisi.finito svg{color:#1faa59}
 .solo-avvisi.finito .btn{margin-left:6px;flex:none}
@@ -1583,7 +1596,7 @@ const SUPA_KEY = 'sb_publishable_f5Kjp6NHT9yTxr1bhWJjhg_4y72V-Kj';
 const VAPID_PUBBLICA = 'BNlGbW4nZrXmx8DioKxnl7ubULVOr5_6CAKvpuQYoiXeObmxYAzGU6UrkExx2zu1hACmtRNDcpoMh_ARQ0GSmlw';
 /* il server dei file sul NAS (es. 'https://media.foss.team'). Vuoto = si usa Supabase. */
 const MEDIA_NAS = 'https://media.foss.team';
-const VERSIONE = 'chat-2.9.22';
+const VERSIONE = 'chat-2.9.23';
 /* i temi colore: gli stessi di FOSS. Il predefinito per tutti è Brand (blu e giallo). */
 const TEMI_COLORE = [
   {id:'brand',   nome:'Brand',    ds:'Navy e ambra, il predefinito', c:['#0D1926','#1A3149','#FFAD01']},
@@ -3103,9 +3116,15 @@ function classeDoc(ext){
 }
 function docHTML(m){
   const md = m.media || {}, ext = estensione(md.nome);
-  const carica = m._avanza != null ? '<span class="sc" data-a="annulla-carica" data-id="'+m.id+'">'+'<span class="giro" style="border-color:rgba(134,150,160,.3);border-top-color:var(--verde)"></span></span>' : '<span class="sc">'+svg('scarica')+'</span>';
+  const sc = statiScarico.get(m.id), scOra = sc && sc.fino > Date.now() ? sc.st : '';
+  const giro = '<span class="giro" style="border-color:rgba(134,150,160,.3);border-top-color:var(--verde)"></span>';
+  const carica = m._avanza != null ? '<span class="sc" data-a="annulla-carica" data-id="'+m.id+'">'+giro+'</span>'
+    : scOra === 'via' ? '<span class="sc in-corso">'+giro+'</span>'
+    : scOra === 'ok' ? '<span class="sc fatto" title="Scaricato">'+svg('spunta', 2.6)+'</span>'
+    : '<span class="sc">'+svg('scarica')+'</span>';
   return '<button class="doc" data-a="apri-doc" data-id="'+m.id+'"><span class="ic '+classeDoc(ext)+'">'+esc((ext || 'file').toUpperCase().slice(0, 4))+'</span>'+
-    '<span class="nm"><b>'+esc(md.nome || 'Documento')+'</b><span>'+[ext.toUpperCase(), fmtDim(md.dim)].filter(Boolean).join(' · ')+'</span></span>'+carica+'</button>'+
+    '<span class="nm"><b>'+esc(md.nome || 'Documento')+'</b><span>'+[ext.toUpperCase(), fmtDim(md.dim)].filter(Boolean).join(' · ')+'</span>'+
+      (m.scaricato > 0 ? '<span class="scaricato">'+svg('scarica', 2)+'Scaricato '+(m.scaricato === 1 ? 'una volta' : m.scaricato+' volte')+'</span>' : '')+'</span>'+carica+'</button>'+
     (md.did ? '<div class="testo didascalia">'+formatta(md.did)+'</div>' : '');
 }
 function vocaleHTML(m, mio){
@@ -3397,7 +3416,22 @@ async function infoMessaggio(m){
     blocco('Consegnato a', '<span style="width:18px">'+svg('spunte')+'</span>', arrivati)+
     blocco('In attesa', '<span style="width:18px">'+svg('spunta')+'</span>', resto), [['Chiudi']]);
 }
+/* 2.9.23: mentre scarica, sull'icona del file gira la rotellina, poi compare la spunta; e il file conta un download in più */
+const statiScarico = new Map();   /* id -> {st: 'via' | 'ok', fino}: sopravvive se il messaggio si ridisegna */
+function statoScarico(m, st){
+  const c = document.querySelector('.doc[data-id="'+m.id+'"]');
+  if(st === 'errore'){ statiScarico.delete(m.id); if(c) ridisegnaMessaggio(m.id); return; }
+  statiScarico.set(m.id, {st, fino: Date.now() + (st === 'ok' ? 1800 : 60000)});
+  if(!c){ if(st === 'ok') toast('File scaricato'); return; }
+  ridisegnaMessaggio(m.id);
+  if(st === 'ok') setTimeout(() => { const x = statiScarico.get(m.id); if(x && x.st === 'ok' && x.fino <= Date.now() + 50){ statiScarico.delete(m.id); ridisegnaMessaggio(m.id); } }, 1850);
+}
+function contaScarico(m){
+  if(!m || !/^[0-9a-f-]{36}$/.test(String(m.id))) return;
+  sb.rpc('chat_scaricato', {p_msg: m.id}).then(({data}) => { if(typeof data === 'number'){ m.scaricato = data; } }, () => {});
+}
 async function scaricaMedia(m){
+  statoScarico(m, 'via');
   try{
     const u = await urlMedia(m.media); if(!u) throw new Error('nessun indirizzo');
     /* 2.9.8: il file era già stato mostrato nella chat (foto, vocale, video) e il browser ne teneva una copia
@@ -3406,14 +3440,15 @@ async function scaricaMedia(m){
     let r = null;
     try{ r = await fetch(u, {cache: 'reload'}); }catch(e){ r = null; }
     if(!r || !r.ok){
-      if(m.media && m.media.url){ window.open(u, '_blank', 'noopener'); return; }
+      if(m.media && m.media.url){ window.open(u, '_blank', 'noopener'); statoScarico(m, 'ok'); contaScarico(m); return; }
       throw new Error('download');
     }
     const b = await r.blob();
     const a = document.createElement('a'); a.href = URL.createObjectURL(b);
     a.download = (m.media && m.media.nome) || ('FOSS-chat-' + new Date(m.creato_il).toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ((b.type.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/;.*/, '')));
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-  }catch(e){ toast(m.media && m.media.url ? 'Il server dei media sembra offline.' : 'Non riesco a scaricare il file.'); }
+    statoScarico(m, 'ok'); contaScarico(m);
+  }catch(e){ statoScarico(m, 'errore'); toast(m.media && m.media.url ? 'Il server dei media sembra offline.' : 'Non riesco a scaricare il file.'); }
 }
 
 /* scorrere a destra un messaggio = rispondi (come sul telefono) */
@@ -4239,7 +4274,7 @@ async function apriDocumento(id){
   const u = await urlMedia(m.media);
   if(!u){ toast(m.media.url ? 'Il server dei media sembra offline.' : 'Non riesco ad aprire il file.'); return; }
   const ext = estensione(m.media.nome);
-  if(/^(pdf|jpe?g|png|gif|webp|mp4|mp3|m4a|txt)$/.test(ext)) window.open(u, '_blank', 'noopener');
+  if(/^(pdf|jpe?g|png|gif|webp|mp4|mp3|m4a|txt)$/.test(ext)){ window.open(u, '_blank', 'noopener'); statoScarico(m, 'ok'); contaScarico(m); }
   else scaricaMedia(m);
 }
 
@@ -5125,7 +5160,7 @@ function gruppoNome(scelti){
     '<div style="color:var(--testo-2);font-size:13px;margin-top:14px">'+scelti.size+' partecipanti più te</div></div>'+
     '<div style="display:flex;justify-content:center;padding:26px"><button class="ai-manda" id="ngCrea" aria-label="Crea il gruppo">'+svg('ok', 2.6)+'</button></div>');
   el('ngFoto').onclick = () => scegliFile('image/*', false, async f => {
-    try{ foto = await fotoQuadrata(f[0]); el('ngFoto').innerHTML = '<img src="'+URL.createObjectURL(foto)+'" alt="">'; }catch(e){ toast('Immagine non valida.'); }
+    try{ const b = await ritagliaFoto(f[0]); if(!b) return; foto = b; el('ngFoto').innerHTML = '<img src="'+URL.createObjectURL(foto)+'" alt="">'; }catch(e){ toast('Immagine non valida.'); }
   });
   setTimeout(() => { const n = el('ngNome'); if(n) n.focus(); }, 200);
   el('ngCrea').onclick = async () => {
@@ -5269,16 +5304,24 @@ async function descrGruppo(){
 }
 function fotoGruppo(){
   const c = S.convs.get(infoAperta); if(!c) return;
-  const voci = [['Carica una foto', 'foto', () => scegliFile('image/*', false, async f => {
+  /* 2.9.23: prima di caricarla si inquadra (ritagliaFoto); nella chat non compare più nessun messaggio */
+  const carica = async b => {
+    if(!b) return;
     try{
-      const b = await fotoQuadrata(f[0]); const nomeF = 'gruppo-' + uuid() + '.jpg';
+      const nomeF = 'gruppo-' + uuid() + '.jpg';
       toast('Carico l’immagine…');
       await caricaPerPercorso(c.id + '/' + nomeF, b);
       firme.set(c.id + '/' + nomeF, {url: URL.createObjectURL(b), scade: Date.now() + 864e5});
       const {error} = await sb.rpc('chat_modifica_gruppo', {p_conv: c.id, p_foto: nomeF}); if(error) throw error;
       c.foto = c.id + '/' + nomeF; disegnaInfo(); aggiornaTestaConv(); disegnaLista();
     }catch(e){ errore(e, 'Immagine non cambiata'); }
-  })]];
+  };
+  const voci = [['Carica una foto', 'foto', () => scegliFile('image/*', false, async f => carica(await ritagliaFoto(f[0])))]];
+  if(c.foto) voci.push(['Cambia inquadratura', 'matita', async () => {
+    try{ const u = await urlFirmata(c.foto); const r = await fetch(u); if(!r.ok) throw new Error('immagine');
+      carica(await ritagliaFoto(await r.blob())); }
+    catch(e){ toast('Non riesco a riaprire l’immagine: caricane una nuova.'); }
+  }]);
   if(c.foto) voci.push(['Togli l’immagine', 'cestino', async () => {
     const {error} = await sb.rpc('chat_modifica_gruppo', {p_conv: c.id, p_togli_foto: true}); if(error) return errore(error);
     c.foto = null; disegnaInfo(); aggiornaTestaConv(); disegnaLista();
@@ -8647,6 +8690,56 @@ function lavoroFinito(c, finito){
   };
   if(finito) conferma('Segnare il lavoro come finito?', 'La chat si chiude: nessuno potrà più scriverci. I messaggi restano da leggere e puoi riaprirla quando vuoi.', 'Lavoro finito', vai);
   else conferma('Riaprire la chat?', 'Tutti potranno di nuovo scriverci. Sparisce l’etichetta «LAVORO FINITO».', 'Riapri', vai);
+}
+
+/* ---------- 2.9.23: inquadrare la foto del gruppo ----------
+   Prima di caricare l'immagine del gruppo si sceglie cosa tenere: si trascina la foto e si ingrandisce
+   (cursore, rotella del mouse o due dita). Il cerchio mostra come verrà l'avatar. Esce un quadrato di 640 px. */
+function ritagliaFoto(sorgente){
+  return new Promise(async fine => {
+    let im;
+    try{ im = await decodifica(sorgente); }catch(e){ toast('Non riesco a leggere l’immagine.'); fine(null); return; }
+    const [w, h] = lato(im), L = 280, base = L / Math.min(w, h);
+    let z = 1, x = 0, y = 0, chiuso = false;
+    const v = document.createElement('div'); v.className = 'velo scuro';
+    v.innerHTML = '<div class="foglio ritaglio" role="dialog" aria-label="Inquadra la foto"><div class="foglio-t">Inquadra la foto</div>'+
+      '<div class="foglio-c"><div class="rit-area"><canvas width="'+(L * 2)+'" height="'+(L * 2)+'"></canvas><span class="rit-cerchio"></span></div>'+
+      '<p class="rit-aiuto">Trascina per spostare, usa il cursore per ingrandire.</p>'+
+      '<label class="rit-zoom"><span aria-hidden="true">−</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Ingrandisci"><span aria-hidden="true">+</span></label></div>'+
+      '<div class="foglio-f"><button class="btn" data-b="no">Annulla</button><button class="btn pieno" data-b="ok">Usa questa foto</button></div></div>';
+    document.body.appendChild(v);
+    const cv = v.querySelector('canvas'), cx = cv.getContext('2d'), zoom = v.querySelector('input[type=range]');
+    const misure = () => { const s = base * z, dw = w * s, dh = h * s;
+      x = Math.max(-(dw - L) / 2, Math.min((dw - L) / 2, x)); y = Math.max(-(dh - L) / 2, Math.min((dh - L) / 2, y));
+      return {dw, dh, dx: L / 2 - dw / 2 + x, dy: L / 2 - dh / 2 + y}; };
+    const disegna = () => { const m = misure(); cx.setTransform(2, 0, 0, 2, 0, 0); cx.clearRect(0, 0, L, L); cx.drawImage(im, m.dx, m.dy, m.dw, m.dh); };
+    const metti = nz => { z = Math.max(1, Math.min(4, nz)); zoom.value = z; disegna(); };
+    disegna();
+    zoom.addEventListener('input', () => metti(+zoom.value));
+    /* trascinare (uno o due dita: con due si ingrandisce) */
+    const dita = new Map(); let dist0 = 0, z0 = 1;
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dita.set(e.pointerId, {x: e.clientX, y: e.clientY});
+      if(dita.size === 2){ const [a, b] = [...dita.values()]; dist0 = Math.hypot(a.x - b.x, a.y - b.y); z0 = z; } });
+    cv.addEventListener('pointermove', e => {
+      const p = dita.get(e.pointerId); if(!p) return;
+      if(dita.size === 1){ x += e.clientX - p.x; y += e.clientY - p.y; }
+      dita.set(e.pointerId, {x: e.clientX, y: e.clientY});
+      if(dita.size === 2 && dist0){ const [a, b] = [...dita.values()]; metti(z0 * Math.hypot(a.x - b.x, a.y - b.y) / dist0); } else disegna();
+    });
+    const via = e => { dita.delete(e.pointerId); if(dita.size < 2) dist0 = 0; };
+    cv.addEventListener('pointerup', via); cv.addEventListener('pointercancel', via);
+    cv.addEventListener('wheel', e => { e.preventDefault(); metti(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, {passive: false});
+    const chiudi = async ok => {
+      if(chiuso) return; chiuso = true; document.removeEventListener('keydown', tasto);
+      if(!ok){ v.remove(); fine(null); return; }
+      const m = misure(), N = 640, k = N / L, out = document.createElement('canvas'); out.width = out.height = N;
+      const o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, N, N); o.drawImage(im, m.dx * k, m.dy * k, m.dw * k, m.dh * k);
+      v.remove(); fine(await versoBlob(out, 'image/jpeg', .88));
+    };
+    const tasto = e => { if(e.key === 'Escape') chiudi(false); if(e.key === 'Enter') chiudi(true); };
+    document.addEventListener('keydown', tasto);
+    v.addEventListener('click', e => { if(e.target === v) return chiudi(false); const b = e.target.closest('[data-b]'); if(b) chiudi(b.dataset.b === 'ok'); });
+  });
 }
 
 /* ======================= VIA ======================= */

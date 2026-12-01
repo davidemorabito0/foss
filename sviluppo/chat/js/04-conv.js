@@ -332,9 +332,15 @@ function classeDoc(ext){
 }
 function docHTML(m){
   const md = m.media || {}, ext = estensione(md.nome);
-  const carica = m._avanza != null ? '<span class="sc" data-a="annulla-carica" data-id="'+m.id+'">'+'<span class="giro" style="border-color:rgba(134,150,160,.3);border-top-color:var(--verde)"></span></span>' : '<span class="sc">'+svg('scarica')+'</span>';
+  const sc = statiScarico.get(m.id), scOra = sc && sc.fino > Date.now() ? sc.st : '';
+  const giro = '<span class="giro" style="border-color:rgba(134,150,160,.3);border-top-color:var(--verde)"></span>';
+  const carica = m._avanza != null ? '<span class="sc" data-a="annulla-carica" data-id="'+m.id+'">'+giro+'</span>'
+    : scOra === 'via' ? '<span class="sc in-corso">'+giro+'</span>'
+    : scOra === 'ok' ? '<span class="sc fatto" title="Scaricato">'+svg('spunta', 2.6)+'</span>'
+    : '<span class="sc">'+svg('scarica')+'</span>';
   return '<button class="doc" data-a="apri-doc" data-id="'+m.id+'"><span class="ic '+classeDoc(ext)+'">'+esc((ext || 'file').toUpperCase().slice(0, 4))+'</span>'+
-    '<span class="nm"><b>'+esc(md.nome || 'Documento')+'</b><span>'+[ext.toUpperCase(), fmtDim(md.dim)].filter(Boolean).join(' · ')+'</span></span>'+carica+'</button>'+
+    '<span class="nm"><b>'+esc(md.nome || 'Documento')+'</b><span>'+[ext.toUpperCase(), fmtDim(md.dim)].filter(Boolean).join(' · ')+'</span>'+
+      (m.scaricato > 0 ? '<span class="scaricato">'+svg('scarica', 2)+'Scaricato '+(m.scaricato === 1 ? 'una volta' : m.scaricato+' volte')+'</span>' : '')+'</span>'+carica+'</button>'+
     (md.did ? '<div class="testo didascalia">'+formatta(md.did)+'</div>' : '');
 }
 function vocaleHTML(m, mio){
@@ -626,7 +632,22 @@ async function infoMessaggio(m){
     blocco('Consegnato a', '<span style="width:18px">'+svg('spunte')+'</span>', arrivati)+
     blocco('In attesa', '<span style="width:18px">'+svg('spunta')+'</span>', resto), [['Chiudi']]);
 }
+/* 2.9.23: mentre scarica, sull'icona del file gira la rotellina, poi compare la spunta; e il file conta un download in più */
+const statiScarico = new Map();   /* id -> {st: 'via' | 'ok', fino}: sopravvive se il messaggio si ridisegna */
+function statoScarico(m, st){
+  const c = document.querySelector('.doc[data-id="'+m.id+'"]');
+  if(st === 'errore'){ statiScarico.delete(m.id); if(c) ridisegnaMessaggio(m.id); return; }
+  statiScarico.set(m.id, {st, fino: Date.now() + (st === 'ok' ? 1800 : 60000)});
+  if(!c){ if(st === 'ok') toast('File scaricato'); return; }
+  ridisegnaMessaggio(m.id);
+  if(st === 'ok') setTimeout(() => { const x = statiScarico.get(m.id); if(x && x.st === 'ok' && x.fino <= Date.now() + 50){ statiScarico.delete(m.id); ridisegnaMessaggio(m.id); } }, 1850);
+}
+function contaScarico(m){
+  if(!m || !/^[0-9a-f-]{36}$/.test(String(m.id))) return;
+  sb.rpc('chat_scaricato', {p_msg: m.id}).then(({data}) => { if(typeof data === 'number'){ m.scaricato = data; } }, () => {});
+}
 async function scaricaMedia(m){
+  statoScarico(m, 'via');
   try{
     const u = await urlMedia(m.media); if(!u) throw new Error('nessun indirizzo');
     /* 2.9.8: il file era già stato mostrato nella chat (foto, vocale, video) e il browser ne teneva una copia
@@ -635,14 +656,15 @@ async function scaricaMedia(m){
     let r = null;
     try{ r = await fetch(u, {cache: 'reload'}); }catch(e){ r = null; }
     if(!r || !r.ok){
-      if(m.media && m.media.url){ window.open(u, '_blank', 'noopener'); return; }
+      if(m.media && m.media.url){ window.open(u, '_blank', 'noopener'); statoScarico(m, 'ok'); contaScarico(m); return; }
       throw new Error('download');
     }
     const b = await r.blob();
     const a = document.createElement('a'); a.href = URL.createObjectURL(b);
     a.download = (m.media && m.media.nome) || ('FOSS-chat-' + new Date(m.creato_il).toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ((b.type.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/;.*/, '')));
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-  }catch(e){ toast(m.media && m.media.url ? 'Il server dei media sembra offline.' : 'Non riesco a scaricare il file.'); }
+    statoScarico(m, 'ok'); contaScarico(m);
+  }catch(e){ statoScarico(m, 'errore'); toast(m.media && m.media.url ? 'Il server dei media sembra offline.' : 'Non riesco a scaricare il file.'); }
 }
 
 /* scorrere a destra un messaggio = rispondi (come sul telefono) */

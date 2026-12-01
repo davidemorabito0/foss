@@ -215,6 +215,6 @@ async function apriDocumento(id){
   const u = await urlMedia(m.media);
   if(!u){ toast(m.media.url ? 'Il server dei media sembra offline.' : 'Non riesco ad aprire il file.'); return; }
   const ext = estensione(m.media.nome);
-  if(/^(pdf|jpe?g|png|gif|webp|mp4|mp3|m4a|txt)$/.test(ext)) window.open(u, '_blank', 'noopener');
+  if(/^(pdf|jpe?g|png|gif|webp|mp4|mp3|m4a|txt)$/.test(ext)){ window.open(u, '_blank', 'noopener'); statoScarico(m, 'ok'); contaScarico(m); }
   else scaricaMedia(m);
 }

@@ -200,6 +200,8 @@
   const nomeP = id => { const p = db.profili.find(x => x.id === id); return p ? (p.nickname || p.nome) : 'Qualcuno'; };
   const RPC = {
     chat_scrivo: a => null,
+    /* 2.9.23: un download in più */
+    chat_scaricato: a => { const m = db.chat_messaggi.find(x => x.id === a.p_msg); if(!m) return null; m.scaricato = (m.scaricato || 0) + 1; emetti('chat_messaggi', 'UPDATE', Object.assign({}, m)); return m.scaricato; },
     /* 2.9.22: lavoro finito (come sviluppo/sql/lavoro_finito.sql) */
     chat_lavoro_finito: a => { const c = db.chat_conversazioni.find(x => x.id === a.p_conv); const m = db.chat_membri.find(x => x.conv_id === a.p_conv && x.utente_id === io);
       if(!c || c.tipo !== 'gruppo' || !m || m.ruolo !== 'admin') throw new Error('solo chi amministra il gruppo');

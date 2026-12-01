@@ -80,7 +80,7 @@ function gruppoNome(scelti){
     '<div style="color:var(--testo-2);font-size:13px;margin-top:14px">'+scelti.size+' partecipanti più te</div></div>'+
     '<div style="display:flex;justify-content:center;padding:26px"><button class="ai-manda" id="ngCrea" aria-label="Crea il gruppo">'+svg('ok', 2.6)+'</button></div>');
   el('ngFoto').onclick = () => scegliFile('image/*', false, async f => {
-    try{ foto = await fotoQuadrata(f[0]); el('ngFoto').innerHTML = '<img src="'+URL.createObjectURL(foto)+'" alt="">'; }catch(e){ toast('Immagine non valida.'); }
+    try{ const b = await ritagliaFoto(f[0]); if(!b) return; foto = b; el('ngFoto').innerHTML = '<img src="'+URL.createObjectURL(foto)+'" alt="">'; }catch(e){ toast('Immagine non valida.'); }
   });
   setTimeout(() => { const n = el('ngNome'); if(n) n.focus(); }, 200);
   el('ngCrea').onclick = async () => {
@@ -224,16 +224,24 @@ async function descrGruppo(){
 }
 function fotoGruppo(){
   const c = S.convs.get(infoAperta); if(!c) return;
-  const voci = [['Carica una foto', 'foto', () => scegliFile('image/*', false, async f => {
+  /* 2.9.23: prima di caricarla si inquadra (ritagliaFoto); nella chat non compare più nessun messaggio */
+  const carica = async b => {
+    if(!b) return;
     try{
-      const b = await fotoQuadrata(f[0]); const nomeF = 'gruppo-' + uuid() + '.jpg';
+      const nomeF = 'gruppo-' + uuid() + '.jpg';
       toast('Carico l’immagine…');
       await caricaPerPercorso(c.id + '/' + nomeF, b);
       firme.set(c.id + '/' + nomeF, {url: URL.createObjectURL(b), scade: Date.now() + 864e5});
       const {error} = await sb.rpc('chat_modifica_gruppo', {p_conv: c.id, p_foto: nomeF}); if(error) throw error;
       c.foto = c.id + '/' + nomeF; disegnaInfo(); aggiornaTestaConv(); disegnaLista();
     }catch(e){ errore(e, 'Immagine non cambiata'); }
-  })]];
+  };
+  const voci = [['Carica una foto', 'foto', () => scegliFile('image/*', false, async f => carica(await ritagliaFoto(f[0])))]];
+  if(c.foto) voci.push(['Cambia inquadratura', 'matita', async () => {
+    try{ const u = await urlFirmata(c.foto); const r = await fetch(u); if(!r.ok) throw new Error('immagine');
+      carica(await ritagliaFoto(await r.blob())); }
+    catch(e){ toast('Non riesco a riaprire l’immagine: caricane una nuova.'); }
+  }]);
   if(c.foto) voci.push(['Togli l’immagine', 'cestino', async () => {
     const {error} = await sb.rpc('chat_modifica_gruppo', {p_conv: c.id, p_togli_foto: true}); if(error) return errore(error);
     c.foto = null; disegnaInfo(); aggiornaTestaConv(); disegnaLista();

@@ -881,3 +881,10 @@ Sul Mac di Davide git e python non ci sono più: `pubblica.pl` carica le modific
 - **Lavori completati.** Una chat finita e archiviata (`chat_membri.archiviata`, personale) non va tra le «Archiviate» ma nella sezione «Lavori completati» in cima all'elenco (`S.vista = 'completati'`). Riaprendo la chat, chi la riapre la toglie dall'archivio.
 - Codice in `js/30-finito.js`. Prova: `sviluppo/test/app/prova30.py`.
 
+## FOSS.chat 2.9.23 — download visibili, immagine del gruppo inquadrata
+
+- **Download.** `scaricaMedia()` e `apriDocumento()` chiamano `statoScarico(m, 'via'|'ok'|'errore')`. Sulla bolla del file c'è la rotellina, poi la spunta per 1,8 secondi. Lo stato sta in `statiScarico` e non in un'animazione sul nodo, perché l'aggiornamento in tempo reale del contatore ridisegna subito il messaggio. Se non c'è una bolla (visore, menu «Salva») compare il messaggio «File scaricato». `contaScarico(m)` chiama `chat_scaricato(p_msg)`: per chi è nella chat fa +1 su `chat_messaggi.scaricato` e restituisce il nuovo numero, e tutti lo vedono in tempo reale. Sotto il nome del file compare «Scaricato una volta» oppure «Scaricato N volte».
+- **Immagine del gruppo.** `chat_modifica_gruppo` non chiama più `chat_sistema` quando l'immagine cambia o viene tolta.
+- **Inquadratura.** `ritagliaFoto(file|blob)` restituisce un JPEG quadrato di 640 px oppure null (Annulla). Si usa quando si crea un gruppo, quando si carica una foto e con «Cambia inquadratura», che riparte dall'immagine già caricata.
+- **Lavoro finito + server.** `chat_sistema()` ora imposta `chat.interno`, così `chat_prima_del_messaggio` lascia passare i messaggi di sistema del server (nome o descrizione cambiati, persone aggiunte) anche nelle chat finite. `chat_sistema` non è eseguibile dagli utenti.
+
