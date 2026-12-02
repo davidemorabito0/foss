@@ -2961,12 +2961,6 @@ button.all-apri:hover .nm{color:var(--amber-ink);text-decoration:underline}
 .chk.v2:hover .v-data.vuota,.v-data.vuota:focus-visible{opacity:1}
 .v-data.rosso{color:var(--t-rosso)}.v-data.giallo{color:var(--t-giallo)}
 .vd-in{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
-/* v91: su tablet e telefono il calendario nascosto non si apre da codice (iPad): il campo data copre tutta la
-   «Data» e si tocca direttamente, cosi' il sistema apre il suo calendario */
-@media (hover:none),(pointer:coarse){
-  .vd-in{inset:0;width:100%;height:100%;pointer-events:auto;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none;background:transparent;color:transparent;z-index:1}
-  .vd-in::-webkit-date-and-time-value{text-align:left}
-}
 .v-st{width:100px;flex:none;display:inline-flex;justify-content:center;padding:6px 8px;border-radius:9px;font-size:12px;font-weight:600;white-space:nowrap;
   background:color-mix(in srgb,var(--t-blu) 16%,var(--surface-2));color:color-mix(in srgb,var(--t-blu) 45%,var(--text))}
 .v-st[role="button"]{cursor:pointer}
@@ -6537,7 +6531,7 @@ function renderProgetto(){
                'title="Assegna questa subtask a qualcuno">'+svg('user',2.2)+'</span>'))+'</span>'+
           '<span class="v-data'+(q.t?'':' vuota')+' '+q.c+'"'+(fisso? '' : ' role="button" tabindex="0" data-action="voce-data" data-id="'+s.id+'" data-i="'+ix+'"')+
             ' title="'+(q.t? 'Scadenza della subtask' : 'Aggiungi una scadenza')+'">'+svg('calendar',2)+'<span>'+(q.t || 'Data')+'</span>'+
-            (fisso? '' : '<input type="date" class="vd-in" tabindex="-1" aria-hidden="true" data-id="'+s.id+'" data-i="'+ix+'" value="'+esc(i.d||'')+'">')+'</span>'+
+            '</span>'+
           tastoCommenti(p, stThr, s, i)+
           (fisso? '' : '<button class="v-menu" data-action="menu-voce" title="Altre azioni" aria-label="Altre azioni">'+svg('altro',2)+'</button>')+
           pen('item','',s.id,ix)+'</div>'+
@@ -11317,7 +11311,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v94';
+const VERSIONE = 'v95';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -12850,6 +12844,33 @@ function apriDataVoce(p, sid, i){
     '<button class="btn ghost" data-action="chiudi-modale">Annulla</button>'+
     '<button class="btn primary" data-action="data-voce-ok" '+dd+'>'+svg('check')+'Salva</button></div>');
 }
+/* v95: la «Data» di una subtask. Prima il calendario era un campo nascosto dentro la riga: quando FOSS ridisegnava
+   la pagina (un aggiornamento dal team, un salvataggio) il campo spariva mentre sceglievi e la data non si salvava.
+   Ora sul computer il calendario a comparsa sta fuori dalla pagina, attaccato al <body>, e la data va alla subtask
+   ritrovata per id; su tablet e telefono (e dove il calendario a comparsa non c'e') si apre la finestra col campo data. */
+function scegliDataVoce(p, sid, i, ancora){
+  const s = p && p.subs.find(x=>x.id===sid), it = s && s.items[Number(i)]; if(!it) return;
+  const vecchio = el('voceCal'); if(vecchio) vecchio.remove();
+  if(suTocco() || !ancora || typeof HTMLInputElement.prototype.showPicker !== 'function'){ apriDataVoce(p, sid, i); return; }
+  const prima = it.d || '', vid = it.id, pid = p.id;
+  const r = ancora.getBoundingClientRect(), n = document.createElement('input');
+  n.type = 'date'; n.id = 'voceCal'; n.value = prima; n.tabIndex = -1; n.setAttribute('aria-hidden', 'true');
+  n.style.cssText = 'position:fixed;left:'+Math.round(r.left)+'px;top:'+Math.round(r.bottom)+'px;width:'+Math.max(40, Math.round(r.width))+'px;height:2px;opacity:0;border:0;padding:0;margin:0;pointer-events:none;z-index:-1';
+  document.body.appendChild(n);
+  n.addEventListener('change', ()=>{
+    const v = n.value;
+    setTimeout(()=>{ if(n.isConnected) n.remove(); }, 0);
+    const pr = state.progetti.find(x=>x.id===pid), ss = pr && pr.subs.find(x=>x.id===sid);
+    const cur = ss && ((vid && ss.items.find(x=>x.id===vid)) || ss.items[Number(i)]);
+    if(!cur || (cur.d||'') === v || bloccato(pr)) return;
+    snap('Data di «'+cur.t+'»');
+    if(/^\d{4}-\d{2}-\d{2}$/.test(v)) cur.d = v; else delete cur.d;
+    logga(pr, 'Scadenza di <b>'+esc(cur.t)+'</b>: '+(cur.d? esc(dataVoce(cur).t) : 'tolta'));
+    render();
+  });
+  try{ n.showPicker(); }
+  catch(e){ n.remove(); apriDataVoce(p, sid, i); }
+}
 function scegliDataConsegna(p, ancora){
   /* v91: su tablet e telefono (e iPad con trackpad) un calendario invisibile non si apre: uso la finestra con il campo data */
   if(suTocco()){ apriEdit({t:'proj', k:'consegna', pid:p.id}); return; }
@@ -13398,13 +13419,7 @@ document.addEventListener('click', function(e){
       const riga = t.closest('.chk'), box = riga && riga.querySelector('.box[data-action="check"]');
       if(it.done){ if(box) box.click(); const it2 = s.items.find(x=>x===it); if(it2 && !it2.done) delete it2.st; render(); break; }
       delete it.st; if(box) box.click(); break; }
-    case 'voce-data':{
-      if(e.target.classList && e.target.classList.contains('vd-in')) break;   // v91: tocco diretto sul campo (tablet): ci pensa il sistema
-      const n = t.querySelector('.vd-in'); if(!n) break;
-      /* v91: su iPad/iPhone (anche con tastiera e trackpad) o senza calendario a comparsa: la finestra con il campo data */
-      if(suTocco() || typeof n.showPicker !== 'function'){ apriDataVoce(p, n.dataset.id, n.dataset.i); break; }
-      try{ n.showPicker(); }catch(err){ apriDataVoce(p, n.dataset.id, n.dataset.i); }
-      break; }
+    case 'voce-data': scegliDataVoce(p, t.dataset.id, t.dataset.i, t); break;   /* v95 */
     /* v91: la scadenza in una finestra con il campo data (telefono, o dal menu della subtask) */
     case 'data-voce-mod': apriDataVoce(p, t.dataset.id, t.dataset.i); break;
     case 'data-voce-ok':{

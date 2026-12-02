@@ -907,3 +907,6 @@ Poi: Chrome teneva in cache il vecchio `apri-app.js` (i .js non hanno `no-cache`
 
 ## FOSS v94 — GIF e sticker nei commenti delle subtask (2 dicembre 2026)
 Gli stessi della chat: GIPHY tramite la funzione `gif`, la Goccia di FOSS (copia di `11-emoji.js` in `STK_FOSS` dentro index.html) e gli sticker personali di `chat_sticker` (lo storage `chat/sticker/<autore>/` li fa vedere a chi condivide un team). Nel commento si salva solo l'id della GIF o il nome/percorso dello sticker. Notifica: «🎞️ GIF» / «✨ Sticker» (`gif_commenti.sql`). Prova: `prova39.py`.
+
+## FOSS v95 — «Data» delle subtask (2 dicembre 2026)
+Davide: «clicco Data e non funziona». Il campo data nascosto stava dentro la riga che `render()` ricrea: un ridisegno mentre il calendario era aperto lo staccava e il `change` non arrivava più. Ora il calendario a comparsa usa un campo sul `<body>` (`#voceCal`, come la consegna) e sul tocco sempre la finestra. Prova: `prova40.py`.

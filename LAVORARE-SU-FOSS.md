@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **2 dicembre 2026**: FOSS **v94**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
-service worker `foss-guscio-v138`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata al **2 dicembre 2026**: FOSS **v95**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
+service worker `foss-guscio-v139`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -403,6 +403,7 @@ gh run list -R davidemorabito0/foss -L 5
 
 ### Ultime modifiche
 
+- **FOSS v95 — la «Data» delle subtask non si perde più.** Prima il calendario era un campo nascosto (`.vd-in`) dentro la riga: se FOSS ridisegnava la pagina mentre sceglievi (un aggiornamento dal team, un salvataggio), il campo spariva e la data non si salvava. Ora `scegliDataVoce()`: sul computer il calendario a comparsa è un campo `#voceCal` attaccato al `<body>` e la data va alla subtask ritrovata per id; su tablet, telefono e iPad con trackpad si apre la finestra con il campo data (`apriDataVoce`). Prove: `prova40.py`, `prova34.py` aggiornata.
 - **FOSS v94 — GIF e sticker nei commenti delle subtask.** Prova: `prova39.py` (telefono 390 e 360, computer).
   - Nella finestra dei commenti, accanto a graffetta e @, il tasto sticker apre un pannello con due schede: **GIF** (tendenze e ricerca da GIPHY con la funzione `gif` della chat, più «Le tue GIF» di FOSS.chat) e **Sticker** («I tuoi sticker» di FOSS.chat dalla tabella `chat_sticker` e i 12 della Goccia di FOSS). Un tocco manda subito; il testo che stai scrivendo resta.
   - Nel commento: `gif = {id, w, h}` (l'indirizzo `https://media.giphy.com/media/<id>/200w.mp4` lo ricostruisce `gifUrl`, mai dai dati) oppure `stk = {foss:'nome'}` / `stk = {path:'sticker/<uuid>/...'}` (controllato da `RE_STK_PATH`, indirizzo firmato con `urlStk`). Funzioni: `mediaCommento`, `disegnaPick`, `cercaGifCm`, `inviaMediaCommento`.

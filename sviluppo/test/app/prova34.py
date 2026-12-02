@@ -35,17 +35,16 @@ async def giro(b, w, h, mob, nome):
     await p.fill('#vd_mod', '2027-02-10'); await p.click('[data-action="data-voce-ok"]'); await p.wait_for_timeout(500)
     d0 = await p.evaluate("(() => { const c = [...document.querySelectorAll('.chk')].find(e => e.getBoundingClientRect().width > 0); const s = __p.st().progetti.find(x => x.id === %r).subs.find(x => x.id === c.dataset.id); return s.items[+c.dataset.i].d; })()" % pid)
     ok(d0 == '2027-02-10', nome + ': la scadenza è salvata (%s)' % d0)
-    info = await p.evaluate("""(() => { const v = [...document.querySelectorAll('.chk .v-data')].find(e => e.getBoundingClientRect().width > 0);
-      v.scrollIntoView({block: 'center'}); const r = v.getBoundingClientRect(), i = v.querySelector('.vd-in');
-      const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return {x: r.left + r.width / 2, y: r.top + r.height / 2, sotto: e ? e.className : '', id: i.dataset.id, ix: +i.dataset.i}; })()""")
-    ok('vd-in' in str(info['sotto']), nome + ': toccando «Data» si tocca il campo data vero (%s)' % info['sotto'])
-    await p.touchscreen.tap(info['x'], info['y']); await p.wait_for_timeout(300)
-    await p.evaluate("""([id, ix]) => { const i = document.querySelector('.vd-in[data-id="' + id + '"][data-i="' + ix + '"]'); i.value = '2027-03-15'; i.dispatchEvent(new Event('change', {bubbles: true})); }""", [info['id'], info['ix']])
-    await p.wait_for_timeout(500)
+    # v95: toccando «Data» si apre la finestra con il campo data (non dipende più dalla pagina che si ridisegna)
+    info = await p.evaluate("""(() => { const v = [...document.querySelectorAll('.chk .v-data[data-action]')].find(e => e.getBoundingClientRect().width > 0);
+      v.scrollIntoView({block: 'center'}); const r = v.getBoundingClientRect();
+      return {x: r.left + r.width / 2, y: r.top + r.height / 2, id: v.dataset.id, ix: +v.dataset.i}; })()""")
+    await p.touchscreen.tap(info['x'], info['y']); await p.wait_for_timeout(400)
+    ok(await p.locator('#vd_mod[type=date]').count() == 1, nome + ': toccando «Data» si apre la finestra con il campo data')
+    await p.fill('#vd_mod', '2027-03-15'); await p.click('[data-action="data-voce-ok"]'); await p.wait_for_timeout(500)
     d = await p.evaluate("(() => { const s = __p.st().progetti.find(x => x.id === %r).subs.find(x => x.id === %r); return s.items[%d].d; })()" % (pid, info['id'], info['ix']))
     ok(d == '2027-03-15', nome + ': la scadenza della subtask cambia (%s)' % d)
-    t = await p.evaluate("""([id, ix]) => document.querySelector('.vd-in[data-id="' + id + '"][data-i="' + ix + '"]').closest('.v-data').innerText""", [info['id'], info['ix']])
+    t = await p.evaluate("""([id, ix]) => document.querySelector('.v-data[data-id="' + id + '"][data-i="' + ix + '"]').innerText""", [info['id'], info['ix']])
     ok('15' in t and 'mar' in t.lower(), nome + ': si vede la nuova data (%r)' % t)
     # la consegna del lavoro: sul tocco si apre la finestra con il campo data
     n = await p.evaluate("(() => { const b = document.querySelector('[data-action=\"consegna-cal\"]'); if(!b) return 0; b.click(); return 1; })()")
