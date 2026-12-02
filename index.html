@@ -11311,7 +11311,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v95';
+const VERSIONE = 'v96';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -12843,6 +12843,10 @@ function apriDataVoce(p, sid, i){
     '<div class="modal-f">'+(it.d? '<button class="btn ghost" data-action="togli-data-voce" '+dd+'>Togli la scadenza</button><span class="spacer"></span>' : '')+
     '<button class="btn ghost" data-action="chiudi-modale">Annulla</button>'+
     '<button class="btn primary" data-action="data-voce-ok" '+dd+'>'+svg('check')+'Salva</button></div>');
+  /* v96: sul computer il giorno si scrive subito, Invio salva */
+  const n = el('vd_mod');
+  if(n){ n.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); const b = document.querySelector('[data-action="data-voce-ok"]'); if(b) b.click(); } });
+         if(!suTocco()) setTimeout(()=>{ try{ n.focus(); }catch(e){} }, 60); }
 }
 /* v95: la «Data» di una subtask. Prima il calendario era un campo nascosto dentro la riga: quando FOSS ridisegnava
    la pagina (un aggiornamento dal team, un salvataggio) il campo spariva mentre sceglievi e la data non si salvava.
@@ -12851,7 +12855,9 @@ function apriDataVoce(p, sid, i){
 function scegliDataVoce(p, sid, i, ancora){
   const s = p && p.subs.find(x=>x.id===sid), it = s && s.items[Number(i)]; if(!it) return;
   const vecchio = el('voceCal'); if(vecchio) vecchio.remove();
-  if(suTocco() || !ancora || typeof HTMLInputElement.prototype.showPicker !== 'function'){ apriDataVoce(p, sid, i); return; }
+  /* Safari e l'app FOSS per Mac (stesso motore, WebKit) non aprono il calendario di un campo nascosto: la finestra */
+  const webkit = !!window.fossDesktop || (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox/.test(navigator.userAgent));
+  if(suTocco() || webkit || !ancora || typeof HTMLInputElement.prototype.showPicker !== 'function'){ apriDataVoce(p, sid, i); return; }
   const prima = it.d || '', vid = it.id, pid = p.id;
   const r = ancora.getBoundingClientRect(), n = document.createElement('input');
   n.type = 'date'; n.id = 'voceCal'; n.value = prima; n.tabIndex = -1; n.setAttribute('aria-hidden', 'true');
@@ -12873,7 +12879,7 @@ function scegliDataVoce(p, sid, i, ancora){
 }
 function scegliDataConsegna(p, ancora){
   /* v91: su tablet e telefono (e iPad con trackpad) un calendario invisibile non si apre: uso la finestra con il campo data */
-  if(suTocco()){ apriEdit({t:'proj', k:'consegna', pid:p.id}); return; }
+  if(suTocco() || !!window.fossDesktop || (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox/.test(navigator.userAgent))){ apriEdit({t:'proj', k:'consegna', pid:p.id}); return; }
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(p.consegna||''), prima = m ? m[3]+'-'+m[2]+'-'+m[1] : '';
   const vecchio = el('consegnaCal'); if(vecchio) vecchio.remove();
   const r = ancora.getBoundingClientRect(), i = document.createElement('input');

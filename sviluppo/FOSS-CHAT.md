@@ -910,3 +910,4 @@ Gli stessi della chat: GIPHY tramite la funzione `gif`, la Goccia di FOSS (copia
 
 ## FOSS v95 — «Data» delle subtask (2 dicembre 2026)
 Davide: «clicco Data e non funziona». Il campo data nascosto stava dentro la riga che `render()` ricrea: un ridisegno mentre il calendario era aperto lo staccava e il `change` non arrivava più. Ora il calendario a comparsa usa un campo sul `<body>` (`#voceCal`, come la consegna) e sul tocco sempre la finestra. Prova: `prova40.py`.
+v96: su Safari e nell'app per Mac (WebKit) il calendario nascosto non si apre: lì «Data» apre la finestra (campo già a fuoco, Invio salva). Non provato con il motore WebKit vero (non installato per le prove).
