@@ -677,6 +677,11 @@ browser prova ad aprire l'app e mostra «Ti ho aperto FOSS nell'app» con «Cont
 (vale per la scheda) e «Non aprire più i link nell'app». `?browser=1` resta nel browser.
 `#app-scollega` scollega. Sul telefono e nell'app `apri-app.js` non fa nulla.
 
+**Tolto in FOSS v93 (2 dicembre 2026), su richiesta di Davide:** i link aperti nel browser restano nel browser.
+`apri-app.js` ora toglie solo `foss_app_pc` e ripulisce `#app-collega`/`#app-scollega` dall'indirizzo. L'app per
+computer al primo avvio apre ancora il sito con `#app-collega`: è innocuo (si apre FOSS nel browser). `foss://` resta
+registrato ma nessuno lo chiama più dal sito. Prova: `prova38.py`.
+
 ### Avvisi, icona, avvio
 
 - **Rispondi dall'avviso** (1.0.5): gli avvisi dei messaggi hanno il campo «Scrivi una risposta…» (Mac:
@@ -895,3 +900,6 @@ dello spazio stavano in fondo, dove non si arriva. Ora in cima ci sono solo i la
 (Colonne, Elenco, Agenda) sempre divise per stato, e le carte stanno in un pannello «Dettagli» che entra da destra.
 «A che punto siamo» tolto: lo dice già la bacheca. L'Agenda segue il «Programma» dei calendari: in ritardo, oggi,
 giorno per giorno con le consegne e le giornate di ripresa future, poi senza data e completati. Prova: `prova37.py`.
+
+## FOSS v93 — i link restano nel browser (2 dicembre 2026)
+Tolto il passaggio automatico dei link di foss.team all'app per computer: vedi «Link di foss.team aperti nell'app».

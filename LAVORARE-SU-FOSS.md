@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **2 dicembre 2026**: FOSS **v92**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
-service worker `foss-guscio-v136`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata al **2 dicembre 2026**: FOSS **v93**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
+service worker `foss-guscio-v137`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -65,7 +65,7 @@ index.html              FOSS: tutto in un file (~1 MB): HTML, CSS e JS. Si modif
 chat.html               FOSS.chat GENERATA: non toccare, si rigenera da sviluppo/chat/
 admin.html              pannello dell'amministratore
 sw.js                   service worker comune a FOSS e chat (cache del "guscio", push, condivisione)
-apri-app.js             passa i link di foss.team all'app per computer nei browser collegati
+apri-app.js             dalla v93 non passa più i link all'app: toglie solo il vecchio collegamento
 manifest.json           PWA di FOSS        manifest-chat.json   PWA della chat
 _headers                intestazioni di sicurezza per Cloudflare Pages
 .well-known/            assetlinks.json: lega l'APK Android al dominio (impronta della firma)
@@ -403,6 +403,7 @@ gh run list -R davidemorabito0/foss -L 5
 
 ### Ultime modifiche
 
+- **FOSS v93 — i link restano nel browser.** Sul computer un link di foss.team non apre più l'app FOSS (prima i browser «collegati» la aprivano con `foss://`). `apri-app.js` ora pulisce soltanto. Prova: `prova38.py`.
 - **FOSS v92 — lo spazio sul telefono.** Prova: `prova37.py` (telefono 390 e 360, tablet).
   - Dentro uno spazio non ci sono più saluto, «ti hanno taggato» e «Tocca a te» (erano di tutti gli spazi; la Home del telefono ha i suoi). Tolta `testataTelefono()`.
   - In cima: quanti lavori aperti, il tasto **Dettagli** e le viste **Colonne** (`colonneTel`, tre colonne strette nello schermo), **Elenco** (`elencoTel`, le tessere per stato) e **Agenda** (`agendaTel`: in ritardo, poi giorno per giorno con consegne e giornate di ripresa, oggi segnato, senza data, completati), più le Note. Sempre divise per stato: niente «Dividi per» sul telefono. La scelta sta in `localStorage` `foss_vista_tel`.
