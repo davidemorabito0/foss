@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **2 dicembre 2026**: FOSS **v96**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
-service worker `foss-guscio-v140`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata al **2 dicembre 2026**: FOSS **v97**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
+service worker `foss-guscio-v141`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -403,6 +403,7 @@ gh run list -R davidemorabito0/foss -L 5
 
 ### Ultime modifiche
 
+- **FOSS v97 — Home: fino a 10 spazi, grandi o piccoli.** In «I tuoi spazi di lavoro» se ne vedono fino a 10 (`MAX_SPAZI_HOME`, prima i grandi), gli altri dietro «Mostra altro». Ognuno sceglie quali spazi tenere come scheda grande e quali come icona piccola (`.hm-mini`): tasto con le frecce sulla scheda o sull'icona, tasto destro, menu ⋯ sul telefono (azione `hm-taglia`, `cambiaTaglia`). La scelta è personale, in `state.hmPiccoli`, salvata anche nel cloud (`spazio_lavoro.stato`). Prova: `prova41.py`.
 - **FOSS v96 — «Data» su Safari e nell'app per Mac.** WebKit non apre il calendario di un campo nascosto con `showPicker()`: lì (`window.fossDesktop` o Safari) `scegliDataVoce` e `scegliDataConsegna` aprono la finestra col campo data, che sul computer prende subito il fuoco e salva con Invio. Prova: `prova40.py`.
 - **FOSS v95 — la «Data» delle subtask non si perde più.** Prima il calendario era un campo nascosto (`.vd-in`) dentro la riga: se FOSS ridisegnava la pagina mentre sceglievi (un aggiornamento dal team, un salvataggio), il campo spariva e la data non si salvava. Ora `scegliDataVoce()`: sul computer il calendario a comparsa è un campo `#voceCal` attaccato al `<body>` e la data va alla subtask ritrovata per id; su tablet, telefono e iPad con trackpad si apre la finestra con il campo data (`apriDataVoce`). Prove: `prova40.py`, `prova34.py` aggiornata.
 - **FOSS v94 — GIF e sticker nei commenti delle subtask.** Prova: `prova39.py` (telefono 390 e 360, computer).

@@ -3563,7 +3563,30 @@ body.sto-spostando .hm-spazi.griglia{scroll-snap-type:none}
 .hm-guida-x{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
 .hm-guida-x:hover{background:var(--surface-2);color:var(--text)}
 .hm-guida-x svg{width:14px;height:14px}
-/* home: sei spazi, poi «Mostra altro» */
+/* v97: spazi piccoli nella Home */
+.hm-spc .cop-b.cop-taglia{right:auto;left:10px;width:30px;padding:0;justify-content:center}
+.hm-mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:14px}
+.hm-mini-c{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:9px 10px 9px 9px;border-radius:13px;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;transition:border-color .15s,transform .15s}
+.hm-mini-c:hover{border-color:color-mix(in srgb,var(--acc) 60%,var(--line))}
+.hm-mini-c:active{transform:scale(.985)}
+.hm-mini-c .mq{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--acc);color:#15120a;overflow:hidden;position:relative}
+.hm-mini-c .mq svg{width:19px;height:19px}
+.hm-mini-c .mq.con-foto img,.hm-mini-c .mq .rit-img{width:100%;height:100%;object-fit:cover}
+.hm-mini-c .mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.hm-mini-c .mt b{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-mini-c .mt span{font-size:11.5px;color:var(--hm-2,var(--mute));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-mini-c .mt em{font-style:normal;color:var(--t-rosso,var(--alert))}
+.hm-mini-c .mg{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--mute);opacity:.0;transition:opacity .15s,background .15s}
+.hm-mini-c:hover .mg,.hm-mini-c .mg:focus-visible{opacity:1}
+.hm-mini-c .mg:hover{background:var(--surface-2);color:var(--text)}
+@media (hover:none),(pointer:coarse){ .hm-mini-c .mg{opacity:1} .hm-spc .cop-b.cop-taglia{opacity:1;transform:none} }
+.hm-mini-c .mg svg{width:15px;height:15px}
+.hm-mini > .hm-mini-c.oltre{display:none}
+.hm-mini.tel{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 16px 4px}
+.hm-mini.tel .hm-mini-c{padding:8px}
+.hm-mini.tel .hm-mini-c .mq{width:36px;height:36px}
+.hm-tutti-piccoli{grid-column:1 / -1}
+/* home: fino a dieci spazi (v97), poi «Mostra altro» */
 @media (min-width:761px){
   .hm-spazi.griglia{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;scroll-snap-type:none}
   .hm-spazi.griglia > .hm-spc{flex:none;min-width:0}
@@ -3574,7 +3597,7 @@ body.sto-spostando .hm-spazi.griglia{scroll-snap-type:none}
 .hm-altro{display:flex;align-items:center;gap:6px;margin:14px auto 0;padding:9px 18px;border-radius:11px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:700;color:var(--dim)}
 .hm-altro:hover{color:var(--text);border-color:var(--surface-3)}
 .hm-altro svg{width:14px;height:14px}
-@media (max-width:760px){ .hm-altro{display:none} .hm-spazi.griglia > .hm-spc.oltre{display:flex} }
+@media (max-width:760px){ .hm-altro{display:none} .hm-spazi.griglia > .hm-spc.oltre{display:flex} .hm-mini > .hm-mini-c.oltre{display:flex} }
 /* calendario di tutti i lavori */
 .ct.hm-main.scroller{padding:24px 28px 40px}
 .ct-sp{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 18px}
@@ -4048,6 +4071,8 @@ const I = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   colonne:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="14" rx="1.5"/>',
   sticker:'<path d="M20.5 13V6.5A3.5 3.5 0 0 0 17 3H7a3.5 3.5 0 0 0-3.5 3.5V17A3.5 3.5 0 0 0 7 20.5h6.5z"/><path d="M13.5 20.5v-4a3 3 0 0 1 3-3h4"/><path d="M8.5 13.5a4 4 0 0 0 5 .5"/><circle cx="9" cy="9" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r=".9" fill="currentColor" stroke="none"/>',
+  riduci:'<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
+  ingrandisci:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   send:'<path d="m3 11 18-8-8 18-2-7z"/>',
   posta:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
@@ -7493,6 +7518,31 @@ function cartaInvitoGuida(cls){
     '<button class="hm-guida-b" data-action="apri-guida">Leggi la guida '+svg('right',2.4)+'</button></div>';
 }
 
+/* v97: nella Home ogni spazio può stare grande (la scheda con la copertina) o piccolo (un'icona).
+   È una scelta di chi guarda, non dello spazio: state.hmPiccoli tiene gli id di quelli piccoli.
+   Si vedono fino a 10 spazi, prima i grandi e poi i piccoli; gli altri con «Mostra altro». */
+const MAX_SPAZI_HOME = 10;
+function spazioPiccolo(id){ return Array.isArray(state.hmPiccoli) && state.hmPiccoli.indexOf(id) >= 0; }
+function cambiaTaglia(id){
+  if(!state.spazi.some(x=>x.id===id)) return;
+  const l = Array.isArray(state.hmPiccoli) ? state.hmPiccoli.filter(x=>state.spazi.some(s=>s.id===x)) : [];
+  const i = l.indexOf(id);
+  if(i >= 0) l.splice(i, 1); else l.push(id);
+  state.hmPiccoli = l;
+  const sp = state.spazi.find(x=>x.id===id);
+  toast(i >= 0 ? '«'+sp.nome+'» torna grande.' : '«'+sp.nome+'» ora è un’icona piccola. La rendi grande quando vuoi.', 'ok', 'Home');
+  render();
+}
+function spazioMini(sp, tel){
+  const ps = progettiDi(sp.id), aperti = ps.filter(p=>!p.completato);
+  const urg = aperti.filter(p=>{ const g = giorniA(p.consegna); return g!=null && g<=7; }).length;
+  const col = coloreOk(sp.col, '#FFAD01'), bg = sfondoSicuro(sp.sfondo);
+  return '<div class="hm-mini-c" style="--acc:'+col+'" role="button" tabindex="0" data-action="apri-spazio" data-id="'+esc(sp.id)+'" title="'+esc(sp.nome)+'">'+
+    '<span class="mq'+(bg?' con-foto':'')+'">'+(bg? imgRit(bg, ritDi(sp,'home')) : svg(sp.icona,2))+'</span>'+
+    '<span class="mt"><b>'+esc(sp.nome)+'</b><span>'+aperti.length+(aperti.length===1?' progetto':' progetti')+(urg? ' · <em>'+urg+' in scadenza</em>' : '')+'</span></span>'+
+    (tel ? '' : '<span class="mg" role="button" tabindex="0" data-action="hm-taglia" data-id="'+esc(sp.id)+'" title="Fai tornare grande questo spazio" aria-label="Fai tornare grande «'+esc(sp.nome)+'»">'+svg('ingrandisci',2.2)+'</span>')+
+  '</div>';
+}
 function renderSpazi(){
   if(!(sonoAdmin && vedeSoldi())) setTimeout(()=>caricaCompensi(), 0);   // v86: il box dei 12 mesi
   if(suTelefono()) return renderHomeTelefono();
@@ -7525,9 +7575,16 @@ function renderSpazi(){
     '<span class="hm-vis"><button class="'+(lista?'':'on')+'" data-action="hm-vista" data-v="griglia" title="Schede" aria-label="Schede">'+svg('grid',2)+'</button>'+
       '<button class="'+(lista?'on':'')+'" data-action="hm-vista" data-v="lista" title="Elenco" aria-label="Elenco">'+svg('list',2)+'</button></span></div>';
   h += '<input type="file" id="hmCopFile" accept="image/*" hidden>';
-  const tantiSp = !lista && elenco.length > 6 && !state.hmSpaziTutti;
+  /* v97: grandi e piccoli (in elenco si vedono tutti uguali) */
+  const grandi = lista ? elenco : elenco.filter(sp=>!spazioPiccolo(sp.id));
+  const piccoli = lista ? [] : elenco.filter(sp=>spazioPiccolo(sp.id));
+  const tutti = !!state.hmSpaziTutti;
+  const nGrandi = tutti ? grandi.length : Math.min(grandi.length, MAX_SPAZI_HOME);
+  const nPiccoli = tutti ? piccoli.length : Math.min(piccoli.length, Math.max(0, MAX_SPAZI_HOME - nGrandi));
+  const nascosti = lista ? 0 : (grandi.length - nGrandi) + (piccoli.length - nPiccoli);
+  const tantiSp = nascosti > 0;
   h += '<div class="hm-spazi-w"><div class="hm-spazi '+(lista?'lista':'griglia')+'" id="hmSpaziL">';
-  elenco.forEach((sp, ix)=>{
+  grandi.forEach((sp, ix)=>{
     const ps = progettiDi(sp.id), aperti = ps.filter(p=>!p.completato);
     const urg = aperti.filter(p=>{ const g = giorniA(p.consegna); return g!=null && g<=7; }).length;
     let tot = 0, fatte = 0, taskTot = 0, taskAp = 0;
@@ -7539,8 +7596,9 @@ function renderSpazi(){
     const prof = TIPO(sp.tipo).prof;
     const ds = (titolareDiSpazio(sp) ? '<b class="di">di '+esc(U(titolareDiSpazio(sp)).nome)+'</b> <i>•</i> ' : '')+
       (sp.desc ? esc(sp.desc)+(prof && sp.desc.toLowerCase()!==String(prof).toLowerCase() ? ' <i>•</i> '+esc(prof) : '') : esc(prof||''));
-    h += '<button class="hm-spc spazio'+(tantiSp && ix >= 6 ? ' oltre' : '')+'" style="--acc:'+col+'" data-action="apri-spazio" data-id="'+esc(sp.id)+'">'+
+    h += '<button class="hm-spc spazio'+(ix >= nGrandi ? ' oltre' : '')+'" style="--acc:'+col+'" data-action="apri-spazio" data-id="'+esc(sp.id)+'">'+
       '<span class="cop'+(bg?' con-foto':'')+'">'+(bg? imgRit(bg, ritDi(sp,'home')) : '<span class="cop-ic">'+svg(sp.icona,1.4)+'</span>')+
+        (lista ? '' : '<span class="cop-b cop-taglia" role="button" tabindex="0" data-action="hm-taglia" data-id="'+esc(sp.id)+'" title="Rimpicciolisci: diventa un’icona piccola" aria-label="Rimpicciolisci «'+esc(sp.nome)+'»">'+svg('riduci',2.2)+'</span>')+
         (puoCop ? '<span class="cop-b'+(bg?'':' vuota')+'" role="button" tabindex="0" data-action="hm-copertina" data-id="'+esc(sp.id)+'" title="'+(bg?'Cambia la copertina':'Aggiungi una copertina')+'">'+
           svg('foto',2)+'<span>'+(bg?'Cambia':'Aggiungi copertina')+'</span></span>'+
           (bg? '<span class="cop-b rit-b" role="button" tabindex="0" data-action="rit-spazio" data-id="'+esc(sp.id)+'" title="Scegli cosa si vede della foto">'+svg('grid',2)+'<span>Ritaglia</span></span>' : '') : '')+'</span>'+
@@ -7551,8 +7609,10 @@ function renderSpazi(){
       '<span class="nums corti"><span>'+aperti.length+(aperti.length===1?' progetto':' progetti')+'</span>'+(urg? '<span class="urg">'+esc(testoScad(aperti))+'</span>' : '')+'</span></span></button>';
   });
   if(!elenco.length) h += '<div class="empty" style="padding:24px">Ancora nessuno spazio: creane uno per iniziare.</div>';
-  h += '</div>'+(!lista && elenco.length>3 ? '<button class="hm-freccia" data-action="hm-scorri" title="Altri spazi" aria-label="Altri spazi">'+svg('right',2.4)+'</button>' : '')+
-    (!lista && elenco.length > 6 ? '<button class="hm-altro" data-action="hm-spazi-tutti">'+(state.hmSpaziTutti ? 'Mostra meno' : 'Mostra altro ('+(elenco.length-6)+')')+svg('chev',2.4)+'</button>' : '')+'</div>';
+  if(!lista && !grandi.length && piccoli.length) h += '<div class="hm-vuoto hm-tutti-piccoli">'+svg('ingrandisci',2)+'<span>Tutti i tuoi spazi sono piccoli: tocca le frecce di uno spazio qui sotto per farlo tornare grande.</span></div>';
+  h += '</div>'+(!lista && grandi.length>3 ? '<button class="hm-freccia" data-action="hm-scorri" title="Altri spazi" aria-label="Altri spazi">'+svg('right',2.4)+'</button>' : '')+
+    (piccoli.length ? '<div class="hm-mini" aria-label="Spazi piccoli">'+piccoli.map((sp, ix)=>ix < nPiccoli ? spazioMini(sp) : spazioMini(sp).replace('class="hm-mini-c"', 'class="hm-mini-c oltre"')).join('')+'</div>' : '')+
+    (tantiSp || (tutti && !lista && elenco.length > MAX_SPAZI_HOME) ? '<button class="hm-altro" data-action="hm-spazi-tutti">'+(tutti ? 'Mostra meno' : 'Mostra altro ('+nascosti+')')+svg('chev',2.4)+'</button>' : '')+'</div>';
 
   /* le tre cose di oggi */
   h += '<div class="hm-tre" id="hmTre">';
@@ -7610,8 +7670,10 @@ function renderHomeTelefono(){
 
   /* v83: niente quattro numeri, come sul computer (v82) */
 
-  const tutti = !!state.hmSpaziTutti, vis = tutti ? elenco : elenco.slice(0, 4);
-  h += '<div class="ht-sez"><h2>I tuoi spazi</h2>'+(elenco.length > 4 ? '<button class="ht-tutti" data-action="hm-spazi-tutti">'+(tutti?'Mostra meno':'Vedi tutti')+svg('right',2.4)+'</button>' : '')+'</div>';
+  /* v97: i piccoli stanno sotto, come icone; i grandi restano le schede */
+  const grandiT = elenco.filter(sp=>!spazioPiccolo(sp.id)), piccoliT = elenco.filter(sp=>spazioPiccolo(sp.id));
+  const tutti = !!state.hmSpaziTutti, vis = tutti ? grandiT : grandiT.slice(0, 4);
+  h += '<div class="ht-sez"><h2>I tuoi spazi</h2>'+(grandiT.length > 4 ? '<button class="ht-tutti" data-action="hm-spazi-tutti">'+(tutti?'Mostra meno':'Vedi tutti')+svg('right',2.4)+'</button>' : '')+'</div>';
   h += '<input type="file" id="hmCopFile" accept="image/*" hidden>';
   h += '<div class="ht-spazi">'+vis.map(sp=>{
     let tot = 0, fatte = 0;
@@ -7621,10 +7683,11 @@ function renderHomeTelefono(){
     const ds = sp.desc || TIPO(sp.tipo).prof || '';
     return '<div class="ht-spc" style="--acc:'+col+'" role="button" tabindex="0" data-action="apri-spazio" data-id="'+esc(sp.id)+'">'+
       '<span class="cop'+(bg?' con-foto':'')+'">'+(bg? imgRit(bg, ritDi(sp,'home')) : '<span class="cop-ic">'+svg(sp.icona,1.6)+'</span>')+
-        (puo('spazi') && !state.ospite ? '<span class="ht-piu" role="button" tabindex="0" data-action="ht-spazio-menu" data-id="'+esc(sp.id)+'" aria-label="Altro">'+svg('altro',2)+'</span>' : '')+'</span>'+
+        (!state.ospite ? '<span class="ht-piu" role="button" tabindex="0" data-action="ht-spazio-menu" data-id="'+esc(sp.id)+'" aria-label="Altro">'+svg('altro',2)+'</span>' : '')+'</span>'+
       '<span class="ht-cp"><b>'+esc(sp.nome)+'</b><span class="ht-ds">'+esc(ds)+'</span>'+
       '<span class="ht-rg"><span class="ht-pb"><i style="width:'+pct+'%"></i></span><span class="ht-nt">'+(tot? fatte+'/'+tot+' task' : 'nessuna task')+'</span></span></span></div>';
   }).join('')+(!elenco.length ? '<div class="hm-vuoto">'+svg('grid',2)+'<span>Ancora nessuno spazio: tocca + per crearne uno.</span></div>' : '')+'</div>';
+  if(piccoliT.length) h += '<div class="hm-mini tel">'+piccoliT.map(sp=>spazioMini(sp, true)).join('')+'</div>';
 
   h += '<div class="ht-sez"><h2>Task in scadenza</h2><button class="ht-tutti" data-action="tab-tel" data-k="mie">Vedi tutti'+svg('right',2.4)+'</button></div>';
   h += '<div class="ht-task">'+(mie.length ? mie.slice(0,4).map(x=>{
@@ -11311,7 +11374,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v96';
+const VERSIONE = 'v97';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -14201,14 +14264,16 @@ document.addEventListener('click', function(e){
       snap('Copertina tolta da «'+pr.nome+'»');
       delete pr.copertina; delete pr.copRit; logga(pr, 'Copertina tolta'); render(); break; }
     case 'hm-spazi-tutti': state.hmSpaziTutti = !state.hmSpaziTutti; render(); break;
+    case 'hm-taglia': cambiaTaglia(t.dataset.id); break;   /* v97 */
     case 'ht-spazio-menu':{
       const sp = state.spazi.find(x=>x.id===t.dataset.id); if(!sp) break;
       const r = t.getBoundingClientRect(), d = 'data-id="'+esc(sp.id)+'"';
       apriCtx(Math.max(8, r.right - 250), r.bottom + 6, esc(sp.nome), [
         {a:'apri-spazio', d, l:'Apri', ic:'right'},
-        {a:'hm-copertina', d, l:sfondoSicuro(sp.sfondo)? 'Cambia la copertina' : 'Aggiungi una copertina', ic:'foto'},
-        sfondoSicuro(sp.sfondo)? {a:'rit-spazio', d, l:'Scegli cosa si vede', ic:'grid'} : null,
-        {a:'modifica-spazio', d, l:'Modifica spazio', ic:'ingranaggio'}
+        {a:'hm-taglia', d, l:spazioPiccolo(sp.id)? 'Fai tornare grande' : 'Rimpicciolisci (icona piccola)', ic:spazioPiccolo(sp.id)? 'ingrandisci' : 'riduci'},
+        puo('spazi')? {a:'hm-copertina', d, l:sfondoSicuro(sp.sfondo)? 'Cambia la copertina' : 'Aggiungi una copertina', ic:'foto'} : null,
+        puo('spazi') && sfondoSicuro(sp.sfondo)? {a:'rit-spazio', d, l:'Scegli cosa si vede', ic:'grid'} : null,
+        puo('spazi')? {a:'modifica-spazio', d, l:'Modifica spazio', ic:'ingranaggio'} : null
       ], null);
       break; }
     case 'box-guida-chiudi': state.boxGuidaChiuso = true; render(); break;
@@ -15327,11 +15392,12 @@ document.addEventListener('contextmenu', function(e){
     ], null); return;
   }
   /* 0 — tessera dello spazio di lavoro */
-  const spz = e.target.closest('.spazio');
-  if(spz && spz.dataset.id){
+  const spz = e.target.closest('.spazio, .hm-mini-c');
+  if(spz && spz.dataset.id && state.spazi.some(z=>z.id===spz.dataset.id)){
     const sp = state.spazi.find(z=>z.id===spz.dataset.id), dd = D({id:sp.id});
     apriCtx(x,y, esc(sp.nome), [
       {a:'apri-spazio', l:'Apri lo spazio', ic:'right', d:dd},
+      {a:'hm-taglia', l:spazioPiccolo(sp.id)? 'Fai tornare grande' : 'Rimpicciolisci (icona piccola)', ic:spazioPiccolo(sp.id)? 'ingrandisci' : 'riduci', d:dd},
       {a:'rinomina-spazio', l:'Rinomina', ic:'pen', d:dd},
       {a:'modifica-spazio', l:'Collaboratori dello spazio…', ic:'users', d:dd},
       {a:'condividi-spazio', l:'Condividi con un link', ic:'share', d:dd},
@@ -16109,7 +16175,7 @@ function save(){ try{
   vista:state.vista, tema:document.documentElement.getAttribute('data-theme')||'',
   progetti:state.progetti, notifiche:state.notifiche, utenti:state.utenti,
   filtri:state.filtri, ordina:state.ordina, filtroAttivo:state.filtroAttivo, raggruppa:state.raggruppa, ordineViste:state.ordineViste,
-  me:state.me, cfg:state.cfg, azioni:state.azioni, spazi:state.spazi, spazioId:state.spazioId,
+  me:state.me, cfg:state.cfg, azioni:state.azioni, spazi:state.spazi, spazioId:state.spazioId, hmPiccoli:state.hmPiccoli,
   conti:state.conti, modelli:state.modelli
 }); }catch(e){ return; }
   if(utenteCloud) salvaCloud(false);
@@ -16155,6 +16221,7 @@ function load(){
       state.filtroAttivo = r.filtroAttivo||null;
       state.raggruppa = r.raggruppa||'compiti';
       if(r.ordineViste && r.ordineViste.length) state.ordineViste = r.ordineViste;
+      if(Array.isArray(r.hmPiccoli)) state.hmPiccoli = r.hmPiccoli.filter(x=>typeof x === 'string').slice(0, 200);
       if(r.me) state.me = Object.assign(state.me, r.me);
       if(r.cfg) state.cfg = Object.assign(state.cfg, r.cfg);
       if(r.azioni) state.azioni = r.azioni;
@@ -16616,6 +16683,7 @@ async function caricaCloud(){
     await caricaNotifiche();
     state.azioni = st.azioni || [];
     state.vista = st.vista || 'tessere';
+    if(Array.isArray(st.hmPiccoli)) state.hmPiccoli = st.hmPiccoli.filter(x=>typeof x === 'string').slice(0, 200);   // v97
     /* mi apro sullo spazio dove ho davvero qualcosa: a un collaboratore non
        serve atterrare in uno spazio del titolare dove non ha nessun progetto */
     const visibili = state.spazi.filter(sp => (orgSpazio[sp.id]||orgMia)===orgMia
@@ -16758,6 +16826,7 @@ async function sincronizza(){
     });
     const stato = {filtri:state.filtri, notifiche:(state.notifiche||[]).filter(n=>!n.db).slice(0,60),
                    azioni:(state.azioni||[]).slice(0,200), vista:state.vista, spazioId:state.spazioId,
+                   hmPiccoli:Array.isArray(state.hmPiccoli) ? state.hmPiccoli : [],
                    visti, aperti};
     const cm = canon(stato);
     if(cm !== ombraMio){
