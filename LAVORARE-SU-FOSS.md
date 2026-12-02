@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **2 dicembre 2026**: FOSS **v93**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
-service worker `foss-guscio-v137`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata al **2 dicembre 2026**: FOSS **v94**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
+service worker `foss-guscio-v138`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -403,6 +403,11 @@ gh run list -R davidemorabito0/foss -L 5
 
 ### Ultime modifiche
 
+- **FOSS v94 — GIF e sticker nei commenti delle subtask.** Prova: `prova39.py` (telefono 390 e 360, computer).
+  - Nella finestra dei commenti, accanto a graffetta e @, il tasto sticker apre un pannello con due schede: **GIF** (tendenze e ricerca da GIPHY con la funzione `gif` della chat, più «Le tue GIF» di FOSS.chat) e **Sticker** («I tuoi sticker» di FOSS.chat dalla tabella `chat_sticker` e i 12 della Goccia di FOSS). Un tocco manda subito; il testo che stai scrivendo resta.
+  - Nel commento: `gif = {id, w, h}` (l'indirizzo `https://media.giphy.com/media/<id>/200w.mp4` lo ricostruisce `gifUrl`, mai dai dati) oppure `stk = {foss:'nome'}` / `stk = {path:'sticker/<uuid>/...'}` (controllato da `RE_STK_PATH`, indirizzo firmato con `urlStk`). Funzioni: `mediaCommento`, `disegnaPick`, `cercaGifCm`, `inviaMediaCommento`.
+  - Il codice degli sticker della Goccia è copiato da `sviluppo/chat/js/11-emoji.js` dentro `STK_FOSS`: se cambi uno, cambia anche l'altro.
+  - SQL `sviluppo/sql/gif_commenti.sql` (applicato): la notifica di un commento senza testo dice «🎞️ GIF» o «✨ Sticker».
 - **FOSS v93 — i link restano nel browser.** Sul computer un link di foss.team non apre più l'app FOSS (prima i browser «collegati» la aprivano con `foss://`). `apri-app.js` ora pulisce soltanto. Prova: `prova38.py`.
 - **FOSS v92 — lo spazio sul telefono.** Prova: `prova37.py` (telefono 390 e 360, tablet).
   - Dentro uno spazio non ci sono più saluto, «ti hanno taggato» e «Tocca a te» (erano di tutti gli spazi; la Home del telefono ha i suoi). Tolta `testataTelefono()`.

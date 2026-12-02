@@ -2297,6 +2297,39 @@ a.btn.primary{color:var(--on-amber)}
   font-size:13.5px;line-height:1.4;outline:none;min-height:38px;max-height:160px}
 #cm_tx:focus{border-color:var(--amber)}
 .cm-riga .send{width:38px;height:38px}
+/* v94: GIF e sticker nei commenti */
+.cm-gif{position:relative;margin-top:6px;width:min(220px,100%);border-radius:12px;overflow:hidden;background:var(--surface-2)}
+.cm-gif video{display:block;width:100%;height:100%;object-fit:cover}
+.cm-gif span{position:absolute;left:6px;bottom:6px;font:700 9.5px Sora;letter-spacing:.06em;padding:2px 5px;border-radius:5px;background:rgba(0,0,0,.55);color:#fff}
+.cm-stk{display:block;width:120px;height:120px;object-fit:contain;margin-top:4px}
+.cm-stk.rotto{display:none}
+.cm-pk.on{background:var(--amber-soft);color:var(--amber-ink);border-color:color-mix(in srgb,var(--amber) 55%,transparent)}
+.cm-pick{display:flex;flex-direction:column;height:min(300px,40vh);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface-2);overflow:hidden}
+.cm-pick[hidden]{display:none}
+.pk-schede{display:flex;align-items:center;gap:4px;padding:6px 6px 0}
+.pk-scheda{height:32px;padding:0 14px;border-radius:9px;font:600 12.5px Sora;color:var(--dim)}
+.pk-scheda.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.pk-x{width:32px;height:32px}
+.pk-cerca{display:flex;align-items:center;gap:8px;margin:8px 8px 0;padding:0 10px;height:38px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+.pk-cerca svg{width:16px;height:16px;color:var(--mute);flex:none}
+.pk-cerca input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:14px;color:var(--text)}
+.pk-corpo{flex:1;min-height:0;overflow-y:auto;padding:4px 8px 8px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.pk-tit{font:700 10.5px Sora;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:10px 2px 6px}
+.pk-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+.pk-stk{aspect-ratio:1;border-radius:10px;padding:4px;background:none;display:grid;place-items:center}
+.pk-stk:hover,.pk-stk:focus-visible{background:var(--surface-3)}
+.pk-stk img,.pk-stk video{width:100%;height:100%;object-fit:contain}
+.pk-mosaico{columns:3 110px;column-gap:6px}
+.pk-gif{display:block;width:100%;margin:0 0 6px;border-radius:8px;overflow:hidden;background:var(--surface-3);break-inside:avoid;padding:0}
+.pk-gif img{display:block;width:100%;height:100%;object-fit:cover}
+.pk-gif:hover,.pk-gif:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+.pk-nota{font-size:12.5px;color:var(--mute);text-align:center;padding:14px 8px;line-height:1.45}
+.pk-giphy{font-size:10px;color:var(--mute);text-align:center;padding:8px 0 2px;letter-spacing:.04em}
+.pk-attesa{display:flex;justify-content:center;gap:6px;padding:16px}
+.pk-attesa span{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:pkP 1s infinite ease-in-out}
+.pk-attesa span:nth-child(2){animation-delay:.15s}.pk-attesa span:nth-child(3){animation-delay:.3s}
+@keyframes pkP{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:none}}
+@media (max-width:620px){ .cm-pick{height:min(320px,45dvh)} .cm-riga{gap:6px} }
 .cm-sola{padding:12px 16px;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--mute);text-align:center}
 @media (max-width:620px){
   .cm-lay{padding:0}
@@ -4020,6 +4053,7 @@ const I = {
   check:'<path d="m4 12 5 5L20 6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   colonne:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="14" rx="1.5"/>',
+  sticker:'<path d="M20.5 13V6.5A3.5 3.5 0 0 0 17 3H7a3.5 3.5 0 0 0-3.5 3.5V17A3.5 3.5 0 0 0 7 20.5h6.5z"/><path d="M13.5 20.5v-4a3 3 0 0 1 3-3h4"/><path d="M8.5 13.5a4 4 0 0 0 5 .5"/><circle cx="9" cy="9" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r=".9" fill="currentColor" stroke="none"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   send:'<path d="m3 11 18-8-8 18-2-7z"/>',
   posta:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
@@ -6672,7 +6706,7 @@ function msg(u,c,p){
     esc(u.nome)+'</span>'+(cl? '<span class="chip-cl">Cliente</span>' : '')+
     '<span class="ts">'+esc(quando)+'</span></div>'+
     (suTask || (fase ? '<div class="msg-su">'+(cl? 'Sulla fase ' : 'Commento sulla fase ')+'<b>'+esc(fase)+'</b></div>' : ''))+esito+
-    '<div class="tx">'+linkifica(sicuro(c.tx))+'</div></div></div>';
+    (c.tx || !(c.gif || c.stk) ? '<div class="tx">'+linkifica(sicuro(c.tx))+'</div>' : '')+mediaCommento(c)+'</div></div>';
 }
 function kv(k,v,campo){
   const val = (v==null || v==='') ? '\u2014' : v;
@@ -10068,6 +10102,7 @@ function render(){
   else { renderProgetto(); }
   renderTop(); renderPhasebar(); renderTabbar(); renderDrawer();
   if(document.querySelector('img[data-rp-img]:not([src])')) idrataRiepilogo();
+  if(document.querySelector('[data-stk]:not([src])')) caricaStk(document);   // v94: sticker personali nei commenti
   el('app').classList.toggle('home-tel', state.schermo==='spazi' && suTelefono());
   el('app').classList.toggle('con-nav', state.schermo==='home' || !el('tabbar').hidden);
   misuraNav();
@@ -11282,7 +11317,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v93';
+const VERSIONE = 'v94';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -11851,7 +11886,7 @@ function apriCommenti(pid, task, voce){
   const s = (p.subs || []).find(x=>x.id === task); if(!s) return;
   if(voce && !(s.items || []).some(i=>i.id === voce)) voce = null;
   chiudiCtx();
-  cm = {pid, task, voce:voce || null, tab:'commenti', file:null, letto0:lettoThr(p, chiaveThr(task, voce))};
+  cm = {pid, task, voce:voce || null, tab:'commenti', file:null, pick:null, letto0:lettoThr(p, chiaveThr(task, voce))};
   disegnaCommenti(true);
   const t = el('cm_tx'); if(t && !suTelefono()) t.focus();
 }
@@ -11896,13 +11931,216 @@ function fileHTML(m){
 function autoreCommento(id){
   return state.utenti.find(z=>z.id===id) || {id, nome:'Persona non più nel team', ini:'?', col:'#8A94A6', foto:null, ruolo:''};
 }
+/* ============ GIF E STICKER NEI COMMENTI (v94) ============
+   Gli stessi della chat: le GIF di GIPHY (cercate con la funzione «gif», la chiave resta sul server),
+   gli sticker della Goccia di FOSS e quelli che ognuno si è fatto in FOSS.chat (tabella chat_sticker,
+   file in chat/sticker/<autore>/..., che vede chi lavora nello stesso team).
+   In un commento: gif = {id, w, h} (l'indirizzo lo ricostruisco io da id, mai preso dai dati),
+   stk = {foss:'ok'} oppure {path:'sticker/<uuid>/<nome>.webp|png|gif|mp4'}. */
+const STK_FOSS = (function(){
+/* ---------- gli sticker di FOSS: la Goccia, mascotte di FOSS ---------- */
+const GOCCIA = 'M256 64C330 160 392 232 392 306a136 136 0 0 1-272 0C120 232 182 160 256 64z';
+function faccia(tipo){
+  const occhi = {
+    felice: '<ellipse cx="208" cy="300" rx="15" ry="20" fill="#1b1b1b"/><ellipse cx="304" cy="300" rx="15" ry="20" fill="#1b1b1b"/><circle cx="213" cy="293" r="5" fill="#fff"/><circle cx="309" cy="293" r="5" fill="#fff"/>',
+    ride: '<path d="M188 302q20-24 40 0M284 302q20-24 40 0" stroke="#1b1b1b" stroke-width="11" fill="none" stroke-linecap="round"/>',
+    chiusi: '<path d="M188 300q20 14 40 0M284 300q20 14 40 0" stroke="#1b1b1b" stroke-width="10" fill="none" stroke-linecap="round"/>',
+    occhiolino: '<ellipse cx="208" cy="300" rx="15" ry="20" fill="#1b1b1b"/><circle cx="213" cy="293" r="5" fill="#fff"/><path d="M284 302q20-16 40 0" stroke="#1b1b1b" stroke-width="10" fill="none" stroke-linecap="round"/>',
+    cuori: '<path d="M208 318s-26-15-26-32a13 13 0 0 1 26-4 13 13 0 0 1 26 4c0 17-26 32-26 32zM304 318s-26-15-26-32a13 13 0 0 1 26-4 13 13 0 0 1 26 4c0 17-26 32-26 32z" fill="#ff2d55"/>',
+    stupito: '<circle cx="208" cy="298" r="19" fill="#fff" stroke="#1b1b1b" stroke-width="7"/><circle cx="304" cy="298" r="19" fill="#fff" stroke="#1b1b1b" stroke-width="7"/><circle cx="208" cy="300" r="8" fill="#1b1b1b"/><circle cx="304" cy="300" r="8" fill="#1b1b1b"/>',
+    arrabbiato: '<ellipse cx="208" cy="306" rx="14" ry="17" fill="#1b1b1b"/><ellipse cx="304" cy="306" rx="14" ry="17" fill="#1b1b1b"/><path d="M182 270l46 18M330 270l-46 18" stroke="#1b1b1b" stroke-width="11" stroke-linecap="round"/>',
+    occhiali: '<path d="M170 286h172" stroke="#1b1b1b" stroke-width="9"/><rect x="172" y="282" width="72" height="44" rx="16" fill="#1b1b1b"/><rect x="268" y="282" width="72" height="44" rx="16" fill="#1b1b1b"/><path d="M184 292l18 0" stroke="#666" stroke-width="5" stroke-linecap="round"/><path d="M280 292l18 0" stroke="#666" stroke-width="5" stroke-linecap="round"/>',
+  }[tipo.o];
+  const bocca = {
+    sorriso: '<path d="M222 352q34 30 68 0" stroke="#1b1b1b" stroke-width="10" fill="none" stroke-linecap="round"/>',
+    aperta: '<path d="M214 344q42 0 84 0q-4 44-42 44t-42-44z" fill="#7a1c1c"/><path d="M232 372q24 16 48 0" fill="#ff7a8a"/>',
+    o: '<ellipse cx="256" cy="362" rx="16" ry="20" fill="#7a1c1c"/>',
+    triste: '<path d="M224 372q32-26 64 0" stroke="#1b1b1b" stroke-width="10" fill="none" stroke-linecap="round"/>',
+    piatta: '<path d="M230 360h52" stroke="#1b1b1b" stroke-width="10" stroke-linecap="round"/>',
+    lingua: '<path d="M222 350q34 26 68 0" stroke="#1b1b1b" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M262 360q22 0 18 26q-4 16-20 8q-10-8 2-34z" fill="#ff6b81"/>',
+  }[tipo.b];
+  return occhi + bocca + '<ellipse cx="180" cy="340" rx="18" ry="11" fill="#ff8a5c" opacity=".45"/><ellipse cx="332" cy="340" rx="18" ry="11" fill="#ff8a5c" opacity=".45"/>';
+}
+function stickerSvg(o){
+  const corpo = '<path d="'+GOCCIA+'" fill="#FFAD01"/><path d="M190 150q-30 50-38 110" stroke="#ffd36b" stroke-width="16" fill="none" stroke-linecap="round" opacity=".8"/>' + faccia(o);
+  const testo = o.t ? '<text x="256" y="'+(o.ty || 466)+'" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="'+Math.round((o.fs || 64) * .92)+'" '+
+    'fill="'+(o.tc || '#0D1926')+'" stroke="#fff" stroke-width="18" stroke-linejoin="round" paint-order="stroke" transform="rotate('+(o.r || -3)+' 256 450)">'+o.t+'</text>' : '';
+  const sagoma = '<g stroke="#fff" stroke-width="30" stroke-linejoin="round" fill="#fff"><path d="'+GOCCIA+'"/>'+(o.extraSagoma || '')+'</g>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(26 4) scale(.9)"><g filter="url(#o)">'+sagoma+corpo+(o.extra || '')+'</g></g>'+testo+
+    '<defs><filter id="o" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-opacity=".25"/></filter></defs></svg>';
+}
+const CIAK = '<g transform="translate(300 330) rotate(-12)"><rect x="0" y="22" width="150" height="100" rx="10" fill="#1b1b1b"/><path d="M0 22l8-34 150 0-8 34z" fill="#1b1b1b"/>'+
+  '<path d="M26-12l-12 34M62-12l-12 34M98-12l-12 34M134-12l-12 34" stroke="#fff" stroke-width="12"/><rect x="16" y="50" width="118" height="8" rx="4" fill="#fff" opacity=".8"/><rect x="16" y="76" width="80" height="8" rx="4" fill="#fff" opacity=".8"/></g>';
+const TAZZA = '<g transform="translate(318 352)"><path d="M0 0h104v60a42 42 0 0 1-42 42h-20a42 42 0 0 1-42-42z" fill="#fff" stroke="#1b1b1b" stroke-width="9"/><path d="M104 18h14a22 22 0 0 1 0 44h-14" fill="none" stroke="#1b1b1b" stroke-width="9"/>'+
+  '<path d="M24-20q-10-16 0-30M52-20q-10-16 0-30M80-20q-10-16 0-30" stroke="#9aa" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="10" y="12" width="84" height="16" fill="#7b4a2b"/></g>';
+const SPUNTA = '<g transform="translate(340 120)"><circle cx="50" cy="50" r="58" fill="#25d366" stroke="#fff" stroke-width="12"/><path d="M22 52l20 20 38-42" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>';
+const CUORI = '<path d="M408 140s-36-21-36-45a18 18 0 0 1 36-6 18 18 0 0 1 36 6c0 24-36 45-36 45zM96 200s-26-15-26-32a13 13 0 0 1 26-4 13 13 0 0 1 26 4c0 17-26 32-26 32z" fill="#ff2d55" stroke="#fff" stroke-width="8"/>';
+const OROLOGIO = '<g transform="translate(340 108)"><circle cx="56" cy="56" r="56" fill="#fff" stroke="#1b1b1b" stroke-width="10"/><path d="M56 22v36l24 14" stroke="#ff3b30" stroke-width="10" fill="none" stroke-linecap="round"/></g>';
+const STELLE = '<g fill="#ffd23f" stroke="#fff" stroke-width="8" stroke-linejoin="round"><path d="M410 70l14 30 32 4-24 22 6 32-28-16-28 16 6-32-24-22 32-4z"/><path d="M90 150l9 19 20 3-15 14 4 20-18-10-18 10 4-20-15-14 20-3z"/></g>';
+const BARRA = '<g transform="translate(96 140)"><rect x="0" y="0" width="320" height="40" rx="20" fill="#1b1b1b" stroke="#fff" stroke-width="10"/><rect x="10" y="10" width="190" height="20" rx="10" fill="#25d366"/></g>';
+const LUNA = '<g transform="translate(350 70)"><path d="M70 10a60 60 0 1 0 40 96 50 50 0 1 1-40-96z" fill="#ffd23f" stroke="#fff" stroke-width="10"/><text x="-40" y="40" font-family="Arial Black,sans-serif" font-size="40" font-weight="900" fill="#7f66ff" stroke="#fff" stroke-width="8" paint-order="stroke">z</text><text x="-80" y="0" font-family="Arial Black,sans-serif" font-size="30" font-weight="900" fill="#7f66ff" stroke="#fff" stroke-width="7" paint-order="stroke">z</text></g>';
+const MANO = '<g transform="translate(360 210) rotate(18)"><rect x="0" y="40" width="70" height="80" rx="30" fill="#FFAD01" stroke="#fff" stroke-width="10"/><rect x="2" y="0" width="16" height="70" rx="8" fill="#FFAD01" stroke="#fff" stroke-width="6"/><rect x="20" y="-10" width="16" height="70" rx="8" fill="#FFAD01" stroke="#fff" stroke-width="6"/><rect x="38" y="-6" width="16" height="70" rx="8" fill="#FFAD01" stroke="#fff" stroke-width="6"/><rect x="56" y="6" width="14" height="60" rx="7" fill="#FFAD01" stroke="#fff" stroke-width="6"/></g>';
+const POLLICE = '<g transform="translate(340 260)"><rect x="0" y="44" width="96" height="80" rx="22" fill="#FFAD01" stroke="#fff" stroke-width="10"/><rect x="34" y="-14" width="30" height="80" rx="15" fill="#FFAD01" stroke="#fff" stroke-width="8"/><path d="M12 72h60M12 96h60" stroke="#c98500" stroke-width="6" stroke-linecap="round"/></g>';
+const STICKER_FOSS = {
+  ok: {o: 'occhiolino', b: 'sorriso', t: 'OK!', extra: POLLICE},
+  grazie: {o: 'cuori', b: 'sorriso', t: 'Grazie!', extra: CUORI},
+  sigira: {o: 'occhiali', b: 'sorriso', t: 'Si gira!', extra: CIAK, fs: 60},
+  consegnato: {o: 'felice', b: 'aperta', t: 'Consegnato!', extra: SPUNTA, fs: 54},
+  caffe: {o: 'chiusi', b: 'sorriso', t: 'Pausa caffè', extra: TAZZA, fs: 52},
+  arrivo: {o: 'stupito', b: 'o', t: 'Arrivo!', extra: OROLOGIO},
+  top: {o: 'felice', b: 'lingua', t: 'Top!', extra: STELLE, fs: 74},
+  ahah: {o: 'ride', b: 'aperta', t: 'AHAHAH', tc: '#ff2d55', fs: 62},
+  ciao: {o: 'felice', b: 'sorriso', t: 'Ciao!', extra: MANO},
+  render: {o: 'stupito', b: 'piatta', t: 'Render…', extra: BARRA, fs: 60},
+  notte: {o: 'chiusi', b: 'piatta', t: 'Buonanotte', extra: LUNA, fs: 52, tc: '#2b3a67'},
+  no: {o: 'arrabbiato', b: 'triste', t: 'NO!', tc: '#ff3b30', fs: 80},
+};
+const cacheSticker = {};
+function stickerFoss(nome){
+  if(cacheSticker[nome]) return cacheSticker[nome];
+  const o = STICKER_FOSS[nome] || STICKER_FOSS.ok;
+  return (cacheSticker[nome] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(stickerSvg(o)));
+}
+
+
+  return {nomi: Object.keys(STICKER_FOSS), url: stickerFoss, c_e: k => Object.prototype.hasOwnProperty.call(STICKER_FOSS, k)};
+})();
+const RE_STK_PATH = /^sticker\/[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,80}\.(webp|png|gif|jpe?g|mp4)$/;
+const gifUrl = g => g && /^[A-Za-z0-9]{1,40}$/.test(g.id || '') ? 'https://media.giphy.com/media/' + g.id + '/200w.mp4' : '';
+function mediaCommento(m){
+  if(m.gif && gifUrl(m.gif)){
+    const w = Math.max(40, Math.min(2000, +m.gif.w || 200)), h = Math.max(40, Math.min(2000, +m.gif.h || 200));
+    return '<div class="cm-gif" style="aspect-ratio:' + w + '/' + h + '"><video src="' + esc(gifUrl(m.gif)) + '" autoplay loop muted playsinline preload="metadata" aria-label="GIF"></video><span>GIF</span></div>';
+  }
+  const k = m.stk;
+  if(k && k.foss && STK_FOSS.c_e(k.foss)) return '<img class="cm-stk" src="' + STK_FOSS.url(k.foss) + '" alt="Sticker">';
+  if(k && RE_STK_PATH.test(k.path || '')){
+    const u = firmaStk[k.path] && firmaStk[k.path].u;
+    return /\.mp4$/.test(k.path)
+      ? '<video class="cm-stk" data-stk="' + esc(k.path) + '"' + (u ? ' src="' + esc(u) + '"' : '') + ' autoplay loop muted playsinline aria-label="Sticker"></video>'
+      : '<img class="cm-stk" data-stk="' + esc(k.path) + '"' + (u ? ' src="' + esc(u) + '"' : '') + ' alt="Sticker">';
+  }
+  return '';
+}
+/* gli sticker personali stanno in un archivio privato: l'indirizzo dura qualche ora, lo tengo da parte */
+const firmaStk = {};
+async function urlStk(path){
+  const f = firmaStk[path]; if(f && f.scade > Date.now()) return f.u;
+  if(!cloudAttivo()) return '';
+  try{
+    const {data, error} = await sb.storage.from('chat').createSignedUrl(path, 6 * 3600);
+    if(error || !data) return '';
+    const u = /^https?:/.test(data.signedUrl) ? data.signedUrl : SUPA_URL + '/storage/v1' + data.signedUrl;
+    firmaStk[path] = {u, scade: Date.now() + 5.5 * 3600 * 1000};
+    return u;
+  }catch(e){ return ''; }
+}
+function caricaStk(box){
+  box.querySelectorAll('[data-stk]:not([src])').forEach(n=>{ n.onerror = () => { const b = n.closest('.pk-stk'); if(b) b.hidden = true; else n.classList.add('rotto'); }; urlStk(n.dataset.stk).then(u=>{ if(u && n.isConnected) n.src = u; else if(!u) n.classList.add('rotto'); }); });
+}
+/* il pannello: GIF e Sticker, sopra la riga per scrivere */
+const CG = {q:'', lista:[], off:0, fine:false, carica:false, err:'', giro:0, miei:null};
+function caricaMieiSticker(){
+  if(CG.miei || !cloudAttivo()) return;
+  CG.miei = [];
+  sb.from('chat_sticker').select('id,path,tipo').order('creato_il', {ascending:false}).limit(300).then(({data})=>{
+    CG.miei = (data || []).filter(x=>RE_STK_PATH.test(x.path || ''));
+    if(cm && cm.pick) disegnaPick();
+  }, ()=>{});
+}
+function disegnaPick(){
+  const b = el('cmPick'), tasto = el('cmPickB'); if(!b || !cm) return;
+  b.hidden = !cm.pick;
+  if(tasto){ tasto.classList.toggle('on', !!cm.pick); tasto.setAttribute('aria-expanded', !!cm.pick); }
+  if(!cm.pick){ b.innerHTML = ''; return; }
+  caricaMieiSticker();
+  const schede = '<div class="pk-schede">' + [['gif','GIF'],['sticker','Sticker']].map(x=>
+    '<button class="pk-scheda' + (cm.pick === x[0] ? ' on' : '') + '" data-action="cm-pick" data-t="' + x[0] + '">' + x[1] + '</button>').join('') +
+    '<span class="spacer"></span><button class="iconbtn pk-x" data-action="cm-pick" data-t="" title="Chiudi" aria-label="Chiudi GIF e sticker">' + svg('x', 2.4) + '</button></div>';
+  const miei = (CG.miei || []).filter(x=>cm.pick === 'gif' ? x.tipo === 'gif' : x.tipo !== 'gif');
+  const mio = x => '<button class="pk-stk" data-action="cm-stk" data-path="' + esc(x.path) + '" title="Manda">' +
+    (/\.mp4$/.test(x.path) ? '<video data-stk="' + esc(x.path) + '" muted loop playsinline autoplay></video>' : '<img data-stk="' + esc(x.path) + '" alt="Sticker">') + '</button>';
+  if(cm.pick === 'sticker'){
+    b.innerHTML = schede + '<div class="pk-corpo">' +
+      (miei.length ? '<div class="pk-tit">I tuoi sticker</div><div class="pk-griglia">' + miei.map(mio).join('') + '</div>' : '') +
+      '<div class="pk-tit">La Goccia di FOSS</div><div class="pk-griglia">' +
+      STK_FOSS.nomi.map(k=>'<button class="pk-stk" data-action="cm-stk" data-k="' + k + '" title="Manda"><img src="' + STK_FOSS.url(k) + '" alt="' + k + '"></button>').join('') + '</div>' +
+      (cloudAttivo() && !miei.length ? '<div class="pk-nota">Gli sticker che crei in FOSS.chat compaiono anche qui.</div>' : '') + '</div>';
+  } else {
+    const q = el('cmGifQ'), aveva = q && document.activeElement === q;
+    b.innerHTML = schede + '<div class="pk-cerca">' + svg('cerca', 2) + '<input id="cmGifQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Cerca una GIF" value="' + esc(CG.q) + '"></div>' +
+      '<div class="pk-corpo" id="cmGifCorpo">' + corpoGifCm(miei) + '</div>';
+    const nq = el('cmGifQ');
+    if(aveva && nq){ nq.focus(); try{ nq.setSelectionRange(nq.value.length, nq.value.length); }catch(e){} }
+    let t = 0;
+    nq.oninput = () => { clearTimeout(t); t = setTimeout(()=>{ const v = nq.value.trim(); if(v === CG.q) return;
+      CG.q = v; CG.lista = []; CG.off = 0; CG.fine = false; CG.err = ''; ridisegnaGifCm(); cercaGifCm(); }, 350); };
+    nq.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); nq.blur(); } };
+    const C = el('cmGifCorpo');
+    C.onscroll = () => { if(C.scrollTop + C.clientHeight > C.scrollHeight - 200) cercaGifCm(); };
+    if(!CG.lista.length && !CG.fine && !CG.err) cercaGifCm();
+  }
+  caricaStk(b);
+}
+function corpoGifCm(miei){
+  if(!cloudAttivo()) return '<div class="pk-nota">Le GIF si cercano quando sei collegato al database del team. Gli sticker funzionano sempre.</div>';
+  let h = '';
+  if(!CG.q && miei && miei.length) h += '<div class="pk-tit">Le tue GIF</div><div class="pk-griglia">' + miei.map(x=>'<button class="pk-stk" data-action="cm-stk" data-path="' + esc(x.path) + '">' +
+    (/\.mp4$/.test(x.path) ? '<video data-stk="' + esc(x.path) + '" muted loop playsinline autoplay></video>' : '<img data-stk="' + esc(x.path) + '" alt="GIF">') + '</button>').join('') + '</div>';
+  h += '<div class="pk-tit">' + (CG.q ? 'Risultati' : 'Di tendenza') + '</div><div class="pk-mosaico">' +
+    CG.lista.map(x=>'<button class="pk-gif" data-action="cm-gif" data-id="' + esc(x.id) + '" title="' + esc(x.titolo || 'GIF') + '" style="aspect-ratio:' + (+x.w || 200) + '/' + (+x.h || 200) + '">' +
+      '<img src="' + esc(x.anteprima) + '" alt="' + esc(x.titolo || 'GIF') + '" loading="lazy" decoding="async"></button>').join('') + '</div>';
+  if(CG.err) h += '<div class="pk-nota">' + esc(CG.err) + (CG.err.indexOf('chiave') < 0 ? ' <button class="lnk" data-action="cm-gif-riprova">Riprova</button>' : '') + '</div>';
+  else if(CG.carica || (!CG.lista.length && !CG.fine)) h += '<div class="pk-attesa"><span></span><span></span><span></span></div>';
+  else if(!CG.lista.length) h += '<div class="pk-nota">Nessuna GIF per «' + esc(CG.q) + '».</div>';
+  return h + '<div class="pk-giphy">Powered by GIPHY</div>';
+}
+function ridisegnaGifCm(){
+  const C = el('cmGifCorpo'); if(!C || !cm) return;
+  const top = C.scrollTop;
+  C.innerHTML = corpoGifCm((CG.miei || []).filter(x=>x.tipo === 'gif'));
+  C.scrollTop = top; caricaStk(C);
+}
+async function cercaGifCm(){
+  if(CG.carica || CG.fine || CG.err || !cloudAttivo()) return;
+  CG.carica = true; const giro = ++CG.giro, q = CG.q;
+  try{
+    const {data, error} = await sb.functions.invoke('gif', {body:{q, offset:CG.off}});
+    if(giro !== CG.giro || q !== CG.q) return;
+    if(error) throw error;
+    if(data && data.errore === 'chiave') CG.err = 'La ricerca delle GIF non è ancora attiva: manca la chiave di GIPHY.';
+    else if(!data || data.errore) throw new Error('gif');
+    else {
+      const visti = new Set(CG.lista.map(x=>x.id));
+      const nuove = (data.lista || []).filter(x=>x && /^[A-Za-z0-9]{1,40}$/.test(x.id || '') && /^https:\/\/[a-z0-9.]*giphy\.com\//.test(x.anteprima || '') && !visti.has(x.id));
+      CG.lista = CG.lista.concat(nuove); CG.off = data.prossimo || CG.off + 24; CG.fine = !!data.fine || !nuove.length;
+    }
+  }catch(e){ if(giro === CG.giro) CG.err = navigator.onLine ? 'Non riesco a caricare le GIF.' : 'Sei offline: le GIF tornano quando c’è la rete.'; }
+  finally{ if(giro === CG.giro){ CG.carica = false; ridisegnaGifCm(); } }
+}
+/* una GIF o uno sticker partono subito, come in chat: il testo che stai scrivendo resta lì */
+function inviaMediaCommento(extra){
+  const x = thrCorrente(); if(!x) return;
+  if(!puoCommentare(x.p)){ erroreCommenti('Non puoi scrivere commenti su questo lavoro.'); return; }
+  const m = {id:'m' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), u:state.utente, tx:'', t:Date.now(), task:x.s.id};
+  if(cm.voce) m.voce = cm.voce;
+  Object.assign(m, extra);
+  (x.p.commenti[x.s.fase] = x.p.commenti[x.s.fase] || []).push(m);
+  segnaLettoThr(x.p, x.k, m.t);
+  cm.letto0 = m.t; cm.tab = 'commenti';
+  if(suTelefono()) cm.pick = null;
+  disegnaPick();
+  disegnaCommenti(false);
+  const c = el('cmCorpo'); if(c) c.scrollTop = c.scrollHeight;
+  save();
+}
 function msgCommento(m, primoNuovo){
   const u = autoreCommento(m.u), mio = m.u === state.utente;
   return (primoNuovo ? '<div class="cm-sep"><span>Nuovi</span></div>' : '') +
     '<div class="cm-msg' + (mio ? ' mio' : '') + '" data-mid="' + esc(m.id || '') + '">' + av(u) +
     '<div class="bd"><div class="hd"><b>' + esc(u.nome) + '</b>' + (u.ruolo ? '<span class="ru">' + esc(u.ruolo) + '</span>' : '') +
       '<span class="ts" title="' + esc(new Date(tempoMsg(m)).toLocaleString('it-IT')) + '">' + esc(quandoBreve({t:tempoMsg(m)})) + '</span></div>' +
-      (m.tx ? '<div class="tx">' + menzioni(linkifica(sicuro(m.tx))) + '</div>' : '') + fileHTML(m) + rigaLetto(m, mio) + '</div></div>';
+      (m.tx ? '<div class="tx">' + menzioni(linkifica(sicuro(m.tx))) + '</div>' : '') + mediaCommento(m) + fileHTML(m) + rigaLetto(m, mio) + '</div></div>';
 }
 /* «Letto 👍🏻»: chi riceve il commento lascia traccia di averlo letto; chi l'ha scritto vede chi l'ha letto */
 function chiHaLetto(m){
@@ -11984,9 +12222,11 @@ function disegnaCommenti(tutto){
         (scrive ? '<div class="cm-scrivi">' +
           '<div class="cm-pronto" id="cmPronto" hidden></div>' +
           '<div class="cm-err" id="cmErr" hidden></div>' +
+          '<div class="cm-pick" id="cmPick" hidden></div>' +
           '<div class="cm-riga"><input type="file" id="cm_file" hidden>' +
             '<label class="iconbtn cm-clip" for="cm_file" title="Allega un file (fino a 25 MB)" aria-label="Allega un file">' + svg('clip', 2.2) + '</label>' +
             '<button class="iconbtn cm-clip cm-at" data-action="menz-apri" data-per="cm_tx" title="Tagga qualcuno: gli arriva la notifica" aria-label="Tagga qualcuno">@</button>' +
+            '<button class="iconbtn cm-clip cm-pk" id="cmPickB" data-action="cm-pick" data-t="gif" title="GIF e sticker" aria-label="GIF e sticker" aria-expanded="false">' + svg('sticker', 2) + '</button>' +
             '<textarea id="cm_tx" rows="1" maxlength="4000" placeholder="Scrivi un commento…"></textarea>' +
             '<button class="busta" data-action="busta" data-per="cm_tx" hidden title="Avvisa anche via email" aria-label="Avvisa anche via email" aria-pressed="false">'+svg('posta', 2)+'</button>' +
             '<button class="send" data-action="cm-invia" id="cmInvia" title="Invia" aria-label="Invia">' + svg('send', 2) + '</button></div></div>'
@@ -11995,19 +12235,20 @@ function disegnaCommenti(tutto){
     document.body.appendChild(n);
     document.documentElement.classList.add('cm-aperto');
     if(el('cm_tx')) aggiornaBusta(el('cm_tx'));
+    if(cm.pick) disegnaPick();
   }
   el('cmDove').textContent = p.nome + ' · ' + (F.nome || '') + (i ? ' · ' + s.titolo : '');
   el('cmTit').textContent = i ? i.t : s.titolo;
   el('cmTabs').innerHTML = tabs;
   const corpo = el('cmCorpo'), inFondo = corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight < 60;
-  const firma = cm.tab + '|' + cm.letto0 + '|' + x.lista.map(m=>(m.id||'') + ':' + tempoMsg(m) + ':' + String(m.tx||'').length + ':' + m.u + ':' + chiHaLetto(m).join('.')).join(',');
+  const firma = cm.tab + '|' + cm.letto0 + '|' + x.lista.map(m=>(m.id||'') + ':' + tempoMsg(m) + ':' + String(m.tx||'').length + (m.gif || m.stk ? 'g' : '') + ':' + m.u + ':' + chiHaLetto(m).join('.')).join(',');
   if(tutto || firma !== cm.firma){
     const prima = corpo.scrollTop;
     corpo.innerHTML = corpoCommenti(x);
     cm.firma = firma;
     if(tutto || inFondo) corpo.scrollTop = cm.tab === 'file' ? 0 : corpo.scrollHeight;
     else corpo.scrollTop = prima;
-    caricaAnteprime(corpo);
+    caricaAnteprime(corpo); caricaStk(corpo);
   }
   mostraFilePronto();
   /* aperta davanti agli occhi: e' letta */
@@ -13976,6 +14217,13 @@ document.addEventListener('click', function(e){
     case 'cm-chiudi': chiudiCommenti(); break;
     case 'cm-tab': if(cm){ cm.tab = t.dataset.t==='file' ? 'file' : 'commenti'; disegnaCommenti(false); } break;
     case 'cm-invia': inviaCommento(t); break;
+    case 'cm-pick': if(cm){ const v = t.dataset.t || null; cm.pick = (t.id === 'cmPickB' && cm.pick) ? null : v; disegnaPick(); } break;   /* v94 */
+    case 'cm-gif':{ const g = CG.lista.find(z=>z.id === t.dataset.id); if(g) inviaMediaCommento({gif:{id:g.id, w:+g.w || 200, h:+g.h || 200}}); break; }
+    case 'cm-stk':
+      if(t.dataset.k && STK_FOSS.c_e(t.dataset.k)) inviaMediaCommento({stk:{foss:t.dataset.k}});
+      else if(RE_STK_PATH.test(t.dataset.path || '')) inviaMediaCommento({stk:{path:t.dataset.path}});
+      break;
+    case 'cm-gif-riprova': CG.err = ''; CG.lista = []; CG.fine = false; ridisegnaGifCm(); cercaGifCm(); break;
     case 'cm-file': apriFileCommento(t); break;
     case 'all-apri': apriAllegatoLavoro(t.dataset.path); break;
     case 'all-togli':{
