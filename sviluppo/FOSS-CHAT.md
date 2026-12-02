@@ -903,3 +903,4 @@ giorno per giorno con le consegne e le giornate di ripresa future, poi senza dat
 
 ## FOSS v93 — i link restano nel browser (2 dicembre 2026)
 Tolto il passaggio automatico dei link di foss.team all'app per computer: vedi «Link di foss.team aperti nell'app».
+Poi: Chrome teneva in cache il vecchio `apri-app.js` (i .js non hanno `no-cache`) e chiedeva ancora «Aprire FOSS?». Ora la pagina lo carica come `apri-app.js?v=93` (index.html e `sviluppo/chat/head.html`): se lo cambi di nuovo, cambia anche il numero.
