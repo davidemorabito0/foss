@@ -2796,6 +2796,84 @@ button.all-apri:hover .nm{color:var(--amber-ink);text-decoration:underline}
 .sp2-chiudi{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--dim);font:600 12px Sora;cursor:pointer}
 .sp2-chiudi:hover{color:var(--text);background:var(--surface-3)}
 .sp2-chiudi svg{width:14px;height:14px}
+/* ============ v92: LO SPAZIO SUL TELEFONO ============ */
+.sp-head.tsp{display:block;padding:12px 14px 6px}
+.tsp-r1{display:flex;align-items:center;gap:10px;min-height:38px}
+.tsp-n{flex:1;min-width:0;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsp-n b{font:700 16px Sora;color:var(--text);margin-right:2px}
+.tsp-n em{font-style:normal;color:var(--alert);font-weight:600}
+.tsp-det{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:600 13px Sora;cursor:pointer}
+.tsp-det svg{width:17px;height:17px;color:var(--acc)}
+.tsp-det:active{background:var(--surface-2)}
+.tsp-viste{display:flex;gap:3px;margin-top:10px;padding:3px;border-radius:13px;border:1px solid var(--line);background:var(--surface-2)}
+.tsp-v{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 8px;border:0;border-radius:10px;background:none;color:var(--mute);font:600 12.5px Sora;cursor:pointer}
+.tsp-v svg{width:16px;height:16px;flex:none}
+.tsp-v.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.tsp-v.tsp-note{flex:0 0 46px}
+/* Colonne: tre colonne strette, tutte nello schermo */
+.tc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px 8px 0;align-items:start}
+.tc-col{min-width:0;display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:14px;border-top:3px solid var(--gc)!important;background:color-mix(in srgb,var(--surface-2) 70%,transparent);border:1px solid var(--line)}
+.tc-h{display:flex;align-items:center;gap:4px;padding:2px 1px 4px;min-width:0}
+@media (max-width:374px){ .tc-col{padding:5px 4px} .tc-h b{font-size:10.5px} .tc-c{padding:7px 6px 7px 8px} }
+.tc-h b{font:700 11px Sora;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tc-h .n{margin-left:auto;flex:none;font:700 10.5px Sora;color:var(--mute);background:var(--surface);border-radius:20px;padding:1px 6px}
+.tc-c{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;width:100%;text-align:left;padding:8px 8px 8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;overflow:hidden}
+.tc-c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
+.tc-c:active{transform:scale(.98)}
+.tc-chi{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc-t{font:600 12px/1.25 Sora;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tc-pb{height:3px;border-radius:3px;background:var(--surface-3,var(--surface-2));overflow:hidden}
+.tc-pb i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.tc-d{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden}
+.tc-d svg{width:11px;height:11px;flex:none}
+.tc-d.rosso{color:var(--alert)}.tc-d.giallo{color:var(--amber-ink)}.tc-d.blu{color:#4C8DFF}.tc-d.verde{color:var(--ok)}
+.tc-c.fatto .tc-t{color:var(--dim)}
+.tc-nuovo{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--alert)}
+.tc-vuota{font-size:11px;color:var(--mute);text-align:center;padding:14px 4px;border:1px dashed var(--line);border-radius:10px}
+.tc-vuota.largo{padding:16px;font-size:12.5px;margin-bottom:6px}
+/* Agenda: come il «Programma» di un calendario */
+.ag{padding:4px 14px 0}
+.ag-sez{display:flex;align-items:center;gap:8px;margin:16px 2px 8px;font:700 12px Sora;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+.ag-sez:first-child{margin-top:6px}
+.ag-sez span{font-size:11px;color:var(--mute);background:var(--surface-2);border-radius:20px;padding:1px 8px;letter-spacing:0}
+.ag-sez.rosso{color:var(--alert)} .ag-sez.verde{color:var(--ok)}
+.ag-mese{margin:18px 2px 6px;font:700 15px Sora;text-transform:capitalize}
+.ag-g{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.ag-d{flex:0 0 44px;display:flex;flex-direction:column;align-items:center;padding-top:4px;color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
+.ag-d b{font:700 20px/1.15 Sora;color:var(--text);letter-spacing:0}
+.ag-g.oggi .ag-d{color:var(--acc,var(--amber-ink))}
+.ag-g.oggi .ag-d b{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--amber,#FFAD01);color:#111;margin:2px 0}
+.ag-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ag-l.solo{margin-left:0}
+.ag-nulla{font-size:12.5px;color:var(--mute);padding:12px 2px}
+.ag-r{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px 8px 12px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--acc);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.ag-r.ev{background:color-mix(in srgb,var(--acc) 12%,var(--surface))}
+.ag-r.fatto{opacity:.7}
+.ag-r .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ag-r .tx b{font:600 13.5px Sora;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-r .tx span{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-st{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:20px;background:var(--surface-2);color:var(--dim)}
+.ag-st svg{width:12px;height:12px}
+.ag-st.s-corso{color:var(--amber-ink);background:color-mix(in srgb,var(--amber-ink) 14%,transparent)}
+.ag-st.s-fatto{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.ag-st.ev{color:var(--text);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+/* I dettagli dello spazio: entrano da destra e coprono lo schermo */
+.tel-det{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:var(--bg);touch-action:pan-y}
+.tel-det.entra{animation:tdEntra .26s cubic-bezier(.2,.8,.2,1)}
+.tel-det.esce{animation:tdEsce .2s ease-in forwards}
+@keyframes tdEntra{from{transform:translateX(100%)}to{transform:none}}
+@keyframes tdEsce{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion: reduce){ .tel-det.entra,.tel-det.esce{animation:none} }
+.td-top{flex:none;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.td-chiudi{flex:none;width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:12px;background:var(--surface-2);color:var(--text);cursor:pointer}
+.td-chiudi svg{width:20px;height:20px}
+.td-tit{flex:1;min-width:0;display:flex;flex-direction:column}
+.td-tit b{font:700 15.5px Sora}
+.td-tit span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-mod{flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:600 12.5px Sora;cursor:pointer}
+.td-mod svg{width:16px;height:16px}
+.td-c{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 14px calc(24px + env(safe-area-inset-bottom,0px))}
+.td-persone{display:flex;align-items:center;gap:10px;margin:0 2px 12px;font-size:12.5px;color:var(--dim)}
 .sp2-ling{flex:none;width:34px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0;border:0;border-left:1px solid var(--line);background:var(--surface);color:var(--dim);cursor:pointer;font:600 12px Sora}
 .sp2-ling span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.04em}
 .sp2-ling svg{width:16px;height:16px}
@@ -3941,6 +4019,7 @@ const I = {
   cerca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   check:'<path d="m4 12 5 5L20 6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  colonne:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="14" rx="1.5"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   send:'<path d="m3 11 18-8-8 18-2-7z"/>',
   posta:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
@@ -5522,33 +5601,114 @@ function tastoIndietro(azione, etichetta, extra){
 function intestazioneSpazio(lista){
   const sp = SPZ(); if(!sp) return '';
   if(!suTelefono()) return testataSpazioLarga(sp, lista);
-  const fatti = lista.filter(x=>x.completato).length;
-  const task = lista.reduce((n,p)=>n+p.subs.length,0);
-  const urg = lista.filter(p=>{ const g = giorniA(p.consegna); return !p.completato && g!=null && g<=7; }).length;
-  const membri = (sp.membri||[]).filter(id=>state.utenti.some(u=>u.id===id));
-  return '<div class="sp-head" style="--acc:'+coloreOk(sp.col,'#FFAD01')+'">'+
-    '<span class="ic">'+svg(sp.icona)+'</span>'+
-    '<div style="min-width:0">'+
-      '<h1>'+esc(sp.nome)+'</h1>'+
-      (sp.desc? '<div class="desc">'+esc(sp.desc)+'</div>':'')+
-      '<div class="riga2">'+
-        '<span class="dato"><b>'+(lista.length-fatti)+'</b> '+(state.filtroAttivo? (lista.length-fatti===1?'filtrato':'filtrati')
-          : (lista.length-fatti===1?'progetto attivo':'progetti attivi'))+'</span>'+
-        (fatti? '<span class="dato"><b>'+fatti+'</b> completati</span>':'')+
-        '<span class="dato"><b>'+task+'</b> task</span>'+
-        (urg? '<span class="dato urg">'+esc(testoScad(lista))+'</span>':'')+
-        (membri.length? '<span class="dato" style="gap:7px">'+
-          '<span class="av-stack">'+membri.map(id=>av(U(id),'sm')).join('')+'</span>'+membri.length+' nel team</span>':'')+
-      '</div>'+
-    '</div>'+
-    (state.ospite? '' : '<div class="azioni">'+
-      (puo('spazi')? '<button class="btn sm ghost" data-action="modifica-spazio" data-id="'+sp.id+'">'+svg('ingranaggio')+'Modifica spazio</button>' : '')+
-      '<button class="btn primary no-tel" data-action="nuovo">'+svg('plus')+'Nuovo progetto</button>'+
-      (suTelefono() ? '<div class="viste-tel">'+
-        ['tessere','lista','note'].map(k=>'<button class="vt'+(state.vista===k?' on':'')+'" data-action="vista" data-v="'+k+'" '+
-          'title="'+({tessere:'Tessere',lista:'Lista',note:'Note'})[k]+'">'+svg(({tessere:'grid',lista:'list',note:'pen'})[k])+'</button>').join('')+
-        '</div>' : '')+
-    '</div>')+'</div>';
+  /* v92: sul telefono niente saluto, niente nome (sta già in alto): quanti lavori, le viste e «Dettagli» */
+  const aperti = lista.filter(x=>!x.completato).length, sc = testoScad(lista);
+  const det = !state.ospite && !sp.schedaOff;
+  const vt = vistaTel(), note = state.vista==='note';
+  return '<div class="sp-head tsp" style="--acc:'+coloreOk(sp.col,'#FFAD01')+'">'+
+    '<div class="tsp-r1"><span class="tsp-n"><b>'+aperti+'</b> '+(state.filtroAttivo? (aperti===1?'filtrato':'filtrati') : (aperti===1?'lavoro aperto':'lavori aperti'))+
+      (sc? ' <em>· '+esc(sc)+'</em>' : '')+'</span>'+
+      (det? '<button class="tsp-det" data-action="det-apri">'+svg('pannello',2)+'<span>Dettagli</span></button>' : '')+'</div>'+
+    '<div class="tsp-viste" role="tablist" aria-label="Come vedere i lavori">'+
+      VISTE_TEL.map(v=>'<button class="tsp-v'+(!note && vt===v[0]?' on':'')+'" role="tab" aria-selected="'+(!note && vt===v[0])+'" data-action="vista-tel" data-v="'+v[0]+'">'+svg(v[2],2)+'<span>'+v[1]+'</span></button>').join('')+
+      '<button class="tsp-v tsp-note'+(note?' on':'')+'" role="tab" aria-selected="'+note+'" data-action="vista" data-v="note" title="Note" aria-label="Note">'+svg('pen',2)+'</button>'+
+    '</div></div>';
+}
+
+/* ============ LE VISTE DEI LAVORI SUL TELEFONO (v92) ============
+   Colonne: da fare, in corso e completati uno accanto all'altro, come le colonne
+   del computer o i giorni di un calendario: si vede tutto senza scorrere di lato.
+   Elenco: le stesse tre sezioni una sotto l'altra, con le schede grandi.
+   Agenda: i lavori in ordine di consegna, giorno per giorno, con le giornate di ripresa. */
+const VISTE_TEL = [['colonne','Colonne','colonne'],['elenco','Elenco','list'],['agenda','Agenda','calendar']];
+function vistaTel(){
+  let v = 'colonne'; try{ v = localStorage.getItem('foss_vista_tel') || 'colonne'; }catch(e){}
+  return VISTE_TEL.some(x=>x[0]===v) ? v : 'colonne';
+}
+function gruppiStato(lista){ return GRUPPI.map(g=>Object.assign({}, g, {ps:lista.filter(p=>statoDi(p)===g.id)})); }
+function vistaTelefono(lista){
+  if(!lista.length) return '<div class="tel-tiles">'+vuotoPerche()+'</div>';
+  const v = vistaTel();
+  if(v==='elenco') return elencoTel(lista);
+  if(v==='agenda') return agendaTel(lista);
+  return colonneTel(lista);
+}
+function cartina(p){
+  const q = dataScheda(p), col = coloreOk(p.col, '#FFAD01'), pc = prog(p);
+  const nuove = state.notifiche.some(n=>n.p===p.id && n.nuova);
+  const chi = p.personale ? 'Personale' : (p.cliente || nomeLavoro(p));
+  return '<button class="tc-c'+(p.completato?' fatto':'')+'" style="--acc:'+col+'" data-action="apri" data-id="'+esc(p.id)+'">'+
+    (nuove? '<i class="tc-nuovo" title="Novità"></i>' : '')+
+    '<span class="tc-chi">'+esc(chi)+'</span>'+
+    '<b class="tc-t">'+esc(p.nome)+'</b>'+
+    (p.completato? '' : '<span class="tc-pb"><i style="width:'+pc+'%"></i></span>')+
+    (q.t? '<span class="tc-d '+q.c+'">'+(p.prio==='alta' && !p.completato? svg('bandiera',2.4) : '')+esc(q.t)+'</span>'
+        : (p.prio==='alta' && !p.completato? '<span class="tc-d rosso">'+svg('bandiera',2.4)+'Alta</span>' : ''))+
+  '</button>';
+}
+function colonneTel(lista){
+  return '<div class="tc">'+gruppiStato(lista).map(g=>
+    '<section class="tc-col" style="--gc:'+g.c+'"><div class="tc-h"><b>'+esc(g.nome)+'</b><span class="n">'+g.ps.length+'</span></div>'+
+      (g.ps.length? g.ps.map(cartina).join('') : '<div class="tc-vuota">Nessuno</div>')+
+    '</section>').join('')+'</div>';
+}
+function elencoTel(lista){
+  let h = '<div class="tel-tiles">';
+  gruppiStato(lista).forEach(g=>{
+    h += '<div class="gruppo-tiles" style="--gc:'+g.c+'"><div class="gruppo-h">'+
+      '<span class="pallo"></span><h3>'+g.nome+'</h3>'+
+      '<span class="n">'+g.ps.length+(g.ds? ' · '+g.ds:'')+'</span><span style="flex:1"></span>'+tastoTogliTutti(g)+'</div>'+
+      (g.ps.length? '<div class="tiles">'+g.ps.map(tessera).join('')+'</div>' : '<div class="tc-vuota largo">Qui per ora non c\'è niente</div>')+'</div>';
+  });
+  return h + '</div>';
+}
+function agendaTel(lista){
+  const oggi = isoDi(OGGI), voci = [];
+  const statoTxt = p => p.completato ? ['fatto','Completato'] : (statoDi(p)==='corso' ? ['corso','In corso'] : ['dafare','Da fare']);
+  lista.forEach(p=>{
+    const d = dataDi(p.consegna);
+    if(d) voci.push({p, iso:isoDi(d), d, cosa:'Consegna', ora:''});
+    (p.eventi||[]).forEach(e=>{ if(e && /^\d{4}-\d{2}-\d{2}$/.test(e.d||'') && e.d >= oggi && !p.completato)
+      voci.push({p, iso:e.d, d:new Date(+e.d.slice(0,4), +e.d.slice(5,7)-1, +e.d.slice(8,10)), cosa:e.t||'Giornata', ora:e.ora||'', ev:true}); });
+  });
+  const riga = (x, mostraData) => { const p = x.p, st = statoTxt(p), col = coloreOk(p.col,'#FFAD01');
+    return '<button class="ag-r'+(p.completato?' fatto':'')+(x.ev?' ev':'')+'" style="--acc:'+col+'" data-action="apri" data-id="'+esc(p.id)+'">'+
+      '<span class="tx"><b>'+esc(p.nome)+'</b><span>'+(x.ora? esc(x.ora)+' · ' : '')+esc(x.ev ? x.cosa : (p.personale? 'Personale' : (p.cliente || nomeLavoro(p))))+
+        (mostraData? ' · '+x.d.getDate()+' '+MESI_BREVI[x.d.getMonth()] : '')+'</span></span>'+
+      (x.ev? '<span class="ag-st ev">'+svg('camera',2)+'Ripresa</span>' : '<span class="ag-st s-'+st[0]+'">'+st[1]+'</span>')+'</button>'; };
+  const aperte = voci.filter(x=>!x.p.completato);
+  const rit = aperte.filter(x=>!x.ev && x.iso < oggi).sort((a,b)=>a.iso<b.iso?-1:1);
+  const avanti = aperte.filter(x=>x.iso >= oggi).sort((a,b)=>a.iso<b.iso?-1:a.iso>b.iso?1:(a.ev===b.ev?String(a.ora).localeCompare(String(b.ora)):a.ev?-1:1));
+  const senza = lista.filter(p=>!p.completato && !dataDi(p.consegna));
+  const fatti = lista.filter(p=>p.completato);
+  let h = '<div class="ag">';
+  if(rit.length) h += '<div class="ag-sez rosso">In ritardo <span>'+rit.length+'</span></div><div class="ag-l solo">'+rit.map(x=>riga(x,true)).join('')+'</div>';
+  const giorni = []; avanti.forEach(x=>{ const g = giorni[giorni.length-1]; if(g && g.iso===x.iso) g.v.push(x); else giorni.push({iso:x.iso, d:x.d, v:[x]}); });
+  if(!giorni.length || giorni[0].iso !== oggi) giorni.unshift({iso:oggi, d:OGGI, v:[]});
+  let mese = '';
+  giorni.forEach(g=>{
+    const m = g.d.getFullYear()+'-'+g.d.getMonth();
+    if(m !== mese){ if(mese) h += '<div class="ag-mese">'+esc(g.d.toLocaleDateString('it-IT',{month:'long', year:'numeric'}))+'</div>'; mese = m; }
+    const qui = g.iso===oggi;
+    h += '<div class="ag-g'+(qui?' oggi':'')+'"><div class="ag-d"><span>'+(qui? 'oggi' : GIORNI_SETT[g.d.getDay()].slice(0,3))+'</span><b>'+g.d.getDate()+'</b><span>'+MESI_BREVI[g.d.getMonth()]+'</span></div>'+
+      '<div class="ag-l">'+(g.v.length? g.v.map(x=>riga(x,false)).join('') : '<div class="ag-nulla">Niente da consegnare oggi</div>')+'</div></div>';
+  });
+  if(senza.length) h += '<div class="ag-sez">Senza data <span>'+senza.length+'</span></div><div class="ag-l solo">'+senza.map(p=>riga({p, cosa:'', ora:''},false)).join('')+'</div>';
+  if(fatti.length) h += '<div class="ag-sez verde">Completati <span>'+fatti.length+'</span></div><div class="ag-l solo">'+fatti.map(p=>riga({p, cosa:'', ora:''},false)).join('')+'</div>';
+  return h + '</div>';
+}
+/* i dettagli dello spazio sul telefono: un pannello che entra da destra e copre lo schermo */
+let dettTel = false, dettTelEntra = false;
+function pannelloDettagli(sp){
+  const membri = membriSpazio(sp), puoMod = puo('spazi') && !state.ospite;
+  return '<div class="tel-det'+(dettTelEntra?' entra':'')+'" role="dialog" aria-modal="true" aria-label="Dettagli dello spazio" style="--acc:'+coloreOk(sp.col,'#FFAD01')+'">'+
+    '<div class="td-top"><button class="td-chiudi" data-action="det-chiudi" aria-label="Chiudi i dettagli">'+svg('left',2.4)+'</button>'+
+      '<div class="td-tit"><b>Dettagli dello spazio</b><span>'+esc(sp.nome)+'</span></div>'+
+      (puoMod? '<button class="td-mod" data-action="modifica-spazio" data-id="'+esc(sp.id)+'">'+svg('ingranaggio',2)+'<span>Modifica</span></button>' : '')+'</div>'+
+    '<div class="td-c">'+
+      '<div class="td-persone">'+pilaAvatar(membri, 6)+'<span>'+membri.length+(membri.length===1?' persona':' persone')+' nello spazio</span></div>'+
+      '<div class="rp sp-rp">'+carteSpazio(sp)+'</div>'+
+    '</div></div>';
 }
 
 /* ============ LA PAGINA DELLO SPAZIO (computer e iPad) ============
@@ -5662,23 +5822,6 @@ function carteSpazio(sp){
     if(!ob.length) c = '<div class="rp-vuoto">Cosa deve portare a casa questo spazio. Li spunti man mano.</div>';
     if(mod) c += rpPiu('sps-ob-nuovo','Aggiungi un obiettivo', ds);
     h += rpCarta('check','Obiettivi', c, (ob.length ? '<span class="chip">'+fatti+'/'+ob.length+'</span>' : ''));
-  }
-
-  /* a che punto siamo: i progetti dello spazio */
-  {
-    const aperti = ps.filter(p=>!p.completato), fatti = ps.filter(p=>p.completato);
-    const corso = aperti.filter(p=>statoDi(p)==='corso');
-    let c = '<div class="rp-tl">'+
-      '<div class="f qui"><span class="p"></span><span class="tx">In corso</span><span class="st">'+corso.length+'</span></div>'+
-      '<div class="f"><span class="p"></span><span class="tx">Da fare</span><span class="st">'+(aperti.length-corso.length)+'</span></div>'+
-      '<div class="f fatta"><span class="p"></span><span class="tx">Completati</span><span class="st">'+fatti.length+'</span></div>'+
-      '</div>';
-    c += '<div class="rp-barra"><i style="width:'+Math.max(2,n.pct)+'%"></i></div>';
-    c += '<div class="sp2-nums" style="margin-top:10px">'+
-      '<span><b>'+ps.length+'</b>Progetti</span><span><b>'+n.task+'</b>Task totali</span>'+
-      '<span class="verde"><b>'+n.taskFatte+'</b>Completate</span><span class="'+(n.urg?'rosso':'')+'"><b>'+n.urg+'</b>In scadenza</span>'+
-      '</div>';
-    h += rpCarta('check','A che punto siamo', c, '<span class="chip">'+n.pct+'%</span>');
   }
 
   /* informazioni */
@@ -6066,12 +6209,14 @@ function renderHome(){
   /* v91: su tablet e computer stretti la scheda si apre sopra i progetti, e parte chiusa (resta la linguetta) */
   if(schedaStretta()){ try{ schedaChiusa = sessionStorage.getItem('foss_scheda_stretta') !== 'aperta'; }catch(e){ schedaChiusa = true; } }
   if(largo) h += '<div class="hm sp2-lay'+(conScheda?' con-scheda':'')+'">'+barraSinistra(sp.id)+'<div class="sp2-main'+(bgSp?' con-sfondo':'')+'"'+(bgSp? ' style="--bg-img:url(\''+bgSp+'\');'+varsRit(ritDi(sp,'sfondo'))+'"':'')+'>';
-  if(tutto) h += '<div class="scroller tel-tutto">' + testataTelefono();
+  if(tutto) h += '<div class="scroller tel-tutto">';
   h += intestazioneSpazio(lista);
   if(largo) h += schedeViste();
 
   if(state.vista==='note'){
     h += renderBacheca();
+  } else if(tutto){
+    h += vistaTelefono(lista);   /* v92 */
   } else if(state.vista==='lista'){
     h += renderLista(lista);
   } else if(state.vista==='tessere' && largo){
@@ -6094,9 +6239,10 @@ function renderHome(){
   } else {
     h += renderMappa();
   }
-  if(sp && !largo && !state.ospite && (state.vista==='tessere' || state.vista==='lista') && !sp.schedaOff)
-    h += '<div class="rp sp-rp tel-rp">'+carteSpazio(sp)+'</div>';
   if(tutto) h += '</div>';
+  /* v92: le carte dello spazio non stanno più sotto ai lavori: si aprono da «Dettagli» */
+  if(!(sp && suTelefono() && !state.ospite && !sp.schedaOff)) dettTel = false;
+  if(dettTel) h += pannelloDettagli(sp);
   if(largo) h += '</div>'+(conScheda? (schedaChiusa
       ? '<button class="sp2-ling" data-action="scheda-apri" title="Apri la scheda dello spazio">'+svg('left',2.2)+'<span>Scheda dello spazio</span></button>'
       : schedaSpazio(sp)) : '')+'</div>';
@@ -7026,55 +7172,6 @@ function renderTabbar(){
     '<button class="tb'+(t.cls||'')+(attivo===t.k?' on':'')+'" data-action="tab-tel" data-k="'+t.k+'">'+
       '<span class="ic">'+t.ic+(t.n? '<span class="n">'+(t.n>99?'99+':t.n)+'</span>':'')+'</span>'+
       '<span class="lb">'+t.l+'</span></button>').join('');
-}
-
-/* ---------- LA HOME DEL TELEFONO ----------
-   Tre cose, in quest'ordine: chi sei, se ti hanno cercato, cosa fare adesso.
-   Il resto viene dopo: sullo schermo piccolo la prima schermata deve
-   rispondere, non riempirsi. */
-function testataTelefono(){
-  if(!boxSaluto && !boxDaFare) return '';
-  const tg = taggatoSu();
-  const nuove = state.notifiche.filter(n=>n.nuova).length;
-  const pc = primaCosa();
-  let h = '<div class="tel-home">';
-  if(boxSaluto){
-  h += '<div class="riga-saluto"><h2 class="tel-saluto">'+saluto()+', '+esc(nomeVisibile().split(' ')[0])+'</h2>'+
-       '<button class="chiudi-saluti" data-action="chiudi-saluti" data-b="saluto" '+
-       'title="Nascondi fino al prossimo accesso" aria-label="Nascondi">'+svg('x',2.6)+'</button></div>';
-
-  if(tg.length){
-    const primo = tg[0];
-    const dove = primo.tipo==='sub' ? esc(primo.i.t)+' \u00b7 '+esc(primo.s.titolo) : esc(primo.s.titolo);
-    h += '<button class="tel-avviso tag" data-action="vai-primo" data-pid="'+primo.p.id+'" data-sid="'+primo.s.id+'">'+
-      '<span class="ic">'+svg('user',2.2)+'</span>'+
-      '<span class="tx"><b>'+(tg.length===1? 'Ti hanno taggato in un punto' : 'Ti hanno taggato in '+tg.length+' punti')+'</b>'+
-      '<span>'+dove+' \u00b7 '+esc(primo.p.nome)+'</span></span>'+
-      '<span class="fr">'+svg('right',2.2)+'</span></button>';
-  } else if(nuove){
-    h += '<button class="tel-avviso" data-action="notifiche">'+
-      '<span class="ic">'+svg('bell',2.2)+'</span>'+
-      '<span class="tx"><b>'+nuove+(nuove===1?' notifica da leggere':' notifiche da leggere')+'</b>'+
-      '<span>Nessuno ti ha taggato direttamente</span></span>'+
-      '<span class="fr">'+svg('right',2.2)+'</span></button>';
-  } else {
-    h += '<div class="tel-avviso calmo">'+
-      '<span class="ic">'+svg('check',2.2)+'</span>'+
-      '<span class="tx"><b>Nessuno ti ha taggato</b><span>Puoi lavorare tranquillo</span></span></div>';
-  }
-  }
-
-  if(pc && boxDaFare){
-    h += '<div class="tel-prima'+(pc.urg?' urg':'')+'">'+
-      '<button class="chiudi-saluti fuori" data-action="chiudi-saluti" data-b="fare" '+
-        'title="Nascondi fino al prossimo accesso" aria-label="Nascondi">'+svg('x',2.6)+'</button>'+
-      '<span class="lb">'+esc(pc.lb)+'</span>'+
-      '<b>'+pc.tx+'</b>'+
-      '<span class="tel-prima-sub">'+esc(pc.sub.split(' \u00b7 ').slice(0,2).join(' \u00b7 '))+'</span>'+
-      pc.az+'</div>';
-  }
-  h += '</div>';
-  return h;
 }
 
 /* I riquadri di benvenuto servono appena entri, non mentre lavori:
@@ -9935,7 +10032,7 @@ window.addEventListener('resize', ()=>{
 /* ---------- NON PERDERE IL SEGNO ----------
    render() ridisegna la pagina da capo, e senza questo ogni spunta
    riportava in cima: si perdeva il punto in cui si stava leggendo. */
-const SCORRIBILI = '.scroller,.work,.subs,.feed,.mappa-lista,.reg,.nlist';
+const SCORRIBILI = '.td-c,.scroller,.work,.subs,.feed,.mappa-lista,.reg,.nlist';
 function segnaScorrimento(){
   const o = {};
   document.querySelectorAll(SCORRIBILI).forEach((n,i)=>{
@@ -11185,14 +11282,14 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v91';
+const VERSIONE = 'v92';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
   ['Che cos’è FOSS', 'È il posto dove tieni i tuoi lavori. Ogni progetto ha le sue fasi, le task da fare, le date, i soldi e le persone che ci lavorano. Funziona dal computer, dall’iPad e dal telefono: quello che cambi su uno compare anche sugli altri.'],
   ['Come è organizzato', 'Quattro livelli, uno dentro l’altro: gli <b>spazi di lavoro</b> (un ambito, per esempio «Video Milano»), i <b>progetti</b> (un lavoro per un cliente), le <b>task</b> divise per fase e, dentro ogni task, le <b>subtask</b> da spuntare. Una subtask può avere anche una sua piccola checklist.'],
   ['Entrare la prima volta', 'Apri FOSS e scegli <b>Registrati</b>: nome, il tuo <b>ruolo</b> (videomaker, montatrice, fotografo…), email e una password. Se qualcuno ti ha invitato, apri il link che ti ha mandato: trovi già scritte la tua email e, se li ha indicati, nome e ruolo. Entri direttamente nel suo archivio e vedi i lavori che ti apre. Dalla volta dopo il dispositivo si ricorda di te.'],
-  ['La scheda dello spazio di lavoro', 'Entrando in uno spazio vedi i progetti (da fare, in corso, completati) e accanto la <b>scheda dello spazio</b>: descrizione, <b>obiettivi</b> da spuntare, a che punto siamo, <b>informazioni</b> (cliente, inizio, consegna, responsabile, team), <b>tag</b>, i <b>colori</b>, i <b>link utili</b>, i <b>soldi</b> sommati dai lavori dello spazio e le <b>note</b>. Si riempie un pezzo alla volta: quello che manca ha il suo tasto «+». Sul telefono le stesse carte stanno sotto ai progetti. Se non la vuoi, apri <b>Modifica spazio</b> e spegni <b>Mostra la scheda accanto ai progetti</b>.'],
+  ['La scheda dello spazio di lavoro', 'Entrando in uno spazio vedi i progetti (da fare, in corso, completati) e accanto la <b>scheda dello spazio</b>: descrizione, <b>obiettivi</b> da spuntare, <b>informazioni</b> (cliente, inizio, consegna, responsabile, team), <b>tag</b>, i <b>colori</b>, i <b>link utili</b>, i <b>soldi</b> sommati dai lavori dello spazio e le <b>note</b>. Si riempie un pezzo alla volta: quello che manca ha il suo tasto «+». Sul telefono le stesse carte si aprono dal tasto <b>Dettagli</b>, in alto a destra dentro lo spazio. Se non la vuoi, apri <b>Modifica spazio</b> e spegni <b>Mostra la scheda accanto ai progetti</b>.'],
   ['La scheda del progetto', 'Dentro un lavoro, in alto a destra, il tasto <b>Scheda</b> (sul telefono l’icona del foglio nella barra in basso) apre la scheda: <b>descrizione</b>, <b>obiettivi</b> da spuntare, a che punto siamo, <b>informazioni</b> (cliente, priorità, inizio, consegna, responsabile, team), <b>tag</b>, i <b>colori</b> del progetto, le <b>immagini e i file</b> allegati, i <b>link utili</b>, i soldi e le note. Si riempie un pezzo alla volta: quello che manca ha il suo tasto «+». La descrizione la puoi scrivere già quando crei il progetto. Serve per i lavori pieni di riferimenti, per averli sempre sott’occhio.'],
   ['Cambiare la password', 'Apri il tuo <b>Profilo</b> (la tua foto in alto a destra) e cerca il riquadro <b>Accesso e password</b>: il tasto <b>Cambia password</b> ti chiede quella di adesso e poi quella nuova. È la stessa password di FOSS.chat. Se l’hai dimenticata, nella schermata di accesso c’è <b>Password dimenticata?</b>: ti arriva una mail con il link per farne una nuova.'],
   ['La Home', 'FOSS si apre sempre sulla <b>Home</b>. A sinistra il menu (Home, Le mie task, Calendario, Notifiche, <b>Team</b>) e l’elenco dei tuoi spazi. Al centro il saluto, le schede degli spazi (sul computer le prime sei; <b>Mostra altro</b> apre le altre) e, in fondo, le task in scadenza da spuntare al volo, le attività recenti e gli impegni di oggi. Il tuo <b>profilo</b> si apre dalla tua foto in alto a destra.'],
@@ -11243,7 +11340,7 @@ const GUIDA = [
   ['Le tue task', 'Sul telefono la sezione <b>Task</b> raccoglie tutto quello che è assegnato a te, lavoro per lavoro: puoi spuntare da lì senza aprire i progetti.']
 ]},
 {id:'viste', liv:'medio', ic:'eye', t:'Viste, filtri e ricerca', s:'Guardare i lavori nel modo che ti serve', v:[
-  ['Le viste', 'In alto scegli come vedere i progetti dello spazio: <b>Tessere</b>, <b>Lista</b>, <b>Calendario</b>, <b>Mappa</b> e <b>Note</b>. Sul telefono ci sono Tessere, Lista e Note: calendario e mappa stanno sugli schermi più grandi. Puoi trascinare i tasti delle viste per metterli nell’ordine che preferisci.'],
+  ['Le viste', 'In alto scegli come vedere i progetti dello spazio: <b>Tessere</b>, <b>Lista</b>, <b>Calendario</b>, <b>Mappa</b> e <b>Note</b>. Sul telefono ci sono <b>Colonne</b> (da fare, in corso e completati uno accanto all’altro), <b>Elenco</b> (le stesse sezioni una sotto l’altra), <b>Agenda</b> (i lavori giorno per giorno, in ordine di consegna) e le Note: calendario e mappa stanno sugli schermi più grandi. Puoi trascinare i tasti delle viste per metterli nell’ordine che preferisci.'],
   ['Tessere e lista', 'Una scheda per progetto con fase, avanzamento e consegna. In alto scegli come raggrupparli: per <b>Compiti</b> (da fare, in corso, completati), per <b>Priorità</b> o per <b>Scadenza</b>. Tieni premuta una tessera e trascinala per cambiare l’ordine.'],
   ['Calendario', 'Il mese con riprese, consegne e le altre date dei lavori; le frecce cambiano mese. Tasto destro su una data per spostarla a domani o di una settimana, o per rinominarla.'],
   ['Mappa', 'I lavori che hanno un indirizzo, sulla mappa. L’indirizzo si mette nella scheda del lavoro.'],
@@ -13243,6 +13340,16 @@ document.addEventListener('click', function(e){
         {a:'vista', l:'Mappa', ic:'pin', d:D({v:'mappa'})},
         {a:'vista', l:'Note', ic:'pen', d:D({v:'note'})}
       ], t);
+      break; }
+    case 'vista-tel':   /* v92: Colonne, Elenco, Agenda */
+      try{ localStorage.setItem('foss_vista_tel', t.dataset.v); }catch(e){}
+      state.vista = 'tessere'; render(); break;
+    case 'det-apri':
+      dettTel = true; dettTelEntra = true; render(); dettTelEntra = false; break;
+    case 'det-chiudi':{
+      const pn = document.querySelector('.tel-det');
+      if(pn && !matchMedia('(prefers-reduced-motion: reduce)').matches){ pn.classList.add('esce'); setTimeout(()=>{ dettTel = false; render(); }, 200); }
+      else { dettTel = false; render(); }
       break; }
     case 'vista':
       if(state.vista===t.dataset.v) break;
@@ -15568,12 +15675,35 @@ document.addEventListener('keydown', function(e){
   }
   if(e.target.id==='composer' && e.key==='Enter' && !e.shiftKey){ e.preventDefault(); inviaMessaggio(); }
   if(e.key==='Escape' && el('wzLayer')){ chiudiWizard(); render(); return; }   // v91: anche il nuovo spazio
+  if(e.key==='Escape' && dettTel && !el('modalSlot').innerHTML){ dettTel = false; render(); return; }   // v92
   if(e.key==='Escape'){
     if(alertCorrente) return;           // il box a schermo intero si chiude solo con VISUALIZZATO
     state.drawer=false; chiudiModale(); render();
   }
   if(e.target.id==='g_pw' && e.key==='Enter'){ const b = el('gateBtn'); if(b) b.click(); }
 });
+
+/* v92: i dettagli dello spazio si chiudono anche trascinandoli verso destra */
+(function(){
+  let x0 = null, y0 = 0;
+  document.addEventListener('touchstart', e=>{
+    const pn = e.target.closest && e.target.closest('.tel-det');
+    x0 = (pn && e.touches.length===1 && !e.target.closest('input,textarea,[contenteditable="true"]')) ? e.touches[0].clientX : null;
+    if(x0!=null) y0 = e.touches[0].clientY;
+  }, {passive:true});
+  document.addEventListener('touchmove', e=>{
+    if(x0==null) return; const pn = document.querySelector('.tel-det'); if(!pn) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if(Math.abs(dy) > 24 && Math.abs(dy) > dx){ x0 = null; pn.style.transform = ''; return; }
+    if(dx > 0) pn.style.transform = 'translateX('+dx+'px)';
+  }, {passive:true});
+  document.addEventListener('touchend', e=>{
+    if(x0==null) return; const pn = document.querySelector('.tel-det'); const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if(!pn) return;
+    if(dx > 90){ pn.style.transition = 'transform .18s ease-in'; pn.style.transform = 'translateX(100%)'; setTimeout(()=>{ dettTel = false; render(); }, 180); }
+    else { pn.style.transition = 'transform .18s'; pn.style.transform = ''; setTimeout(()=>{ if(pn) pn.style.transition = ''; }, 200); }
+  }, {passive:true});
+})();
 
 /* ============ TENUTA DEI DATI FRA GLI AGGIORNAMENTI ============ */
 /* Ogni versione può aggiungere campi: qui i dati vecchi vengono completati,

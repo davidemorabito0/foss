@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **1 dicembre 2026**: FOSS **v91**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
-service worker `foss-guscio-v135`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata al **2 dicembre 2026**: FOSS **v92**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
+service worker `foss-guscio-v136`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -403,6 +403,11 @@ gh run list -R davidemorabito0/foss -L 5
 
 ### Ultime modifiche
 
+- **FOSS v92 — lo spazio sul telefono.** Prova: `prova37.py` (telefono 390 e 360, tablet).
+  - Dentro uno spazio non ci sono più saluto, «ti hanno taggato» e «Tocca a te» (erano di tutti gli spazi; la Home del telefono ha i suoi). Tolta `testataTelefono()`.
+  - In cima: quanti lavori aperti, il tasto **Dettagli** e le viste **Colonne** (`colonneTel`, tre colonne strette nello schermo), **Elenco** (`elencoTel`, le tessere per stato) e **Agenda** (`agendaTel`: in ritardo, poi giorno per giorno con consegne e giornate di ripresa, oggi segnato, senza data, completati), più le Note. Sempre divise per stato: niente «Dividi per» sul telefono. La scelta sta in `localStorage` `foss_vista_tel`.
+  - Le carte dello spazio non stanno più sotto ai lavori: **Dettagli** apre `pannelloDettagli()` (`.tel-det`, entra da destra, copre lo schermo; si chiude con la freccia, Esc o trascinandolo a destra). Stato in `dettTel`.
+  - «A che punto siamo» tolto dalle carte dello spazio (anche su tablet e computer).
 - **FOSS v91 + FOSS.chat 2.9.25 — controllo completo** su telefono, tablet (verticale e orizzontale, a tocco) e computer. Prove: `prova34.py`, `prova35.py`, `prova36.py`.
   - **Date su tablet.** Prima c'era un campo data invisibile aperto con `showPicker()`, che su iPad non si apre. Ora:
     - sul tocco il campo `.vd-in` copre la «Data» e si tocca direttamente;

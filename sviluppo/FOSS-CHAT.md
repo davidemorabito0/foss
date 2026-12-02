@@ -888,3 +888,10 @@ Sul Mac di Davide git e python non ci sono più: `pubblica.pl` carica le modific
 - **Inquadratura.** `ritagliaFoto(file|blob)` restituisce un JPEG quadrato di 640 px oppure null (Annulla). Si usa quando si crea un gruppo, quando si carica una foto e con «Cambia inquadratura», che riparte dall'immagine già caricata.
 - **Lavoro finito + server.** `chat_sistema()` ora imposta `chat.interno`, così `chat_prima_del_messaggio` lascia passare i messaggi di sistema del server (nome o descrizione cambiati, persone aggiunte) anche nelle chat finite. `chat_sistema` non è eseguibile dagli utenti.
 
+
+## FOSS v92 — lo spazio sul telefono (2 dicembre 2026)
+Richiesta di Davide: dentro uno spazio il saluto, i tag e «Tocca a te» erano grandi e parlavano di altri spazi; le carte
+dello spazio stavano in fondo, dove non si arriva. Ora in cima ci sono solo i lavori dello spazio, in tre viste
+(Colonne, Elenco, Agenda) sempre divise per stato, e le carte stanno in un pannello «Dettagli» che entra da destra.
+«A che punto siamo» tolto: lo dice già la bacheca. L'Agenda segue il «Programma» dei calendari: in ritardo, oggi,
+giorno per giorno con le consegne e le giornate di ripresa future, poi senza data e completati. Prova: `prova37.py`.
