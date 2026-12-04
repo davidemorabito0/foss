@@ -2996,6 +2996,233 @@ button.all-apri:hover .nm{color:var(--amber-ink);text-decoration:underline}
   .v-st:not(.corso){display:none}
 }
 
+/* ===== v99: PAGINA DEL LAVORO — schede, numeri, task in tabella, colonna di destra ===== */
+.proj{--tt-cols:minmax(0,1fr) 112px 120px 112px 92px 108px}
+@media (min-width:1440px){ .proj.con-info{grid-template-columns:232px minmax(0,1fr) 272px} }
+@media (min-width:1640px){ .proj.con-info{grid-template-columns:232px minmax(0,1fr) 300px} }
+.info-r{display:none}
+@media (min-width:1440px){
+  .info-r{display:flex;flex-direction:column;gap:12px;padding:16px 16px 20px 0;overflow-y:auto;min-height:0;background:var(--bg)}
+}
+.ph-stato{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font:600 12px Sora,sans-serif;letter-spacing:0;
+  background:var(--amber);color:var(--on-amber);white-space:nowrap;flex:none}
+.ph-stato svg{width:13px;height:13px}
+.ph-stato.ok{background:color-mix(in srgb,var(--t-verde) 22%,var(--surface-2));color:var(--t-verde)}
+.ph-stato.blocco{background:var(--alert-soft);color:var(--alert)}
+.lav-tabs{display:flex;gap:4px;padding:0 18px;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:none}
+.lav-tabs::-webkit-scrollbar{display:none}
+.lav-tab{display:inline-flex;align-items:center;gap:7px;padding:12px 12px 10px;margin-bottom:-1px;border-bottom:2px solid transparent;
+  font:600 13px Sora,sans-serif;color:var(--dim);white-space:nowrap;transition:color .15s,border-color .15s}
+.lav-tab svg{width:15px;height:15px;flex:none}
+.lav-tab:hover{color:var(--text)}
+.lav-tab.on{color:var(--text);border-bottom-color:var(--amber)}
+.lav-tab.on svg{color:var(--amber-ink)}
+.lav-tab:focus-visible{outline:2px solid var(--ring);outline-offset:-3px;border-radius:8px}
+.work > .subs{padding:16px 18px 20px;gap:12px}
+/* i numeri del lavoro */
+.kpi-r{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;flex:none}
+.kpi-r.kpi-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px 14px;min-width:0;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l)}
+.kpi-et{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-et svg{width:14px;height:14px;flex:none;color:var(--mute)}
+.kpi b{font-size:22px;font-weight:700;line-height:1.1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.da .kpi-et::before,.kpi.corso .kpi-et::before,.kpi.fatta .kpi-et::before{content:'';width:8px;height:8px;border-radius:50%;flex:none}
+.kpi.da .kpi-et::before{background:var(--t-blu)}
+.kpi.corso .kpi-et::before{background:var(--t-giallo)}
+.kpi.fatta .kpi-et::before{background:var(--t-verde)}
+.kpi.neg b{color:var(--alert)}
+.kpi-av{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+.kpi-av > span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.kpi-ring{width:36px;height:36px;flex:none}
+.kpi-av{gap:10px}
+.kpi-av .kpi-et{overflow:visible}
+.kpi-ring circle{fill:none;stroke-width:5}
+.kpi-ring .bgc{stroke:var(--surface-3)}
+.kpi-ring .fg{stroke:var(--amber);stroke-linecap:round;transition:stroke-dasharray .4s}
+/* la carta delle task */
+.tt-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);flex:none}
+.work-head.tt-testa{align-items:center;padding:14px 16px;border-bottom:1px solid var(--line-soft);gap:12px}
+.tt-fic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--amber-soft);color:var(--amber-ink)}
+.tt-fic svg{width:19px;height:19px}
+.tt-titolo{flex:1;min-width:0}
+.tt-titolo h2{font-size:17px;display:flex;align-items:center;gap:8px;margin:0}
+.tt-titolo p{margin:2px 0 0;color:var(--dim);font-size:12px}
+.tt-az-testa{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tt-az-testa .btn.sm svg{width:14px;height:14px}
+.tt-cols{display:grid;grid-template-columns:var(--tt-cols);gap:12px;padding:9px 16px 9px 70px;border-bottom:1px solid var(--line-soft);
+  font:600 10.5px Sora,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.sub.tt{background:none;border:0;border-radius:0;border-bottom:1px solid var(--line-soft);overflow:visible}
+.sub.tt:last-child{border-bottom:0;border-radius:0 0 var(--r-l) var(--r-l)}
+.sub.tt.open{background:color-mix(in srgb,var(--surface-2) 35%,transparent)}
+.sub.tt > .sub-h.tt-r{display:grid;grid-template-columns:var(--tt-cols);gap:12px;align-items:center;padding:9px 16px;min-height:54px}
+.tt-att{display:flex;align-items:center;gap:10px;min-width:0}
+.sub.tt .caret{width:16px;flex:none;display:grid;place-items:center}
+.tt-box{width:20px;height:20px;border-radius:6px;cursor:pointer}
+.tt-cols-az{text-align:right;padding-right:6px}
+.tt-box.on{background:var(--ok);border-color:var(--ok)}
+.tt-box.on svg{opacity:1;transform:scale(1);color:#04140F}
+.tt-box:hover{border-color:var(--ok)}
+.tt-box:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.tt-nome{display:flex;align-items:baseline;min-width:0;flex:1 1 auto;overflow:hidden;white-space:nowrap}
+.sub.tt .tt-nome .t{flex:0 1 auto;min-width:0;font-size:13.5px}
+.tt-desc{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--mute);font-weight:400}
+.sub.tt .tt-att > .pen{flex:none}
+.st-b{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap;
+  font-size:11.5px;font-weight:600;line-height:1.3;background:color-mix(in srgb,var(--t-blu) 14%,var(--surface-2));color:color-mix(in srgb,var(--t-blu) 45%,var(--text))}
+.st-b::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.st-b.st-corso{background:color-mix(in srgb,var(--t-giallo) 20%,var(--surface-2));color:var(--t-giallo)}
+.st-b.st-fatta{background:color-mix(in srgb,var(--t-verde) 18%,var(--surface-2));color:var(--t-verde)}
+button.st-b:hover,button.prio-b:hover{border-color:currentColor}
+button.st-b:focus-visible,button.prio-b:focus-visible,button.sc-b:focus-visible,button.tt-avs:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.st-b.sm{padding:2px 8px;font-size:10.5px}
+.sc-b{display:inline-flex;align-items:flex-start;gap:6px;padding:3px 6px;border-radius:7px;text-align:left;font-size:12.5px;font-weight:600;line-height:1.25;color:var(--text)}
+.sc-b svg{width:13px;height:13px;margin-top:1px;flex:none;color:var(--mute)}
+button.sc-b:hover{background:var(--surface-2)}
+.sc-b.rosso{color:var(--t-rosso)} .sc-b.rosso svg{color:var(--t-rosso)}
+.sc-b.giallo{color:var(--t-giallo)} .sc-b.giallo svg{color:var(--t-giallo)}
+.sc-b.da-sub{font-weight:500;color:var(--dim)}
+.sc-b.vuota{color:var(--mute);font-weight:500;opacity:0;transition:opacity .14s}
+.tt-r:hover .sc-b.vuota,.sc-b.vuota:focus-visible{opacity:.85}
+.tt-avs{display:inline-flex;align-items:center;padding:2px;border-radius:999px}
+.tt-avs .av{width:28px;height:28px;font-size:10px;box-shadow:0 0 0 2px var(--surface)}
+.tt-avs .av+.av{margin-left:-7px}
+button.tt-avs:hover{background:var(--surface-2)}
+.tt-piu{margin-left:5px;font-size:11px;font-weight:600;color:var(--mute)}
+.prio-b{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid transparent;font-size:11.5px;font-weight:600;white-space:nowrap}
+.prio-b::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.prio-b.alta{background:var(--alert-soft);color:var(--alert)}
+.prio-b.media{background:var(--amber-soft);color:var(--amber-ink)}
+.prio-b.bassa{background:color-mix(in srgb,var(--t-verde) 14%,var(--surface-2));color:var(--t-verde)}
+.prio-b.vuota{color:var(--mute);opacity:0;transition:opacity .14s}
+.prio-b.vuota::before{display:none}
+.tt-r:hover .prio-b.vuota,.prio-b.vuota:focus-visible{opacity:.85}
+@media (hover:none){.sc-b.vuota,.prio-b.vuota{opacity:.7}}   /* col dito non c'è il passaggio del mouse: «Aggiungi» resta a vista */
+.tt-az{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.tt-n{min-width:30px;text-align:right;font-size:11px;color:var(--mute)}
+.sub.tt .sub-in{padding:0 0 10px;border-top:0}
+.chk.v2.tt-r{display:grid;grid-template-columns:var(--tt-cols);gap:12px;align-items:center;padding:6px 16px 6px 70px;position:relative;min-height:44px}
+.chk.v2.tt-r::before{content:'';position:absolute;left:50px;top:0;bottom:0;width:2px;background:var(--line-soft)}
+.chk.v2.tt-r .tt-att{gap:10px}
+.chk.v2.tt-r .v-tx{min-width:0;display:flex;align-items:center;gap:8px}
+.chk.v2.tt-r .v-tx .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.chk.v2.tt-r .v-data{width:auto;font-size:12.5px;gap:6px;padding:3px 6px}
+.chk.v2.tt-r .v-data svg{width:13px;height:13px}
+.chk.v2.tt-r .v-chi{width:auto}
+.chk.v2.tt-r .chk-ass .av{width:24px;height:24px;font-size:9px}
+.chk.v2.tt-r .pen{margin-left:0}
+.sub.tt .sub-in > :not(.tt-r){margin-left:70px;margin-right:16px}
+.sub.tt .sub-in > .cl{margin-left:100px}
+/* le altre schede */
+.lav-pt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:none}
+.lav-pt > .btn,.lav-pt > label.btn{margin-left:auto}
+.lav-carta{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:14px 16px;flex:none}
+.lav-carta > .rail-sec{padding:0;border:0;background:none}
+.lav-sez{font:600 12.5px Sora,sans-serif;color:var(--dim);margin-bottom:8px}
+.tl-fasi{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.tl-fasi li{display:flex;align-items:center;gap:12px;padding:8px;border-radius:10px}
+.tl-fasi li.ora{background:var(--amber-soft)}
+.tl-ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--surface-2);color:var(--dim)}
+.tl-ic svg{width:15px;height:15px}
+.tl-fasi li.ora .tl-ic{background:var(--amber);color:var(--on-amber)}
+.tl-fasi li.fatta .tl-ic{background:color-mix(in srgb,var(--t-verde) 18%,var(--surface-2));color:var(--t-verde)}
+.tl-tx{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tl-tx b{font-size:13px}
+.tl-tx span{font-size:11.5px;color:var(--mute)}
+.lav-nota{font-size:13px;line-height:1.55}
+.lav-nt{padding:9px 0;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--dim);line-height:1.5}
+.lav-nt:first-of-type{border-top:0}
+.lav-nt b{display:block;color:var(--text);font-size:13px;margin-bottom:2px}
+.lav-nt b span{color:var(--mute);font-weight:500}
+.lav-mov{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line-soft);font-size:12.5px}
+.lav-mov:first-of-type{border-top:0}
+.lav-mov > span:first-child{color:var(--mute);font-size:12px}
+.lav-mov > span:nth-child(2){display:flex;flex-direction:column;min-width:0}
+.lav-mov em{font-style:normal;font-size:11.5px;color:var(--mute)}
+.lav-pers{display:flex;align-items:center;gap:12px;padding:7px 0}
+.lav-pers > span{display:flex;flex-direction:column;min-width:0}
+.lav-pers b{font-size:13px}
+.lav-pers em{font-style:normal;font-size:11.5px;color:var(--mute)}
+/* la colonna di destra */
+.li-carta{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:14px 14px 12px;flex:none}
+.li-t{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;min-height:28px}
+.li-t b{font:700 14px Sora,sans-serif;color:var(--text)}
+.li-t b span{font-weight:500;color:var(--mute);font-size:12.5px}
+.li-t .iconbtn{width:28px;height:28px}
+.li-kv{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px;color:var(--dim);min-height:30px}
+.li-kv > svg{width:14px;height:14px;flex:none;color:var(--mute)}
+.li-kv > span{flex:none}
+.li-kv > b{flex:1;min-width:0;text-align:right;color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li-kv .pen{flex:none}
+.li-kv:hover .pen{opacity:1}
+.li-stato{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;background:var(--amber-soft);color:var(--amber-ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.li-stato.ok{background:color-mix(in srgb,var(--t-verde) 18%,var(--surface-2));color:var(--t-verde)}
+.li-sc{margin-top:6px}
+.li-team{display:flex;flex-wrap:wrap;gap:8px}
+.li-av .av{width:36px;height:36px;font-size:12px}
+.li-piu{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);color:var(--dim);font-size:12px;font-weight:600}
+.lf-r{display:flex;align-items:center;gap:4px}
+.lf-apri{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:6px 4px;border-radius:9px;text-align:left}
+button.lf-apri:hover{background:var(--surface-2)}
+.lf-ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--surface-2);color:var(--dim)}
+.lf-ic svg{width:16px;height:16px}
+.lf-r.grande .lf-ic{width:40px;height:40px}
+.lf-tx{display:flex;flex-direction:column;min-width:0}
+.lf-tx b{font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lf-tx em{font-style:normal;font-size:11px;color:var(--mute)}
+.lf-r .iconbtn{width:28px;height:28px;flex:none}
+.lf-r.grande{padding:4px 0;border-top:1px solid var(--line-soft)}
+.lf-r.grande:first-child{border-top:0}
+.li-link{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--amber-ink)}
+.li-link svg{width:13px;height:13px}
+.li-vuoto{font-size:12px;color:var(--mute);padding:2px 0 4px}
+.li-add{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600;color:var(--dim);cursor:pointer}
+.li-add:hover{color:var(--text)}
+.li-add svg{width:14px;height:14px}
+.li-nota{font-size:12.5px;line-height:1.55;color:var(--dim);max-height:240px;overflow:auto}
+/* computer piu' stretto: colonne piu' compatte */
+@media (max-width:1280px){ .proj{--tt-cols:minmax(0,1fr) 104px 110px 96px 84px 104px} .kpi b{font-size:20px} }
+@media (max-width:1100px){ .tt-cols{padding-left:70px} }
+/* telefono: ogni task e' una scheda, le informazioni vanno a capo sotto il nome */
+@media (max-width:820px){
+  .work > .subs{padding:12px 12px 18px;gap:10px}
+  .lav-tabs{padding:0 6px;position:sticky;top:0;z-index:4}
+  .lav-tab{padding:11px 10px 9px;font-size:12.5px}
+  .kpi-r{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .kpi-r.kpi-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi{padding:9px 10px;gap:3px}
+  .kpi b{font-size:18px}
+  .kpi-et{font-size:11px}
+  .kpi-av{gap:8px}
+  /* sul telefono la carta è stretta: «Avanzamento» sopra, l'anello accanto al numero */
+  .kpi-av{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:'et et' 'ring num';align-items:center;column-gap:7px;row-gap:3px}
+  .kpi-av > span{display:contents}
+  .kpi-av .kpi-et{grid-area:et;overflow:hidden}
+  .kpi-av b{grid-area:num}
+  .kpi-ring{grid-area:ring;width:22px;height:22px}
+  .work-head.tt-testa{padding:10px 12px;position:static}
+  .tt-cols{display:none}
+  .sub.tt > .sub-h.tt-r,.chk.v2.tt-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:11px 12px}
+  .chk.v2.tt-r{padding-left:34px}
+  .chk.v2.tt-r::before{left:20px}
+  .tt-att{flex:1 1 calc(100% - 96px);order:0;align-items:flex-start}
+  .tt-az{order:1;margin-left:auto}
+  .tt-st,.tt-sc,.tt-chi,.tt-pr{order:2}
+  .sub.tt > .sub-h .tt-st{margin-left:56px}
+  .chk.v2.tt-r .tt-st{margin-left:36px}
+  .tt-pr:empty,.tt-sc:empty{display:none}
+  .prio-b.vuota,.sc-b.vuota{display:none}
+  .tt-nome{flex-direction:column;align-items:flex-start;white-space:normal}
+  .sub.tt .tt-nome .t{white-space:normal;line-height:1.3}
+  .tt-desc{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12px;margin-top:2px}
+  .tt-desc::first-letter{color:transparent}
+  .chk.v2.tt-r .v-tx .tx{white-space:normal}
+  .tt-n{display:none}
+  .v-menu.tt-menu{display:grid}   /* sul telefono il menu ⋯ della task resta: da lì si cambiano priorità e scadenza */
+  .sub.tt .sub-in > :not(.tt-r){margin-left:34px;margin-right:12px}
+  .sub.tt .sub-in > .cl{margin-left:50px}
+  .lav-pt > .btn,.lav-pt > label.btn{margin-left:0}
+}
 /* ---------- RITAGLIO DELLE COPERTINE ---------- */
 input.esca{position:absolute;left:-9999px;top:auto;width:1px;height:1px;opacity:0;pointer-events:none}
 img.rit{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
@@ -3380,6 +3607,19 @@ body.sto-spostando .hm-spazi.griglia{scroll-snap-type:none}
 /* ===== v98: pannello «Soldi del lavoro» ===== */
 .modal.conti-m{width:min(720px,95vw);max-height:90vh}
 .conti-m .sl-testa{display:flex;align-items:center;gap:12px;padding:16px 18px 0}
+.conti-m .sl-testa .sl-cond{margin-left:auto;flex:none;gap:6px}
+.conti-m .sl-testa .sl-cond svg{width:15px;height:15px}
+.conti-m .sl-testa .sl-cond.on{border-color:var(--amber);color:var(--amber-ink);background:var(--amber-soft)}
+.sl-cond-p{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--dim)}
+.sl-cond-l{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}
+.sl-cond-r{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line-soft)}
+.sl-cond-r:first-child{border-top:0}
+.sl-cond-r .nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.sl-cond-r .nm b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-cond-r .nm em{font-style:normal;font-size:11.5px;color:var(--mute)}
+.sl-cond-seg{flex:none}
+@media (max-width:520px){ .sl-cond-r{flex-wrap:wrap} .sl-cond-seg{width:100%} .sl-cond-seg button{flex:1}
+  .conti-m .sl-testa .sl-cond span{display:none} .conti-m .sl-testa .sl-cond{padding:0 9px} }
 .conti-m .sl-testa h3{padding:0;font-size:18px;line-height:1.2}
 .conti-m .sl-testa .sub-t{padding:2px 0 0;font-size:12.5px}
 .sl-tic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--amber-soft);color:var(--amber-ink)}
@@ -3534,6 +3774,7 @@ body.sto-spostando .hm-spazi.griglia{scroll-snap-type:none}
 .comp-tot{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
 .comp-tot span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600}
 .comp-tot b{font-size:28px;font-weight:700;color:var(--text);line-height:1.15}
+.comp-tot.comp-arrivo{margin-top:-4px} .comp-tot.comp-arrivo b{font-size:17px;color:var(--amber-ink)}
 .comp-gr{display:flex;align-items:flex-end;gap:2px;height:120px;padding-bottom:1px;border-bottom:1px solid var(--line)}
 .comp-gr .col{position:relative;flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;outline:none;cursor:default}
 .comp-gr .col i{display:block;width:100%;max-width:28px;margin:0 auto;border-radius:4px 4px 0 0;background:var(--amber);transition:opacity .15s}
@@ -6136,7 +6377,7 @@ function carteSpazio(sp){
   /* soldi: la somma dei lavori dello spazio */
   if(vedeSoldi()){
     let prev = 0, inc = 0, spe = 0, conConti = 0;
-    ps.forEach(p=>{ const co = contiDi(p.id); if(!co) return; const r = riassuntoConti(co);
+    ps.forEach(p=>{ const co = padroneSoldi(p) && contiDi(p.id); if(!co) return; const r = riassuntoConti(co);
       if(r.prev != null){ prev += r.prev; conConti++; } inc += r.inc; spe += r.sp; });
     let c;
     if(conConti || inc || spe){
@@ -6580,7 +6821,10 @@ function renderProgetto(){
     '<span class="picona big">'+svg(p.icona||TT.ic)+'</span>'+
     '<div style="min-width:0" class="editabile">'+
       '<div class="cli">'+esc(nomeLavoro(p))+(p.personale? ' · Personale' : p.cliente? ' · '+esc(p.cliente) : '')+(p.personale? '' : pen('proj','cliente',null,null,1))+'</div>'+
-      '<h1 style="display:flex;align-items:center;gap:8px">'+esc(p.nome)+pen('proj','nome',null,null,1)+'</h1></div>'+
+      '<h1 style="display:flex;align-items:center;gap:8px">'+esc(p.nome)+pen('proj','nome',null,null,1)+
+        /* v99: lo stato del lavoro accanto al nome */
+        '<span class="ph-stato'+(p.completato?' ok':(p.lock&&p.lock.on)?' blocco':'')+'">'+svg(p.completato?'check':(p.lock&&p.lock.on)?'lock':'clock',2.2)+
+          (p.completato?'Completato':(p.lock&&p.lock.on)?'Bloccato':'In corso')+'</span></h1></div>'+
     (cloudAttivo() && !state.ospite ? tastoChatLavoro(p) : '')+
     '<div class="side">'+
       '<button class="btn sm'+(state.riep?' primary':' ghost')+' no-tel" data-action="riep" title="Scheda progetto: descrizione, obiettivi, colori, immagini, link: tutto il lavoro in un posto solo">'+svg('file')+'Scheda'+(riepPieno(p)?'':'<span class="chip" style="margin-left:6px;padding:1px 6px;font-size:10px">nuovo</span>')+'</button>'+
@@ -6594,7 +6838,7 @@ function renderProgetto(){
       tastoFeed(p)+
     '</div></div>';
 
-  h += '<div class="proj'+(state.showFeed?' show-feed':'')+(state.railOn?' rail-on':'')+'">'+
+  h += '<div class="proj'+(state.showFeed?' show-feed':'')+(state.railOn?' rail-on':'')+(state.riep?'':' con-info')+'">'+
        '<div class="rail-scrim" data-action="toggle-rail"></div>'+
        '<div class="feed-scrim" data-action="feed"></div>';
 
@@ -6654,7 +6898,7 @@ function renderProgetto(){
 
   h += '</aside>';
 
-  /* centro: la scheda riepilogo, oppure la fase con le sue task */
+  /* centro: la scheda riepilogo, oppure (v99) le schede del lavoro: Attività, Timeline, File, Note, Budget, Team */
   if(state.riep){
     h += '<section class="work"><div class="work-head"><div style="flex:1;min-width:0">'+
       '<h2><span style="color:var(--amber-ink)">'+svg('file',2).replace('<svg','<svg style="width:17px;height:17px;vertical-align:-3px"')+'</span>Scheda del progetto</h2>'+
@@ -6662,11 +6906,36 @@ function renderProgetto(){
       '<button class="btn sm" data-action="riep">'+svg('undo')+'Torna alle fasi</button></div>'+
       riepilogoHTML(p)+'</section>';
   } else {
-  h += '<section class="work"><div class="work-head"><div style="flex:1;min-width:0">'+
-    '<h2><span style="color:var(--amber-ink)">'+svg(F.icon).replace('<svg','<svg style="width:17px;height:17px;vertical-align:-3px"')+'</span>'+esc(F.nome)+
-    (p.revisione? ' <span class="chip ok">in modifica</span>':'')+'</h2>'+
-    '<p class="no-tel">'+esc(F.desc)+'</p></div>'+
-    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
+  const schede = schedeLavoro(p), tabOra = schede.some(x=>x[0]===tabLavoro) ? tabLavoro : 'attivita';
+  h += '<section class="work">'+
+    '<nav class="lav-tabs" role="tablist" aria-label="Sezioni del lavoro">'+schede.map(x=>
+      '<button class="lav-tab'+(x[0]===tabOra?' on':'')+'" role="tab" aria-selected="'+(x[0]===tabOra)+'" data-action="tab-lavoro" data-k="'+x[0]+'">'+svg(x[2],2)+'<span>'+x[1]+'</span></button>').join('')+
+    '</nav>';
+  if(tabOra !== 'attivita'){
+    h += '<div class="subs lav-pane" id="subs">'+pannelloLavoro(p, tabOra)+'</div></section>';
+  } else {
+  const modT = !state.ospite && !isLock(p) && !p.completato && puo('modifica');
+  h += '<div class="subs" id="subs">'+kpiLavoroHTML(p);
+  h += barraProssima(p);
+  { /* v48: solo i dati della fase compilati; gli altri si aggiungono dal tasto */
+    const tutti = specs(p,f), pieno = x => x[1]!=null && x[1]!=='' && x[1]!=='—';
+    const vuoti = tutti.filter(x=>!pieno(x) && x[3]!=='budget');
+    const pieni = tutti.filter(pieno);
+    if(pieni.length) h += '<div class="specs">'+pieni.map(s=>'<div class="spec"><div class="k">'+s[0]+'</div><div class="v'+(s[2]?' mono':'')+'">'+
+      esc(s[1])+'</div>'+(s[3]==='budget'
+        ? (scriveSoldiDi(p)? '<button class="pen" data-action="conti" data-pid="'+p.id+'" title="Preventivo, incassi e spese">'+svg('pen',2.2)+'</button>' : '')
+        : pen('proj',s[3]))+'</div>').join('')+'</div>';
+    if(vuoti.length && !isLock(p) && !state.ospite && puo('modifica'))
+      h += '<button class="agg-dato agg-fase solo-tel" data-action="agg-dato" data-pid="'+p.id+'" data-campi="'+esc(JSON.stringify(vuoti.map(x=>[esc(x[0]), x[3]])))+'">'+svg('plus',2.2)+'Dati della fase</button>';
+  }
+  const subs = p.subs.filter(s=>s.fase===f);
+  const tuttiAperti = subs.length && subs.every(s=>s.aperto);
+  /* la testata della fase: nome, descrizione, responsabile, espandi tutto, nuova task */
+  h += '<div class="tt-card">'+
+    '<div class="work-head tt-testa"><span class="tt-fic">'+svg(F.icon,2)+'</span><div class="tt-titolo">'+
+    '<h2>'+esc(F.nome)+(p.revisione? ' <span class="chip ok">in modifica</span>':'')+'</h2>'+
+    '<p class="no-tel">'+esc(F.desc || 'Elenco delle attività e subtask')+'</p></div>'+
+    '<div class="tt-az-testa">'+
       '<span class="chip editabile tocca" style="gap:6px" data-action="edit" data-t="fase" data-i="'+f+'" role="button" tabindex="0" title="Cambia il responsabile della fase">'+
         '<span class="no-tel">Responsabile</span> '+av(U(p.faseAss[f]||p.team[0]),'sm')+
         '<span class="no-tel">'+esc(U(p.faseAss[f]||p.team[0]).nome.split(' ')[0])+'</span>'+pen('fase','',null,f,1)+'</span>'+
@@ -6675,67 +6944,74 @@ function renderProgetto(){
         'title="Condividi questo lavoro">'+svg('share',2)+'</button>')+
       ((p.lock&&p.lock.on)? '<button class="lockchip solo-tel" data-action="lock" data-pid="'+p.id+'" '+
         'title="Sblocca con password">'+svg('lock')+'</button>':'')+
-      '</div>'+
+      (subs.length ? '<button class="btn sm ghost no-tel" data-action="espandi-tutto" data-k="'+(tuttiAperti?'0':'1')+'" aria-label="'+(tuttiAperti?'Comprimi tutte le task':'Espandi tutte le task')+'">'+
+        svg(tuttiAperti?'riduci':'ingrandisci',2)+(tuttiAperti?'Comprimi tutto':'Espandi tutto')+'</button>' : '')+
+      ((state.ospite||p.completato||!puo('modifica'))?'':'<button class="btn sm primary" data-action="nuova-task">'+svg('plus',2.4)+'Nuova task</button>')+
+    '</div>'+
     '<div class="rail-compatta'+((!p.completato && pct<100)?' e-anello':'')+(p.completato?' e-chiuso':'')+'">'+
       avanzamentoHTML(p,pct,F,20,2*Math.PI*20,true)+'</div></div>';
-  h += barraProssima(p);
-  { /* v48: solo i dati della fase compilati; gli altri si aggiungono dal tasto */
-    const tutti = specs(p,f), pieno = x => x[1]!=null && x[1]!=='' && x[1]!=='\u2014';
-    const vuoti = tutti.filter(x=>!pieno(x) && x[3]!=='budget');
-    const pieni = tutti.filter(pieno);
-    if(pieni.length) h += '<div class="specs">'+pieni.map(s=>'<div class="spec"><div class="k">'+s[0]+'</div><div class="v'+(s[2]?' mono':'')+'">'+
-      esc(s[1])+'</div>'+(s[3]==='budget'
-        ? (scriveSoldi()? '<button class="pen" data-action="conti" data-pid="'+p.id+'" title="Preventivo, incassi e spese">'+svg('pen',2.2)+'</button>' : '')
-        : pen('proj',s[3]))+'</div>').join('')+'</div>';
-    if(vuoti.length && !isLock(p) && !state.ospite && puo('modifica'))
-      h += '<button class="agg-dato agg-fase solo-tel" data-action="agg-dato" data-pid="'+p.id+'" data-campi="'+esc(JSON.stringify(vuoti.map(x=>[esc(x[0]), x[3]])))+'">'+svg('plus',2.2)+'Dati della fase</button>';
-  }
-
-  h += '<div class="subs" id="subs">';
-  h += '<div class="lbl" style="margin:2px 0 -2px;display:flex;align-items:center;gap:6px">'+
-
-       ((state.ospite||p.completato||!puo('modifica'))?'':'<button class="btn sm ghost" style="margin-left:auto;padding:3px 8px" data-action="nuova-task">'+svg('plus')+'Nuova task</button>')+
-       '</div>';
-  const subs = p.subs.filter(s=>s.fase===f);
+  if(subs.length) h += '<div class="tt-cols" aria-hidden="true"><span>Attività</span><span>Stato</span><span>Scadenza</span><span>Assegnata a</span><span>Priorità</span><span class="tt-cols-az">Azioni</span></div>';
   const stThr = statoThr(p);
   subs.forEach(s=>{
     const tot = s.items.length, fatti = s.items.filter(i=>i.done).length;
-    const pc = tot? Math.round(fatti/tot*100):0;
     const resp = U(s.assegnato || p.team[0]);
-    h += '<div class="sub'+(s.aperto?' open':'')+'" id="sub_'+s.id+'">'+
-      '<div class="sub-h" role="button" tabindex="0" data-action="toggle-sub" data-id="'+s.id+'">'+
-        '<span class="caret">'+svg('chev',2.6)+'</span>'+
-        '<span class="t">'+esc(s.titolo)+'</span>'+
-        pen('sub','titolo',s.id)+
-        '<span class="sub-barra" aria-hidden="true"><i style="width:'+pc+'%"></i></span>'+
-        tastoCommenti(p, stThr, s)+
-
-        av(resp,'sm')+
-        '<span class="minibar"><i style="width:'+pc+'%"></i></span>'+
-        '<span class="mono" style="font-size:11px;color:var(--mute);min-width:34px;text-align:right">'+fatti+'/'+tot+'</span>'+
+    const st = statoTask(s), sc = scadenzaTask(s), qd = sc ? dataVoce({d:sc.d, ora:sc.ora, done:st==='fatta'}) : {t:'', c:''};
+    const chi = [...new Set([s.assegnato || p.team[0]].concat(taggatiOk(s).map(x=>x && x.u)).filter(Boolean))];
+    const desc = testoPiano(s.nota);
+    const spunta = !state.ospite && !isLock(p) && !p.completato && puo('spunta');
+    h += '<div class="sub tt'+(s.aperto?' open':'')+'" id="sub_'+s.id+'">'+
+      '<div class="sub-h tt-r" role="button" tabindex="0" aria-expanded="'+(!!s.aperto)+'" data-action="toggle-sub" data-id="'+s.id+'">'+
+        '<span class="tt-att">'+
+          '<span class="caret" aria-hidden="true">'+(tot? svg('chev',2.6) : '')+'</span>'+
+          '<span class="box tt-box'+(st==='fatta'?' on':'')+'" role="checkbox" aria-checked="'+(st==='fatta')+'" tabindex="'+(spunta?'0':'-1')+'"'+
+            (spunta? ' data-action="task-spunta" data-id="'+s.id+'"' : '')+' aria-label="'+(st==='fatta'?'Riapri la task':'Segna la task come completata')+'">'+svg('check',3.2)+'</span>'+
+          '<span class="tt-nome"><span class="t">'+esc(s.titolo)+'</span>'+(desc? '<span class="tt-desc" title="'+esc(desc)+'"> – '+esc(desc)+'</span>' : '')+'</span>'+
+          pen('sub','titolo',s.id)+
+        '</span>'+
+        '<span class="tt-st">'+(modT
+          ? '<button class="st-b st-'+st+'" data-action="stato-task" data-id="'+s.id+'" title="Cambia lo stato" aria-label="Stato: '+STATI_TASK[st]+'. Cambia">'+STATI_TASK[st]+'</button>'
+          : '<span class="st-b st-'+st+'">'+STATI_TASK[st]+'</span>')+'</span>'+
+        '<span class="tt-sc">'+(sc||modT ? '<'+(modT?'button':'span')+' class="sc-b '+qd.c+(sc&&!sc.propria?' da-sub':'')+(sc?'':' vuota')+'"'+
+            (modT? ' data-action="data-task" data-id="'+s.id+'"' : '')+
+            ' title="'+(sc ? (sc.propria ? 'Scadenza della task' : 'La prima scadenza fra le subtask: tocca per dare una scadenza alla task') : 'Aggiungi una scadenza')+'">'+
+            svg('calendar',2)+'<span>'+(qd.t ? esc(qd.t).replace(' · ', '<br>') : 'Data')+'</span></'+(modT?'button':'span')+'>' : '')+'</span>'+
+        '<span class="tt-chi">'+(modT
+          ? '<button class="tt-avs" data-action="edit" data-t="sub" data-k="assegnato" data-id="'+s.id+'" title="'+esc(chi.map(id=>U(id).nome).join(', '))+' · tocca per cambiare il responsabile" aria-label="Assegnata a '+esc(chi.map(id=>U(id).nome).join(', '))+'">'
+          : '<span class="tt-avs" title="'+esc(chi.map(id=>U(id).nome).join(', '))+'">')+
+          chi.slice(0,3).map(id=>av(U(id),'sm')).join('')+(chi.length>3? '<span class="tt-piu">+'+(chi.length-3)+'</span>' : '')+(modT?'</button>':'</span>')+'</span>'+
+        '<span class="tt-pr">'+(s.prio && PRIO[s.prio]
+          ? '<'+(modT?'button':'span')+' class="prio-b '+s.prio+'"'+(modT?' data-action="prio-task" data-id="'+s.id+'" title="Cambia la priorità"':'')+'>'+PRIO[s.prio]+'</'+(modT?'button':'span')+'>'
+          : (modT? '<button class="prio-b vuota" data-action="prio-task" data-id="'+s.id+'" title="Dai una priorità">—</button>' : ''))+'</span>'+
+        '<span class="tt-az">'+tastoCommenti(p, stThr, s)+
+          '<span class="tt-n mono" title="'+fatti+' subtask fatte su '+tot+'">'+fatti+'/'+tot+'</span>'+
+          (state.ospite? '' : '<button class="v-menu tt-menu" data-action="menu-task" data-id="'+s.id+'" title="Altre azioni" aria-label="Altre azioni per '+esc(s.titolo)+'">'+svg('altro',2)+'</button>')+
+        '</span>'+
       '</div>'+
       '<div class="sub-b"><div><div class="sub-in">'+
         s.items.map((i,ix)=>{
           const ul = assDi(i).map(U), ua = ul[0] || null;
           const q = dataVoce(i), stv = statoVoce(i), fisso = state.ospite || isLock(p) || p.completato;
-          return '<div class="chk v2'+(i.done?' done':'')+'" role="button" tabindex="0" data-action="check-riga" data-id="'+s.id+'" data-i="'+ix+'">'+
+          return '<div class="chk v2 tt-r tt-sub'+(i.done?' done':'')+'" role="button" tabindex="0" data-action="check-riga" data-id="'+s.id+'" data-i="'+ix+'">'+
+          '<span class="tt-att">'+
           '<span class="box" role="button" tabindex="-1" data-action="check" data-id="'+s.id+'" data-i="'+ix+'" '+
             'aria-label="'+(i.done?'Togli la spunta':'Segna come fatto')+'">'+svg('check',3.2)+'</span>'+
           '<span class="v-tx"><span class="tx">'+esc(i.t)+'</span>'+
           (i.lista? (()=>{ const fl = i.lista.filter(v=>v.done).length;
             return '<button class="cl-badge'+(i.lista.length && fl===i.lista.length?' ok':'')+(listeAperte.has(s.id+'|'+ix)?' aperta':'')+'" '+
               'data-action="apri-lista" data-id="'+s.id+'" data-i="'+ix+'" title="Checklist: '+fl+' su '+i.lista.length+'">'+
-              svg('list',2.2)+fl+'/'+i.lista.length+'</button>'; })() : '')+'</span>'+
-          '<span class="v-chi">'+(ua? '<span class="chk-ass'+(ul.length>1?' multi':'')+'" data-action="assegna-sub" data-id="'+s.id+'" data-i="'+ix+'" role="button" tabindex="0" '+
+              svg('list',2.2)+fl+'/'+i.lista.length+'</button>'; })() : '')+'</span></span>'+
+          '<span class="tt-st"><span class="st-b sm st-'+(i.done?'fatta':'da')+'">'+stv.t+'</span></span>'+
+          '<span class="tt-sc"><span class="v-data'+(q.t?'':' vuota')+' '+q.c+'"'+(fisso? '' : ' role="button" tabindex="0" data-action="voce-data" data-id="'+s.id+'" data-i="'+ix+'"')+
+            ' title="'+(q.t? 'Scadenza della subtask' : 'Aggiungi una scadenza')+'">'+svg('calendar',2)+'<span>'+(q.t || 'Data')+'</span>'+
+            '</span></span>'+
+          '<span class="tt-chi"><span class="v-chi">'+(ua? '<span class="chk-ass'+(ul.length>1?' multi':'')+'" data-action="assegna-sub" data-id="'+s.id+'" data-i="'+ix+'" role="button" tabindex="0" '+
                'title="'+esc(ul.length>1? ul.map(u=>u.nome).join(', ') : ua.nome+' — '+ua.ruolo)+'. Tocca per cambiare.">'+ul.map(u=>av(u,'sm')).join('')+'</span>'
              : (state.ospite?'' : '<span class="chk-ass vuoto" data-action="assegna-sub" data-id="'+s.id+'" data-i="'+ix+'" role="button" tabindex="0" '+
-               'title="Assegna questa subtask a qualcuno">'+svg('user',2.2)+'</span>'))+'</span>'+
-          '<span class="v-data'+(q.t?'':' vuota')+' '+q.c+'"'+(fisso? '' : ' role="button" tabindex="0" data-action="voce-data" data-id="'+s.id+'" data-i="'+ix+'"')+
-            ' title="'+(q.t? 'Scadenza della subtask' : 'Aggiungi una scadenza')+'">'+svg('calendar',2)+'<span>'+(q.t || 'Data')+'</span>'+
-            '</span>'+
-          tastoCommenti(p, stThr, s, i)+
+               'title="Assegna questa subtask a qualcuno">'+svg('user',2.2)+'</span>'))+'</span></span>'+
+          '<span class="tt-pr"></span>'+
+          '<span class="tt-az">'+tastoCommenti(p, stThr, s, i)+
           (fisso? '' : '<button class="v-menu" data-action="menu-voce" title="Altre azioni" aria-label="Altre azioni">'+svg('altro',2)+'</button>')+
-          pen('item','',s.id,ix)+'</div>'+
+          pen('item','',s.id,ix)+'</span></div>'+
           (i.lista && listeAperte.has(s.id+'|'+ix)? checklistHTML(p, s, i, ix) : '');
         }).join('')+
         ((state.ospite || isLock(p) || p.completato || !puo('modifica')) ? '' :
@@ -6751,8 +7027,11 @@ function renderProgetto(){
       '</div></div></div></div>';
   });
   if(!subs.length) h += '<div class="empty">Nessuna task in questa fase.</div>';
-  h += '</div></section>';
+  h += '</div></div></section>';
   }
+  }
+  /* v99: a destra, sugli schermi larghi, dettagli, team, file recenti e note */
+  if(!state.riep) h += infoLavoroHTML(p);
 
   /* pannello a destra: la chat di tutto il lavoro (con le risposte del cliente) e l'attivita'.
      I commenti stanno dentro le task e le subtask, nel loro fumetto. */
@@ -6789,6 +7068,154 @@ function renderProgetto(){
     if(tab==='chat'){ p.visti.chat = p.chat.length; p.visti.commenti = totCommenti(p); p.visti.task = commentiDelleTask(p).length; }
     else p.visti.attivita = p.log.length;
   }
+}
+
+/* ============ v99: LA PAGINA DEL LAVORO ============
+   Schede (Attività, Timeline, File, Note, Budget, Team), riquadri con i numeri del lavoro,
+   task in tabella (stato, scadenza, assegnata a, priorità, azioni) e a destra dettagli, team, file e note. */
+let tabLavoro = 'attivita';
+function schedeLavoro(p){
+  return [['attivita','Attività','list'],['timeline','Timeline','clock'],['file','File','clip'],['note','Note','file']]
+    .concat(vedeSoldiDi(p) ? [['budget','Budget','euro']] : []).concat([['team','Team','users']]);
+}
+const STATI_TASK = {da:'Da fare', corso:'In corso', fatta:'Completata'};
+/* lo stato di una task: dalle sue subtask, oppure scelto a mano (s.stato) quando non dice il contrario */
+function statoTask(s){
+  const tot = (s.items||[]).length, f = (s.items||[]).filter(i=>i.done).length;
+  if(tot && f===tot) return 'fatta';
+  if(!tot && s.stato==='fatta') return 'fatta';
+  if(s.stato==='corso' || f>0) return 'corso';
+  return 'da';
+}
+/* la scadenza di una task: la sua (s.d, s.ora) oppure la prima fra le subtask ancora aperte */
+function scadenzaTask(s){
+  if(/^\d{4}-\d{2}-\d{2}$/.test(String(s.d||''))) return {d:s.d, ora:oraVoce(s), propria:true};
+  const ap = (s.items||[]).filter(i=>!i.done && /^\d{4}-\d{2}-\d{2}$/.test(String(i.d||'')))
+    .sort((a,b)=>(a.d+(oraVoce(a)||'99')).localeCompare(b.d+(oraVoce(b)||'99')))[0];
+  return ap ? {d:ap.d, ora:oraVoce(ap), propria:false} : null;
+}
+function testoPiano(html){
+  const d = document.createElement('div'); d.innerHTML = String(html||'').replace(/<br\s*\/?>|<\/div>|<\/p>/gi, ' ');
+  return (d.textContent||'').replace(/\s+/g,' ').trim().slice(0, 160);
+}
+function kpiLavoroHTML(p){
+  const subs = p.subs||[], voci = subs.reduce((n,s)=>n+(s.items||[]).length, 0), fatte = subs.reduce((n,s)=>n+(s.items||[]).filter(i=>i.done).length, 0);
+  const pct = p.completato ? 100 : (voci ? Math.round(fatte/voci*100) : 0);
+  const conta = k => subs.filter(s=>statoTask(s)===k).length;
+  const R = 16, C = 2*Math.PI*R;
+  const k = (cls, ic, et, v, tip) => '<div class="kpi '+cls+'" title="'+esc(tip)+'"><span class="kpi-et">'+(ic ? svg(ic,2) : '')+et+'</span><b class="mono">'+v+'</b></div>';
+  return '<div class="kpi-r" role="group" aria-label="Il lavoro in numeri">'+
+    '<div class="kpi kpi-av" title="Subtask fatte su tutte quelle del lavoro"><svg class="kpi-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="'+R+'" class="bgc"/>'+
+      '<circle cx="20" cy="20" r="'+R+'" class="fg" stroke-dasharray="'+(C*pct/100)+' '+C+'" transform="rotate(-90 20 20)"/></svg>'+
+      '<span><span class="kpi-et">Avanzamento</span><b class="mono">'+pct+'%</b></span></div>'+
+    k('', 'list', 'Task totali', subs.length, 'Le task di tutte le fasi')+
+    k('', 'check', 'Subtask', voci, fatte+' fatte su '+voci)+
+    k('da', '', 'Da fare', conta('da'), 'Task non ancora iniziate')+
+    k('corso', '', 'In corso', conta('corso'), 'Task iniziate')+
+    k('fatta', '', 'Completate', conta('fatta'), 'Task completate')+
+  '</div>';
+}
+/* le altre schede: mostrano quello che il lavoro ha gia', senza inventare niente */
+function pannelloLavoro(p, k){
+  const mod = !state.ospite && !isLock(p) && !p.completato && puo('modifica');
+  const testa = (ic, t, sotto, az) => '<div class="lav-pt"><span class="tt-fic">'+svg(ic,2)+'</span><div class="tt-titolo"><h2>'+t+'</h2><p>'+sotto+'</p></div>'+(az||'')+'</div>';
+  if(k==='timeline'){
+    const fasi = FZ(p), lib = fasiLibere(p);
+    let h = testa('clock','Timeline','Le fasi del lavoro, le date in calendario e quello che è successo.');
+    h += '<div class="lav-carta"><div class="lav-sez">Fasi</div><ol class="tl-fasi">'+fasi.map((fz,i)=>{
+      const n = p.subs.filter(s=>s.fase===i), it = n.reduce((a,s)=>{ (s.items||[]).forEach(v=>{ a[1]++; if(v.done) a[0]++; }); return a; }, [0,0]);
+      const st = p.completato ? 'Chiusa' : lib ? (i===p.fase ? 'Qui' : 'Aperta') : i < p.fase ? 'Chiusa' : i === p.fase ? (p.revisione ? 'In modifica' : 'In corso') : 'Da fare';
+      return '<li class="'+(i===p.fase && !p.completato ? 'ora' : i < p.fase || p.completato ? 'fatta' : '')+'"><span class="tl-ic">'+svg(fz.icon,2)+'</span>'+
+        '<span class="tl-tx"><b>'+esc(fz.nome)+'</b><span>'+st+' · '+n.length+' task'+(it[1] ? ' · '+it[0]+'/'+it[1]+' subtask' : '')+'</span></span></li>'; }).join('')+'</ol></div>';
+    h += '<div class="lav-carta">'+dateHTML(p)+'</div>';
+    h += '<div class="lav-carta"><div class="lav-sez">Attività recenti</div>'+
+      ((p.log||[]).length ? (p.log||[]).slice(0, 40).map(l=>'<div class="log'+(l.acc?' acc':'')+'"><i class="dot"></i><div><div>'+sicuro(l.tx)+'</div><div class="ts">'+esc(l.ts||'')+'</div></div></div>').join('')
+        : '<div class="empty">Nessuna attività registrata.</div>')+'</div>';
+    return h;
+  }
+  if(k==='file'){
+    const all = p.allegati||[];
+    let h = testa('clip','File', all.length ? all.length+(all.length===1?' file allegato':' file allegati')+' al lavoro.' : 'I file allegati al lavoro.',
+      puoAllegare(p) ? '<label class="btn sm primary" for="all_file_tab_'+esc(p.id)+'">'+svg('clip',2.2)+'Allega un file</label><input type="file" id="all_file_tab_'+esc(p.id)+'" data-allega="'+esc(p.id)+'" hidden>' : '');
+    h += '<div class="lav-carta">'+(all.length ? all.map((a,i)=>rigaFileLavoro(p, a, i, true)).join('')
+      : '<div class="empty">Ancora nessun file.'+(cloudAttivo() ? '' : ' I file si allegano con il database collegato.')+'</div>')+
+      (allegaStato[p.id] && allegaStato[p.id].carico ? '<div class="file all-riga up-riga'+(allegaStato[p.id].pc===100?' fatto':'')+'" id="all_up_'+esc(p.id)+'"><span class="ic">'+svg('clip')+'</span><span class="nm">'+esc(allegaStato[p.id].carico)+'</span>'+barraFile(allegaStato[p.id].pc||0)+'</div>' : '')+
+      (allegaStato[p.id] && allegaStato[p.id].errore ? '<div class="all-err">'+esc(allegaStato[p.id].errore)+'</div>' : '')+'</div>';
+    return h;
+  }
+  if(k==='note'){
+    const conNota = p.subs.filter(s=>s.nota && testoPiano(s.nota));
+    let h = testa('file','Note','La nota del lavoro e le descrizioni delle task.',
+      mod ? '<button class="btn sm primary" data-action="edit" data-t="proj" data-k="nota" data-pid="'+p.id+'">'+svg('pen',2.2)+(p.nota?'Modifica la nota':'Scrivi una nota')+'</button>' : '');
+    h += '<div class="lav-carta"><div class="lav-sez">Nota del lavoro</div>'+(p.nota ? '<div class="nota-box lav-nota">'+menzioni(linkifica(sicuro(p.nota)))+'</div>' : '<div class="empty">Nessuna nota.</div>')+'</div>';
+    if(conNota.length) h += '<div class="lav-carta"><div class="lav-sez">Descrizioni delle task</div>'+conNota.map(s=>
+      '<div class="lav-nt"><b>'+esc(s.titolo)+' <span>· '+esc((FZ(p)[s.fase]||{}).nome||'')+'</span></b><div>'+menzioni(linkifica(sicuro(s.nota)))+'</div></div>').join('')+'</div>';
+    return h;
+  }
+  if(k==='budget'){
+    const c = contiDi(p.id), r = riassuntoConti(c||{incassi:[], spese:[]});
+    let h = testa('euro','Budget','Preventivo, incassi, spese e margine del lavoro.',
+      '<button class="btn sm primary" data-action="conti" data-pid="'+p.id+'">'+svg('euro',2.2)+(scriveSoldiDi(p)?'Incassi e spese':'Vedi i conti')+'</button>');
+    const q = (et, v, cls) => '<div class="kpi '+(cls||'')+'"><span class="kpi-et">'+et+'</span><b class="mono">'+v+'</b></div>';
+    h += '<div class="kpi-r kpi-4">'+q('Preventivo', euro(r.prev))+q('Incassato', euro(r.inc), 'fatta')+q('Da incassare', euro(r.resta), r.resta>0 ? 'corso' : '')+q('Margine', euro(r.margine), r.margine<0 ? 'neg' : 'fatta')+'</div>';
+    const mov = [].concat((c&&c.incassi||[]).map(m=>['Incasso', m]), (c&&c.dirette||[]).map(m=>['Fatturato da collaboratore', m]), (c&&c.spese||[]).map(m=>['Spesa', m]))
+      .sort((a,b)=>String(b[1].d||'').localeCompare(String(a[1].d||'')));
+    h += '<div class="lav-carta"><div class="lav-sez">Movimenti</div>'+(mov.length ? mov.map(x=>
+      '<div class="lav-mov"><span class="mono">'+(x[1].d ? dataBreve(x[1].d) : '—')+'</span><span><b>'+esc(x[1].nota||x[0])+'</b><em>'+x[0]+(chiDi(x[1]) ? ' · '+esc(chiDi(x[1])) : '')+'</em></span><b class="mono">'+euro(Number(x[1].importo)||0)+'</b></div>').join('')
+      : '<div class="empty">Ancora nessun movimento.</div>')+'</div>';
+    return h;
+  }
+  if(k==='team'){
+    const capoP = titolareDiProgetto(p) || adminId() || state.utente;
+    const vedono = [...new Set([capoP].concat(p.team||[]))];
+    const resp = {}; p.subs.forEach(s=>{ const id = s.assegnato || p.team[0]; if(id) (resp[id] = resp[id] || []).push(s.titolo); });
+    const est = Object.keys(p.esterni||{}).filter(isEst);
+    let h = testa('users','Team', vedono.length+(vedono.length===1?' persona vede':' persone vedono')+' questo lavoro.',
+      puo('visibilita') && !state.ospite ? '<button class="btn sm primary" data-action="add-user">'+svg('users',2.2)+'Decidi chi lo vede</button>' : '');
+    const riga = id => { const u = U(id); return '<div class="lav-pers">'+av(u)+'<span><b>'+esc(id===state.utente ? u.nome+' (tu)' : u.nome)+'</b><em>'+
+      (id===capoP ? 'Proprietario · ' : '')+esc(u.ruolo||'')+(resp[id] ? ' · responsabile di '+resp[id].length+(resp[id].length===1?' task':' task') : '')+'</em></span></div>'; };
+    h += '<div class="lav-carta"><div class="lav-sez">Chi lo vede</div>'+vedono.map(riga).join('')+'</div>';
+    if(est.length) h += '<div class="lav-carta"><div class="lav-sez">Persone che non sono su FOSS</div>'+est.map(riga).join('')+'</div>';
+    return h;
+  }
+  return '';
+}
+function rigaFileLavoro(p, a, i, grande){
+  const apri = a.path && cloudAttivo(), togli = a.path && puoAllegare(p) && (a.u === state.utente || adminQui(p) || !a.u);
+  const quando = a.t ? new Date(a.t).toLocaleDateString('it-IT', {day:'numeric', month:'short'}) : '';
+  return '<div class="lf-r'+(grande?' grande':'')+'">'+
+    (apri ? '<button class="lf-apri" data-action="all-apri" data-path="'+esc(a.path)+'" title="Apri '+esc(a.nome)+'">' : '<span class="lf-apri">')+
+    '<span class="lf-ic">'+svg(icFile(a.tipo),2)+'</span><span class="lf-tx"><b>'+esc(a.nome)+'</b><em>'+fmtSize(a.size || a.dim || 0)+(quando ? ' · '+esc(quando) : '')+'</em></span>'+
+    (apri ? '</button>' : '</span>')+
+    (apri || togli ? '<button class="iconbtn" data-action="menu-file" data-pid="'+esc(p.id)+'" data-i="'+i+'" title="Azioni sul file" aria-label="Azioni su '+esc(a.nome)+'">'+svg('altro',2)+'</button>' : '')+
+  '</div>';
+}
+function infoLavoroHTML(p){
+  const mod = !state.ospite && !isLock(p) && puo('modifica');
+  const T = TIPO(p.tipo), sc = scadenza(p);
+  const capoP = titolareDiProgetto(p) || adminId() || state.utente;
+  const vedono = [...new Set([capoP].concat(p.team||[]))];
+  const kv2 = (ic, k, v, campo) => '<div class="li-kv">'+svg(ic,2)+'<span>'+esc(k)+'</span><b>'+v+'</b>'+(campo && mod ? pen('proj',campo) : '')+'</div>';
+  const periodo = [p.inizio, p.consegna].filter(Boolean).join(' – ');
+  const stato = p.completato ? 'Completato' : (p.lock&&p.lock.on) ? 'Bloccato' : 'In corso · '+esc((FZ(p)[p.fase]||{}).nome||'');
+  const all = (p.allegati||[]).map((a,i)=>({a,i})).sort((x,y)=>(y.a.t||0)-(x.a.t||0));
+  let h = '<aside class="info-r" aria-label="Il lavoro in breve">';
+  h += '<div class="li-carta"><div class="li-t"><b>Dettagli progetto</b>'+(mod ? '<button class="iconbtn" data-action="riep" title="Apri la scheda del progetto" aria-label="Apri la scheda del progetto">'+svg('pen',2)+'</button>' : '')+'</div>'+
+    (p.personale ? kv2('user','Per chi','Personale') : kv2('user', T.chi||'Cliente', esc(p.cliente||'—'), 'cliente'))+
+    kv2('calendar','Periodo', esc(periodo || '—'), 'consegna')+
+    kv2('spark','Priorità','<span class="prio '+p.prio+'">'+PRIO[p.prio]+'</span>', 'prio')+
+    kv2('clock','Stato','<span class="li-stato'+(p.completato?' ok':'')+'">'+stato+'</span>')+
+    (p.consegna && !p.completato ? '<div class="li-sc"><span class="chip '+sc.c+'">'+svg('clock')+esc(sc.t)+'</span></div>' : '')+
+  '</div>';
+  h += '<div class="li-carta"><div class="li-t"><b>Team <span>('+vedono.length+')</span></b>'+(puo('visibilita') && !state.ospite ? '<button class="iconbtn" data-action="add-user" title="Decidi chi lo vede" aria-label="Aggiungi qualcuno al team">'+svg('plus',2.4)+'</button>' : '')+'</div>'+
+    '<div class="li-team">'+vedono.slice(0,8).map(id=>{ const u = U(id); return '<span class="li-av" title="'+esc(u.nome)+(id===capoP?' · proprietario':'')+'">'+av(u)+'</span>'; }).join('')+
+      (vedono.length>8 ? '<span class="li-piu">+'+(vedono.length-8)+'</span>' : '')+'</div></div>';
+  h += '<div class="li-carta"><div class="li-t"><b>File recenti <span>('+all.length+')</span></b>'+(all.length ? '<button class="li-link" data-action="tab-lavoro" data-k="file">Vedi tutti'+svg('right',2.2)+'</button>' : '')+'</div>'+
+    (all.length ? all.slice(0,3).map(x=>rigaFileLavoro(p, x.a, x.i)).join('') : '<div class="li-vuoto">Nessun file.</div>')+
+    (puoAllegare(p) ? '<label class="li-add" for="all_file_info_'+esc(p.id)+'">'+svg('clip',2.2)+'Allega un file</label><input type="file" id="all_file_info_'+esc(p.id)+'" data-allega="'+esc(p.id)+'" hidden>' : '')+'</div>';
+  h += '<div class="li-carta"><div class="li-t"><b>Note</b>'+(mod ? '<button class="iconbtn" data-action="edit" data-t="proj" data-k="nota" data-pid="'+p.id+'" title="'+(p.nota?'Modifica la nota':'Scrivi una nota')+'" aria-label="'+(p.nota?'Modifica la nota':'Scrivi una nota')+'">'+svg(p.nota?'pen':'plus',2.2)+'</button>' : '')+'</div>'+
+    (p.nota ? '<div class="li-nota">'+menzioni(linkifica(sicuro(p.nota)))+'</div>' : '<div class="li-vuoto">Nessuna nota.</div>')+'</div>';
+  return h + '</aside>';
 }
 /* data e stato di una subtask, come si leggono nella riga */
 function oraVoce(i){ return i && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(i.ora||'')) ? i.ora : ''; }
@@ -6914,7 +7341,7 @@ const MONO = {call:1,girato:1,schede:1,versione:1,note:1,tc:1,lufs:1,consegna:1}
 function specs(p,f){
   const fase = FZ(p)[f] || {};
   const campi = fase.campi || [['Consegna','consegna'],['Budget','budget'],['Referente','referente'],['Note aperte','note']];
-  return campi.filter(c => c[1]!=='budget' || vedeSoldi()).map(c => {
+  return campi.filter(c => c[1]!=='budget' || vedeSoldiDi(p)).map(c => {
     if(c[1]==='budget'){ const r = riassuntoConti(contiDi(p.id)); return ['Preventivo', r.prev!=null? euro(r.prev) : '—', 1, 'budget']; }
     return [c[0], (p[c[1]]==null||p[c[1]]==='')?'—':p[c[1]], MONO[c[1]]?1:0, c[1]];
   });
@@ -7015,12 +7442,16 @@ function renderPhasebar(){
     if(lib){
       const it = p.subs.filter(s=>s.fase===i).reduce((a,s)=>{ (s.items||[]).forEach(v=>{ a[1]++; if(v.done) a[0]++; }); return a; }, [0,0]);
       cls = i===p.fase ? 'active' : 'ready';
-      st = it[1] ? it[0]+'/'+it[1]+' fatte' : (i===p.fase ? 'Qui' : 'Aperta');
+      const nT = p.subs.filter(s=>s.fase===i).length;
+      st = it[1] ? nT+' task \u00b7 '+it[0]+'/'+it[1]+' fatte' : (nT ? nT+' task' : (i===p.fase ? 'Qui' : 'Aperta'));
     }
     else if(i < p.fase){ cls='off'; st='Chiusa'; }
     else if(i === p.fase){ cls = p.revisione?'editing active':'active'; st = p.revisione?'In modifica':'In corso'; }
     else if(i <= p.avanz){ cls='ready paused'; st='In pausa'; }
     else { cls='ready'; st='Disponibile'; }
+    /* v99: quante task ci sono nella fase */
+    const nTask = p.subs.filter(s=>s.fase===i).length;
+    if(nTask && !lib) st += ' \u00b7 '+nTask+(nTask===1?' task':' task');
     h += '<button class="step '+cls+'" data-action="fase" data-i="'+i+'" id="step'+i+'">'+
       '<span class="ic">'+svg(f.icon)+'</span>'+
       '<span class="tx"><span class="nm">'+f.nome+'</span><span class="st">'+st+'</span></span>'+
@@ -7089,7 +7520,6 @@ const PERM_AZIONE = {
   'salva-modello-apri':'crea_lavori','salva-modello':'crea_lavori','togli-modello':'crea_lavori','togli-modello-ok':'crea_lavori',
   'cm-invia':'modifica', 'cm-letto':'spunta', 'all-togli':'modifica', 'all-togli-ok':'modifica',
   'pe-nuovo':'crea_lavori','pe-importa':'crea_lavori','pe-salva':'crea_lavori','pe-elimina':'crea_lavori','pe-usa':'crea_lavori',
-  'conti':'soldi','conti-prev':'soldi-scrive','conti-add':'soldi-scrive','conti-togli':'soldi-scrive',
   'data-nuova':'modifica','data-salva':'modifica',
   'rp-ob-nuovo':'modifica','rp-ob-ok':'modifica','rp-ob-via':'modifica','rp-pal-via':'modifica',
   'rp-rif-nuovo':'modifica','rp-rif-ok':'modifica','rp-rif-via':'modifica','rp-ob-tog':'spunta',
@@ -7107,6 +7537,9 @@ const PERM_AZIONE = {
   'nuovo-spazio':'spazi','hm-copertina':'spazi','rit-spazio':'spazi','rinomina-spazio':'spazi','modifica-spazio':'spazi','salva-spazio':'spazi',
   'sp-col':'spazi','sp-icona':'spazi','sp-membro':'spazi','nuova-nota':'spazi'
 };
+/* v99: le azioni nuove della pagina del lavoro */
+Object.assign(PERM_AZIONE, {'task-spunta':'spunta', 'stato-task':'modifica', 'stato-task-set':'modifica', 'prio-task':'modifica', 'prio-task-set':'modifica',
+  'data-task':'modifica', 'data-task-ok':'modifica', 'togli-data-task':'modifica', 'duplica-task':'modifica'});
 /* torna false se si puo', altrimenti il motivo */
 function negato(a){
   if(!a) return false;
@@ -9476,16 +9909,13 @@ function renderTeam(){
 /* Tre ruoli al posto dei sette interruttori: si scrivono negli stessi permessi del database */
 const RUOLI_TEAM = [
   {k:'collaboratore', l:'Collaboratore', ic:'users', pm:{},
-   d:'Lavora sui lavori che gli apri: crea, modifica, spunta, commenta, elimina. Non vede i soldi.'},
-  {k:'soldi', l:'Collaboratore con soldi', ic:'euro', pm:{soldi:true},
-   d:'Come il collaboratore, e in pi\u00f9 vede e scrive preventivi, incassi e spese dei suoi lavori.'},
+   d:'Lavora sui lavori che gli apri: crea, modifica, spunta, commenta, elimina. I soldi di un lavoro li vede solo se glieli condividi dal pannello dei soldi.'},
   {k:'lettura', l:'Solo lettura', ic:'eye', pm:{sola_lettura:true},
    d:'Guarda i lavori che gli apri ma non cambia niente. Adatto ai clienti.'}
 ];
 function ruoloTeam(pm){
   pm = pm || {};
-  if(pm.sola_lettura) return RUOLI_TEAM[2];
-  return pm.soldi ? RUOLI_TEAM[1] : RUOLI_TEAM[0];
+  return RUOLI_TEAM.find(r=>r.k===(pm.sola_lettura ? 'lettura' : 'collaboratore'));
 }
 /* qualche interruttore spento a mano, dai vecchi permessi */
 function ruoloSuMisura(pm){ return !pm.sola_lettura && PERMESSI.some(x=>pm && pm[x.k]===false); }
@@ -9515,12 +9945,10 @@ function modalePermessiVecchio(uid){
     '<button class="sw'+(on?' on':'')+'" data-action="perm-toggle" data-u="'+uid+'" data-k="'+k+'" aria-pressed="'+on+'"'+
     (off?' disabled':'')+' aria-label="'+l+'"></button></div>';
   modale('<h3>Cosa pu\u00f2 fare '+esc(u.nome.split(' ')[0])+'</h3>'+
-    '<div class="sub-t">Di base un guest pu\u00f2 fare tutto, tranne vedere i soldi. Spegni quello che vuoi togliergli, e riaccendilo quando vuoi.</div>'+
+    '<div class="sub-t">Di base un guest pu\u00f2 fare tutto; i soldi di un lavoro li vede solo se glieli condividi. Spegni quello che vuoi togliergli, e riaccendilo quando vuoi.</div>'+
     '<div class="modal-b">'+
       riga('sola_lettura', 'Sola lettura', 'Vede i suoi lavori ma non pu\u00f2 cambiare niente: utile per i clienti', sl, false)+
       PERMESSI.map(x=>riga(x.k, x.l, x.d, !sl && pm[x.k]!==false, sl)).join('')+
-      riga('soldi', 'Vedere i soldi', 'Preventivi, incassi e spese dei lavori che vede. Di base \u00e8 spento'+
-        (sl? '; con la sola lettura li vede ma non li cambia' : ''), pm.soldi===true, false)+
       '<div class="adm-pericolo"><div class="tx"><b>Togli l\u2019accesso</b>'+
         '<span>Non vedr\u00e0 pi\u00f9 nessun lavoro del tuo archivio. Le task che ha fatto restano.</span></div>'+
         '<button class="btn danger" data-action="togli-accesso" data-id="'+uid+'">Togli</button></div>'+
@@ -9969,8 +10397,9 @@ function renderInvito(){
 /* Quelle degli altri arrivano dal database (una riga per chi le riceve);
    quelle delle mie azioni restano qui, come promemoria, e non accendono niente. */
 const IC_NOTIFICA = {assegnata:'user', taggato:'users', menzione:'tag', commento:'chat', risposta:'chat', chat:'chat', fase:'spark',
-  consegnato:'check', aperto:'users', cliente:'review', segnalazione:'bandiera', richiesta_team:'users', richiesta_esito:'users'};
-const NOTIFICA_FORTE = {assegnata:1, taggato:1, menzione:1, risposta:1, aperto:1, cliente:1};
+  consegnato:'check', aperto:'users', cliente:'review', segnalazione:'bandiera', richiesta_team:'users', richiesta_esito:'users',
+  compenso:'euro', soldi_condivisi:'euro'};
+const NOTIFICA_FORTE = {assegnata:1, taggato:1, menzione:1, risposta:1, aperto:1, cliente:1, compenso:1};
 function testoNotifica(tipo, d){
   d = d || {};
   const chi = '<b>'+esc(d.chi || 'Qualcuno')+'</b>', pr = d.progetto ? ' \u00b7 '+esc(d.progetto) : '';
@@ -9992,6 +10421,11 @@ function testoNotifica(tipo, d){
                         : 'chiede delle modifiche'+(d.testo? ': '+cit(d.testo) : ''))+pr;
     case 'richiesta_team': return chi+' ti chiede di entrare nel suo team'+(d.team? ' '+cit(d.team) : '')+'. Tocca per rispondere.';
     case 'richiesta_esito': return chi+(d.esito==='ok' ? ' è entrato nel tuo team' : ' non ha accettato di entrare nel tuo team');
+    /* v100: segnato in una spesa o in una fattura: arriva subito, non a lavoro finito */
+    case 'compenso':  return d.cosa==='fattura'
+                        ? chi+' ha segnato la tua fattura di <b>'+esc(euro(Number(d.importo)||0))+'</b> al cliente'+pr
+                        : chi+' ha segnato un compenso per te di <b>'+esc(euro(Number(d.importo)||0))+'</b>'+pr;
+    case 'soldi_condivisi': return chi+' ti ha condiviso i soldi del lavoro <b>'+esc(d.progetto||'')+'</b>'+(d.scrive ? ': puoi anche modificarli' : '');
     case 'segnalazione': return chi+' ha mandato una segnalazione ('+esc(((TIPI_SEGN[d.esito]||{}).corto || 'nuova').toLowerCase())+'): '+cit(d.testo);
   }
   return chi+pr;
@@ -10000,7 +10434,8 @@ function titoloNotifica(tipo, d){
   if(tipo==='cliente') return (d && d.esito==='ok') ? 'Il cliente ha approvato' : 'Il cliente chiede modifiche';
   if(tipo==='segnalazione') return 'Nuova segnalazione';
   return {assegnata:'Ti hanno assegnato una cosa', taggato:'Ti hanno aggiunto a una task', menzione:'Ti hanno menzionato', risposta:'Ti hanno risposto',
-          aperto:'Hai un lavoro nuovo'}[tipo] || 'Nuova notifica';
+          aperto:'Hai un lavoro nuovo', compenso:(d && d.cosa==='fattura') ? 'La tua fattura è stata segnata' : 'Un compenso per te',
+          soldi_condivisi:'Ti hanno condiviso dei soldi'}[tipo] || 'Nuova notifica';
 }
 function notificaDaRiga(r){
   const d = r.dati || {}, t = Date.parse(r.aggiornata_il || r.creata_il) || Date.now();
@@ -10017,6 +10452,9 @@ function arrivaNotifica(r, appenaNata){
   if(!r || r.tipo === 'prova') return;           // l'avviso di prova vive solo sul telefono
   if(r.tipo === 'segnalazione' && appenaNata && Array.isArray(segnRicevute)) caricaSegnalazioni();
   if(r.tipo === 'richiesta_team' && appenaNata && typeof controllaRichieste === 'function') setTimeout(controllaRichieste, 300);
+  /* v100: un compenso nuovo si vede subito in Home e nel Profilo; i soldi condivisi si caricano subito */
+  if(r.tipo === 'compenso' && appenaNata) setTimeout(()=>caricaCompensi(true), 300);
+  if(r.tipo === 'soldi_condivisi' && appenaNata && typeof aggiornaDaCloud === 'function') setTimeout(aggiornaDaCloud, 600);
   if(r.tipo === 'richiesta_esito' && appenaNata && typeof caricaRichiesteInviate === 'function'){ caricaRichiesteInviate(); if(r.dati && r.dati.esito === 'ok' && typeof aggiornaDaCloud === 'function') setTimeout(aggiornaDaCloud, 600); }
   const n = notificaDaRiga(r);
   const i = state.notifiche.findIndex(x=>x.db===r.id);
@@ -10066,6 +10504,9 @@ function apriNotifica(n){
   if(n.tipo === 'segnalazione'){ apriGuida('segnalazioni'); return true; }    // non sta in un lavoro: va nella guida
   if(n.tipo === 'richiesta_team'){ render(); if(typeof controllaRichieste === 'function'){ richiesteMostrate = {}; controllaRichieste(); } return true; }
   if(n.tipo === 'richiesta_esito'){ state.schermo = 'team'; render(); return true; }
+  if(n.tipo === 'compenso'){ state.schermo = 'profilo'; caricaCompensi(true); render(); return true; }    // «Guadagnato lavorando insieme»
+  if(n.tipo === 'soldi_condivisi'){ const pr = state.progetti.find(x=>x.id===n.p); if(!pr){ render(); return false; }
+    apriProgetto(pr.id, false); if(vedeSoldiDi(pr)) setTimeout(()=>modaleConti(pr.id), 200); return true; }
   const pr = state.progetti.find(x=>x.id===n.p);
   if(!pr){ render(); return false; }
   const d = n.dati || {};
@@ -10524,8 +10965,8 @@ function renderAllegati(){
 }
 
 /* ============ SOLDI DEL LAVORO ============
-   Preventivo, incassi e spese di ogni lavoro. Li vede solo chi ha il
-   permesso «Vedere i soldi» (l'amministratore sempre). Non finiscono mai
+   Preventivo, incassi e spese di ogni lavoro. Li vedono solo il titolare, il
+   creatore del lavoro e chi lui sceglie (v100; prima: il permesso «Vedere i soldi»). Non finiscono mai
    nel registro del lavoro: quello lo leggono tutti quelli che lo vedono. */
 function contiDi(pid, crea){
   if(!state.conti) state.conti = {};
@@ -10699,7 +11140,7 @@ function riepilogoHTML(p){
   }
 
   /* soldi */
-  if(vedeSoldi()){
+  if(vedeSoldiDi(p)){
     const co = contiDi(p.id), rs = co ? riassuntoConti(co) : null;
     let c;
     if(rs && rs.prev != null){
@@ -10711,7 +11152,7 @@ function riepilogoHTML(p){
         '<div class="rp-vuoto">'+pc+'% incassato</div>';
     } else c = '<div class="rp-vuoto">Preventivo, incassi e spese di questo lavoro.</div>';
     h += rpCarta('euro','Soldi del lavoro', c,
-      (scriveSoldi() ? '<button class="pen fisso" data-action="conti" data-pid="'+esc(p.id)+'" title="Apri i conti">'+svg('pen',2.2)+'</button>' : ''));
+      (vedeSoldiDi(p) ? '<button class="pen fisso" data-action="conti" data-pid="'+esc(p.id)+'" title="Apri i conti">'+svg('pen',2.2)+'</button>' : ''));
   }
 
   /* note rapide */
@@ -10739,12 +11180,24 @@ function riassuntoConti(c){
   const inc = somma(c && c.incassi), sp = somma(c && c.spese);
   return {prev, inc, sp, resta: prev!=null ? Math.max(0, prev-inc) : null, margine: (prev!=null ? prev : inc) - sp};
 }
-function vedeSoldi(){ return puo('soldi') && !state.ospite; }
-function scriveSoldi(){ return puo('soldi-scrive') && !state.ospite; }
+/* v100: i soldi di un lavoro sono di chi l'ha creato (p.creatore, fissato dal database) e del titolare dell'archivio.
+   Chi li possiede li condivide dal pannello: conti.condivisi = {id: 'vede' | 'scrive'}. Il permesso «Vedere i soldi» non c'è più. */
+function padroneSoldi(p){
+  if(!p || state.ospite) return false;
+  return (sonoAdmin && !titolareDiProgetto(p)) || (!!p.creatore && p.creatore === state.utente);
+}
+function condivisoSoldi(p){
+  const c = p && state.conti && state.conti[p.id], v = c && c.condivisi && typeof c.condivisi === 'object' ? c.condivisi[state.utente] : null;
+  return v === 'vede' || v === 'scrive' ? v : null;
+}
+function vedeSoldiDi(p){ return !!p && !state.ospite && (padroneSoldi(p) || !!condivisoSoldi(p)); }
+function scriveSoldiDi(p){ return !!p && !state.ospite && (padroneSoldi(p) || condivisoSoldi(p) === 'scrive'); }
+/* senza un lavoro preciso (Home, Profilo): ho dei soldi miei da guardare? */
+function vedeSoldi(){ return !state.ospite && (sonoAdmin || state.progetti.some(padroneSoldi)); }
 
 function soldiHTML(p){
-  if(!vedeSoldi()) return '';
-  const c = contiDi(p.id), r = riassuntoConti(c), scrive = scriveSoldi();
+  if(!vedeSoldiDi(p)) return '';
+  const c = contiDi(p.id), r = riassuntoConti(c), scrive = scriveSoldiDi(p);
   /* progetto personale: niente preventivo e niente incassi, solo le spese */
   if(p.personale) return '<div class="rail-sec soldi-sec"><div class="lbl">Spese</div>'+
     (c && c.spese.length ? '<div class="kv"><span>Spese</span><b class="mono">'+euro(r.sp)+'</b></div>'
@@ -10852,9 +11305,32 @@ document.addEventListener('keydown', e=>{
 
 let contiNuovo = null;   // v98: l'ultima voce aggiunta o corretta, per farla risaltare un attimo
 const ICONE_MOV = {incassi:'incasso', dirette:'users', spese:'portafoglio'};
+/* v100: con chi sono condivisi i soldi di un lavoro, e chi posso scegliere (solo chi lavora al progetto) */
+function condivisiConti(p){
+  const c = p && state.conti && state.conti[p.id], m = c && c.condivisi && typeof c.condivisi === 'object' ? c.condivisi : {};
+  return Object.keys(m).filter(u=>(m[u]==='vede' || m[u]==='scrive') && !isEst(u)).map(u=>({u, k:m[u]}));
+}
+function personePerSoldi(p){
+  const capo = titolareDiProgetto(p) || adminId();
+  return [...new Set((p.team||[]).concat(condivisiConti(p).map(x=>x.u)))]
+    .filter(id=>id && id!==state.utente && id!==capo && id!==p.creatore && !isEst(id) && !(U(id)||{}).senzaAccount);
+}
+function modaleCondividiConti(pid){
+  const p = state.progetti.find(x=>x.id===pid); if(!p || !padroneSoldi(p)) return;
+  const m = (contiDi(pid) || {}).condivisi || {}, ppl = personePerSoldi(p);
+  const scelta = (u, k, l) => '<button class="'+((m[u]||'')===k ? 'on' : '')+'" data-action="conti-cond-set" data-pid="'+pid+'" data-u="'+esc(u)+'" data-k="'+k+'" aria-pressed="'+((m[u]||'')===k)+'">'+l+'</button>';
+  modale('<div class="sl-testa"><span class="sl-tic">'+svg('share',2)+'</span><div><h3>Condividi i soldi</h3><div class="sub-t">'+esc(p.nome)+'</div></div></div>'+
+    '<div class="modal-b sl">'+
+      '<p class="sl-cond-p">Di base li vedi solo tu. Scegli chi altro, fra chi lavora a questo progetto, può vederli o anche modificarli. Gli arriva un avviso.</p>'+
+      (ppl.length ? '<div class="sl-cond-l">'+ppl.map(u=>{ const x = U(u);
+          return '<div class="sl-cond-r">'+av(x)+'<span class="nm"><b>'+esc(x.nome)+'</b><em>'+esc(x.ruolo||'')+'</em></span>'+
+            '<div class="seg sl-cond-seg" role="group" aria-label="Cosa può fare '+esc(x.nome)+'">'+scelta(u,'','Niente')+scelta(u,'vede','Vede')+scelta(u,'scrive','Modifica')+'</div></div>'; }).join('')+'</div>'
+        : '<div class="sl-vuoto">Nessun altro lavora a questo progetto. Aggiungi qualcuno al team del lavoro, poi torna qui.</div>')+
+    '</div><div class="modal-f"><button class="btn primary" data-action="conti" data-pid="'+pid+'">'+svg('check')+'Fatto</button></div>', 'conti-m');
+}
 function modaleConti(pid){
-  const p = state.progetti.find(x=>x.id===pid); if(!p) return;
-  const scrive = scriveSoldi();
+  const p = state.progetti.find(x=>x.id===pid); if(!p || !vedeSoldiDi(p)) return;
+  const scrive = scriveSoldiDi(p);
   /* aprire la finestra non crea niente: i conti nascono al primo importo */
   const c = contiDi(pid) || {preventivo:null, incassi:[], spese:[]};
   const r = riassuntoConti(c);
@@ -10893,10 +11369,15 @@ function modaleConti(pid){
         '<span class="sl-tot">Totale <b class="mono">'+euro(totDi(k))+'</b></span></header>'+
       movimenti(k, ph)+
     '</section>';
-  const testa = (titolo, sotto) => '<div class="sl-testa"><span class="sl-tic">'+svg('euro',2)+'</span><div><h3>'+titolo+'</h3><div class="sub-t">'+sotto+'</div></div></div>';
-  const privacy = '<div class="sl-privacy">'+svg('info',2)+'<span>'+(sonoAdmin
-        ? 'Li vedi tu e chi ha il permesso «Vedere i soldi»: gli altri non sanno nemmeno che ci sono.'
-        : 'Li vedi perché l’amministratore ti ha dato il permesso di vedere i soldi.')+'</span></div>';
+  /* v100: in alto a destra chi li possiede sceglie con chi condividerli */
+  const cond = condivisiConti(p), mio = padroneSoldi(p);
+  const tastoCond = mio && !p.personale ? '<button class="btn sm sl-cond'+(cond.length ? ' on' : '')+'" data-action="conti-cond" data-pid="'+pid+'" aria-label="Condividi i soldi del lavoro">'+
+      svg(cond.length ? 'users' : 'share',2.2)+'<span>'+(cond.length ? 'Condivisi con '+cond.length : 'Condividi')+'</span></button>' : '';
+  const testa = (titolo, sotto) => '<div class="sl-testa"><span class="sl-tic">'+svg('euro',2)+'</span><div><h3>'+titolo+'</h3><div class="sub-t">'+sotto+'</div></div>'+tastoCond+'</div>';
+  const privacy = '<div class="sl-privacy">'+svg('lock',2)+'<span>'+(mio
+        ? (cond.length ? 'Li vedi tu e '+esc(cond.map(x=>U(x.u).nome.split(' ')[0]+(x.k==='scrive' ? ' (può modificarli)' : '')).join(', '))+'. Gli altri non sanno nemmeno che ci sono.'
+                       : 'Li vedi solo tu: gli altri non sanno nemmeno che ci sono. Con «Condividi» scegli chi altro li vede.')
+        : 'Te li ha condivisi chi ha creato il lavoro'+(scrive ? ': puoi anche modificarli.' : ': puoi guardarli ma non cambiarli.'))+'</span></div>';
   const kpi = (cls, ic, et, v, tip) => '<div class="sl-k '+cls+'"'+(tip ? ' title="'+esc(tip)+'"' : '')+'><span class="sl-ket">'+svg(ic,2)+et+'</span><b class="mono">'+v+'</b></div>';
   if(p.personale){
     modale(testa('Spese', esc(p.nome)+' · progetto personale')+
@@ -11137,7 +11618,7 @@ function barreComp(voci){
 function cartaPagati(){
   if(!vedeSoldi()) return '';
   const tutte = [], dirette = [];
-  state.progetti.forEach(p=>{ const c = state.conti && state.conti[p.id]; if(!c) return;
+  state.progetti.forEach(p=>{ const c = padroneSoldi(p) && state.conti && state.conti[p.id]; if(!c) return;
     /* v98: anche i nomi esterni (m.an), raggruppati per nome */
     const chiK = m => m.a ? m.a : (m.an ? 'n:'+String(m.an).trim().toLowerCase() : '');
     (c.spese||[]).forEach(m=>{ if(chiK(m) && /^\d{4}-\d{2}-\d{2}$/.test(String(m.d||''))) tutte.push({d:m.d, importo:Number(m.importo)||0, a:chiK(m), an:m.an}); });
@@ -11183,6 +11664,9 @@ function cartaGuadagni(){
   return '<div class="card" id="cartaGuad">'+pfTesta('euro','Guadagnato lavorando insieme','I compensi che '+(chi.length===1 ? esc(chi[0]) : 'chi lavora con te')+' ha segnato per te nei lavori.')+
     sceltaPeriodo('periodo-guad', periodoGuad)+
     '<div class="comp-tot"><span>'+esc(fraseePeriodo(periodoGuad))+'</span><b class="mono">'+euro(tot)+'</b></div>'+
+    /* v100: quelli segnati con una data che deve ancora venire si vedono subito, a parte */
+    (()=>{ const f = compensi.filter(r=>r.d > oggi), v = f.reduce((n,r)=>n+r.importo, 0);
+      return v ? '<div class="comp-tot comp-arrivo"><span>In arrivo (con data dopo oggi)</span><b class="mono">'+euro(v)+'</b></div>' : ''; })()+
     graficoComp(righe, periodoGuad)+(voci.length ? '<div class="lbl" style="margin:14px 0 6px">Per lavoro</div>'+barreComp(voci) : '')+'</div>';
 }
 
@@ -11195,7 +11679,7 @@ let periodoHome = (()=>{ try{ const v = localStorage.getItem('foss_periodo_home'
 function righeIncassi(){
   if(sonoAdmin && vedeSoldi()){
     const r = [];
-    state.progetti.forEach(p=>{ const c = state.conti && state.conti[p.id]; if(c) (c.incassi||[]).forEach(m=>{ r.push({d:String(m.d||''), importo:Number(m.importo)||0}); }); });
+    state.progetti.forEach(p=>{ const c = padroneSoldi(p) && state.conti && state.conti[p.id]; if(c) (c.incassi||[]).forEach(m=>{ r.push({d:String(m.d||''), importo:Number(m.importo)||0}); }); });
     return {io:true, righe:r};
   }
   return compensi && compensi.length ? {io:false, righe:compensi} : null;
@@ -11229,7 +11713,7 @@ function cartaSoldi(){
   let resta = 0, inc = 0, sp = 0, aperti = 0, n = 0;
   const daInc = [];
   state.progetti.forEach(p=>{
-    const c = state.conti && state.conti[p.id]; if(!c) return;
+    const c = padroneSoldi(p) && state.conti && state.conti[p.id]; if(!c) return;
     const r = riassuntoConti(contiDi(p.id));
     if(r.prev==null && !c.incassi.length && !c.spese.length) return;
     n++;
@@ -11644,7 +12128,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v98';
+const VERSIONE = 'v100';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -11743,7 +12227,8 @@ const GUIDA = [
   ['Pagare un collaboratore', 'Quando segni una spesa, in <b>Pagata a</b> scegli la persona che hai pagato. Nel tuo Profilo, <b>Pagato ai collaboratori</b> mostra quanto hai pagato a ognuno; lui, nel suo Profilo, vede <b>Guadagnato lavorando insieme</b>, con il grafico degli ultimi 30 giorni, 3 e 6 mesi, 1, 2 e 4 anni. Vede solo i suoi compensi: niente note e niente altri soldi del lavoro. Ogni incasso o spesa si corregge con la <b>matita</b>, senza cancellarlo.'],
   ['Quando fattura il collaboratore', 'Se è il collaboratore a fare lui la fattura al cliente, segnalo in <b>Fatturato dai collaboratori al cliente</b>, scegliendo chi l’ha fatta. Non conta nei tuoi incassi, nelle tue spese o nel margine, ma lui lo trova tra i suoi guadagni. Nel tuo Profilo lo vedi a parte, sotto «Pagato ai collaboratori».'],
   ['Il riepilogo', 'Profilo → <b>Soldi dei lavori</b>: quanto ti devono, quanto hai incassato e speso quest’anno, e i lavori con più da incassare.'],
-  ['Chi li vede', 'L’amministratore e chi ha il permesso per i soldi. Di base un guest non vede nessuna cifra; si può dargli anche la sola lettura.']
+  ['Chi li vede', 'Solo chi ha creato il lavoro. Nel pannello dei soldi, in alto a destra, <b>Condividi</b>: scegli chi, fra chi lavora al progetto, li vede o li può anche modificare. Gli altri non vedono nessuna cifra.'],
+  ['Il collaboratore lo sa subito', 'Quando segni qualcuno in <b>Pagata a</b> o in <b>Fatturato da</b>, gli arriva subito un avviso con l’importo, senza aspettare che la task o il lavoro siano finiti. Non vede le note né gli altri soldi del lavoro.']
 ]},
 {id:'calendario', liv:'medio', ic:'calendar', t:'Date e calendario sul telefono', s:'Riprese, consegne e scadenze dove le guardi già', v:[
   ['Aggiungere una data', 'Nella scheda del lavoro, <b>Aggiungi una data</b>: riprese, consegne, udienze, incontri. Compaiono nella vista Calendario e, se lo decidi, nella pagina del cliente.'],
@@ -12701,7 +13186,7 @@ function apriNuovoLavoro(dataIso){
   renderNuovoLavoro();
 }
 function chiudiNuovoLavoro(){ nl = null; tmpAllegati = []; const n = el('nlLayer'); if(n) n.remove(); }
-function passiNL(){ return ['lavoro','dati','fasi'].concat(vedeSoldi() && !(nl && nl.personale)? ['soldi'] : []).concat(['chi']); }
+function passiNL(){ return ['lavoro','dati','fasi'].concat(!state.ospite && !(nl && nl.personale)? ['soldi'] : []).concat(['chi']); }
 function lavoroNL(){ const T = TIPO(nl.tipo); return (nl.lavoro && T.lavori && T.lavori[nl.lavoro]) || null; }
 function giorniNL(){ const T = TIPO(nl.tipo), L = lavoroNL(); return (L && L.giorni) || T.giorni || []; }
 function modelloNL(){ return nl.modello ? (state.modelli||[]).find(m=>m.id===nl.modello) || null : null; }
@@ -12929,8 +13414,8 @@ function nlPaginaSoldi(){
       '<div class="field"><label>Acconto già incassato</label><input id="nl_acc" inputmode="decimal" value="'+esc(nl.acconto)+'" placeholder="€ 0"></div>'+
     '</div>'+
     '<div class="nota-box">'+(sonoAdmin
-      ? 'Li vedi tu e chi ha il permesso «Vedere i soldi»: gli altri non sanno nemmeno che ci sono.'
-      : 'Li vedete tu e l’amministratore.')+' Se non vuoi metterli adesso, vai avanti: li aggiungi dalla scheda del progetto.</div>';
+      ? 'Li vedi solo tu: gli altri non sanno nemmeno che ci sono. Dal pannello dei soldi puoi condividerli con chi vuoi.'
+      : 'Li vedete solo tu e l’amministratore.')+' Se non vuoi metterli adesso, vai avanti: li aggiungi dalla scheda del progetto.</div>';
 }
 
 function nlPaginaChi(){
@@ -13030,7 +13515,7 @@ function nlCrea(){
   if(np.allegati.length) np.log.unshift({tx:np.allegati.length+' allegati caricati', ts:'oggi '+oraOra(), acc:false, u:state.utente, t:Date.now()});
   np.visti = {commenti:0, chat:0, attivita:np.log.length};
   /* i soldi, se li posso vedere */
-  if(vedeSoldi() && !nl.personale){
+  if(!state.ospite && !nl.personale){
     const prev = numeroDa(nl.prev), acc = numeroDa(nl.acconto);
     if(prev!=null || acc){
       const c = contiDi(np.id, true);
@@ -13040,6 +13525,7 @@ function nlCrea(){
   }
   snap('Creazione di «'+nome+'»');
   azione('Creato il progetto <b>'+esc(nome)+'</b>'+(cli? ' per '+esc(cli) : ''));
+  if(!np.creatore && state.utente) np.creatore = state.utente;   // v100: i soldi sono di chi lo crea (il database lo conferma)
   state.progetti.unshift(np);
   if(nl.comeModello && puo('crea_lavori')){
     const nm = nl.nomeModello || (L? L.n : T.n);
@@ -13190,6 +13676,20 @@ function apriDataVoce(p, sid, i){
   if(no) no.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); const b = document.querySelector('[data-action="data-voce-ok"]'); if(b) b.click(); } });
   if(n){ n.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); const b = document.querySelector('[data-action="data-voce-ok"]'); if(b) b.click(); } });
          if(!suTocco()) setTimeout(()=>{ try{ n.focus(); }catch(e){} }, 60); }
+}
+/* v99: la scadenza di una task (giorno e ora facoltativa) */
+function apriDataTask(p, sid){
+  const s = p && p.subs.find(x=>x.id===sid); if(!s) return;
+  const dd = D({id:s.id}), sc = scadenzaTask(s);
+  modale('<h3>Scadenza della task</h3><div class="sub-t">'+esc(s.titolo)+'</div><div class="modal-b">'+
+    (sc && !sc.propria ? '<div class="nota-box">Ora vale la prima scadenza fra le subtask: '+esc(dataVoce({d:sc.d, ora:sc.ora}).t)+'.</div>' : '')+
+    '<div class="griglia2 stretta"><div class="field"><label>Giorno</label><input id="dtk_d" type="date" value="'+esc(s.d||'')+'"></div>'+
+      '<div class="field"><label>Ora (facoltativa)</label><input id="dtk_o" type="time" value="'+esc(oraVoce(s))+'"></div></div></div>'+
+    '<div class="modal-f">'+(s.d? '<button class="btn ghost" data-action="togli-data-task" '+dd+'>Togli la scadenza</button><span class="spacer"></span>' : '')+
+    '<button class="btn ghost" data-action="chiudi-modale">Annulla</button>'+
+    '<button class="btn primary" data-action="data-task-ok" '+dd+'>'+svg('check')+'Salva</button></div>');
+  ['dtk_d','dtk_o'].forEach(k=>{ const n = el(k); if(n) n.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); const b = document.querySelector('[data-action="data-task-ok"]'); if(b) b.click(); } }); });
+  if(!suTocco()) setTimeout(()=>{ const n = el('dtk_d'); try{ if(n) n.focus(); }catch(e){} }, 60);
 }
 /* v95: la «Data» di una subtask. Prima il calendario era un campo nascosto dentro la riga: quando FOSS ridisegnava
    la pagina (un aggiornamento dal team, un salvataggio) il campo spariva mentre sceglievi e la data non si salvava.
@@ -13369,6 +13869,7 @@ const PROTETTE = ['rp-ob-nuovo','rp-ob-ok','rp-ob-via','rp-ob-tog','rp-pal-via',
                   'assegna-sub','assegna-sub-chi','ass-salva',
                   'sub-tutto','sub-azzera','annulla',
                   'nuova-task','sposta-spazio','completa','data-nuova','data-salva','voce-stato','voce-data','togli-data-voce','data-voce-mod','data-voce-ok'];
+/* v99 */ PROTETTE.push('task-spunta','stato-task','stato-task-set','prio-task','prio-task-set','data-task','data-task-ok','togli-data-task','duplica-task');
 
 document.addEventListener('click', function(e){
   if(appenaTenuto){ appenaTenuto = false; e.preventDefault(); e.stopPropagation(); return; }
@@ -13639,6 +14140,7 @@ document.addEventListener('click', function(e){
     case 'duplica':{
       const copia = JSON.parse(JSON.stringify(p));
       copia.id = 'p'+Date.now(); copia.nome = p.nome+' (copia)';
+      if(state.utente) copia.creatore = state.utente; else delete copia.creatore;
       copia.lock = {on:false, pw:''}; copia.log = [{tx:'Progetto duplicato da '+esc(p.nome), ts:'oggi '+oraOra(), acc:true}];
       copia.commenti = {}; copia.chat = []; copia.visti = {commenti:0, chat:0, attivita:1};   // la discussione resta nell'originale
       snap('Duplicazione di «'+p.nome+'»');
@@ -14130,6 +14632,94 @@ document.addEventListener('click', function(e){
     case 'toggle-sub':{
       const s = p.subs.find(x=>x.id===t.dataset.id);
       s.aperto = !s.aperto; render(); break; }
+
+    /* ---- v99: la pagina del lavoro ---- */
+    case 'tab-lavoro':
+      tabLavoro = t.dataset.k || 'attivita'; state.riep = false;
+      render(); { const w = document.querySelector('.work .subs'); if(w) w.scrollTop = 0; } break;
+    case 'espandi-tutto':{
+      if(!p) break;
+      const apri = t.dataset.k === '1';
+      p.subs.filter(x=>x.fase===p.fase).forEach(x=>{ x.aperto = apri; });
+      render(); break; }
+    case 'task-spunta':{
+      const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
+      const fatto = statoTask(s) !== 'fatta';
+      snap((fatto?'Chiusura':'Riapertura')+' di «'+s.titolo+'»');
+      s.items.forEach(i=>i.done=fatto);
+      if(fatto) s.stato = 'fatta'; else delete s.stato;
+      azione('<b>'+esc(s.titolo)+'</b> '+(fatto?'completata':'riaperta')+' — '+esc(p.nome));
+      logga(p, esc(s.titolo)+(fatto?' completata':' riaperta'), fatto);
+      render(); toast(fatto ? s.titolo+': completata.' : s.titolo+': riaperta.', fatto?'ok':'info', fatto?'Fatto':'Riaperta', {l:'Annulla', f:annulla}); break; }
+    case 'stato-task':{
+      const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
+      const r = t.getBoundingClientRect(), ora = statoTask(s), dd = D({id:s.id});
+      apriCtx(r.left, r.bottom+6, 'Stato di «'+esc(s.titolo)+'»', Object.keys(STATI_TASK).map(k=>
+        ({a:'stato-task-set', l:STATI_TASK[k]+(k===ora?' \u2713':''), ic:k==='fatta'?'check':k==='corso'?'clock':'list', d:dd+' data-k="'+k+'"'})), t);
+      break; }
+    case 'stato-task-set':{
+      const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
+      const k = t.dataset.k; if(!STATI_TASK[k] || statoTask(s)===k) break;
+      snap('Stato di «'+s.titolo+'»');
+      /* completata: tutte le subtask fatte; da fare: spunte azzerate (si annulla con Ctrl+Z); in corso: lo segno */
+      if(k==='fatta'){ s.items.forEach(i=>i.done=true); s.stato = 'fatta'; }
+      else if(k==='da'){ s.items.forEach(i=>i.done=false); delete s.stato; }
+      else { if(s.items.length && s.items.every(i=>i.done)) s.items[s.items.length-1].done = false; s.stato = 'corso'; }
+      logga(p, esc(s.titolo)+': '+STATI_TASK[k].toLowerCase(), k==='fatta');
+      azione('<b>'+esc(s.titolo)+'</b>: '+STATI_TASK[k]+' — '+esc(p.nome));
+      render(); toast(s.titolo+': '+STATI_TASK[k].toLowerCase()+'.', 'ok', 'Stato', {l:'Annulla', f:annulla}); break; }
+    case 'prio-task':{
+      const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
+      const r = t.getBoundingClientRect(), dd = D({id:s.id});
+      apriCtx(r.left, r.bottom+6, 'Priorità di «'+esc(s.titolo)+'»', [['alta','Alta'],['media','Media'],['bassa','Bassa'],['','Nessuna']].map(x=>
+        ({a:'prio-task-set', l:x[1]+((s.prio||'')===x[0]?' \u2713':''), ic:'spark', d:dd+' data-k="'+x[0]+'"'})), t);
+      break; }
+    case 'prio-task-set':{
+      const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
+      const k = PRIO[t.dataset.k] ? t.dataset.k : '';
+      if((s.prio||'') === k) break;
+      snap('Priorità di «'+s.titolo+'»');
+      if(k) s.prio = k; else delete s.prio;
+      logga(p, 'Priorità di '+esc(s.titolo)+': '+(k ? PRIO[k].toLowerCase() : 'nessuna'));
+      render(); break; }
+    case 'data-task': if(p) apriDataTask(p, t.dataset.id); break;
+    case 'data-task-ok':{
+      const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
+      const v = (el('dtk_d')||{}).value || '', o = (el('dtk_o')||{}).value || '';
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ toast('Scegli un giorno.','warn','Manca la data'); const n = el('dtk_d'); if(n) n.focus(); break; }
+      snap('Scadenza di «'+s.titolo+'»'); s.d = v;
+      if(/^([01]\d|2[0-3]):[0-5]\d$/.test(o)) s.ora = o; else delete s.ora;
+      logga(p, 'Scadenza di <b>'+esc(s.titolo)+'</b>: '+esc(dataVoce({d:s.d, ora:s.ora}).t));
+      chiudiModale(); render(); break; }
+    case 'togli-data-task':{
+      chiudiModale();
+      const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s || !s.d) break;
+      snap('Scadenza tolta da «'+s.titolo+'»'); delete s.d; delete s.ora; render(); break; }
+    case 'menu-task':{
+      const sub = t.closest('.sub'); if(!sub) break;
+      const r = t.getBoundingClientRect();
+      sub.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:r.right - 230, clientY:r.bottom+4}));
+      break; }
+    case 'duplica-task':{
+      const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
+      snap('Copia di «'+s.titolo+'»');
+      const c = JSON.parse(JSON.stringify(s));
+      c.id = nuovoId('t'); c.titolo = s.titolo+' (copia)'; c.aperto = true;
+      (c.items||[]).forEach(i=>{ delete i.id; delete i._o; (i.lista||[]).forEach(x=>{ delete x.id; }); });
+      p.subs.splice(p.subs.indexOf(s)+1, 0, c);
+      logga(p, 'Task <b>'+esc(s.titolo)+'</b> duplicata');
+      azione('Duplicata la task <b>'+esc(s.titolo)+'</b> — '+esc(p.nome));
+      render(); toast('«'+c.titolo+'» creata.','ok','Duplicata', {l:'Annulla', f:annulla}); break; }
+    case 'menu-file':{
+      const pr = t.dataset.pid ? state.progetti.find(x=>x.id===t.dataset.pid) : p; if(!pr) break;
+      const a = (pr.allegati||[])[+t.dataset.i]; if(!a) break;
+      const r = t.getBoundingClientRect();
+      const togli = a.path && puoAllegare(pr) && (a.u === state.utente || adminQui(pr) || !a.u);
+      apriCtx(r.right - 220, r.bottom+6, esc(a.nome), [
+        (a.path && cloudAttivo() ? {a:'all-apri', l:'Apri il file', ic:'eye', d:' data-path="'+esc(a.path)+'"'} : null),
+        (togli ? {a:'all-togli', l:'Togli il file', ic:'x', danger:1, d:D({pid:pr.id, i:String(t.dataset.i)})} : null)
+      ].filter(Boolean), t);
+      break; }
 
     /* Col dito la riga intera non spunta piu' niente: si tocca la casella.
        Sul telefono bastava sfiorare il testo per chiudere una cosa non fatta. */
@@ -14882,9 +15472,9 @@ document.addEventListener('click', function(e){
       render(); break; }
 
     /* ---- soldi del lavoro ---- */
-    case 'conti': contiMod = null; if(p) modaleConti(p.id); break;
+    case 'conti': contiMod = null; if(p && vedeSoldiDi(p)) modaleConti(p.id); break;
     case 'conti-prev':{
-      if(!p) break;
+      if(!p || !scriveSoldiDi(p)) break;
       const v = numeroDa(el('ct_prev').value);
       if(v!=null && v<0){ toast('Il preventivo non pu\u00f2 essere negativo.','warn','Controlla'); break; }
       const c = contiDi(p.id, true);
@@ -14893,7 +15483,7 @@ document.addEventListener('click', function(e){
       modaleConti(p.id); render();
       break; }
     case 'conti-add':{
-      if(!p) break;
+      if(!p || !scriveSoldiDi(p)) break;
       const k = kConti(t.dataset.k);
       const imp = numeroDa(el('ct_'+k+'_i').value);
       if(!imp || imp<=0){ toast('Scrivi l’importo.','warn','Manca l’importo'); const i = el('ct_'+k+'_i'); if(i) i.focus(); break; }
@@ -14916,10 +15506,22 @@ document.addEventListener('click', function(e){
       break; }
     case 'periodo-pag': periodoPag = t.dataset.k; { const n = el('cartaPagati'), x = document.createElement('div'); x.innerHTML = cartaPagati(); if(n && x.firstChild) n.replaceWith(x.firstChild); } break;
     case 'periodo-guad': periodoGuad = t.dataset.k; { const n = el('cartaGuad'), x = document.createElement('div'); x.innerHTML = cartaGuadagni(); if(n && x.firstChild) n.replaceWith(x.firstChild); } break;
+    case 'conti-cond': if(p) modaleCondividiConti(p.id); break;
+    case 'conti-cond-set':{
+      if(!p || !padroneSoldi(p)) break;
+      const u = t.dataset.u, k = t.dataset.k;
+      if(!u || !personePerSoldi(p).includes(u)) break;
+      const c = contiDi(p.id, true);
+      if(!c.condivisi || typeof c.condivisi !== 'object') c.condivisi = {};
+      if(k==='vede' || k==='scrive') c.condivisi[u] = k; else delete c.condivisi[u];
+      if(!Object.keys(c.condivisi).length) delete c.condivisi;
+      const nome = U(u).nome.split(' ')[0];
+      toast(k==='scrive' ? nome+' vede e modifica i soldi di questo lavoro.' : k==='vede' ? nome+' vede i soldi di questo lavoro.' : nome+' non vede più i soldi di questo lavoro.', 'ok', 'Soldi');
+      modaleCondividiConti(p.id); render(); break; }
     case 'conti-mod': if(p){ contiMod = {pid:p.id, k:kConti(t.dataset.k), id:t.dataset.id}; modaleConti(p.id); const i = el('ct_mod_i'); if(i) i.focus(); } break;
     case 'conti-mod-no': contiMod = null; if(p) modaleConti(p.id); break;
     case 'conti-mod-ok':{
-      if(!p || !contiMod || contiMod.pid !== p.id) break;
+      if(!p || !scriveSoldiDi(p) || !contiMod || contiMod.pid !== p.id) break;
       const c = contiDi(p.id); const m = c && (c[contiMod.k]||[]).find(x=>x.id===contiMod.id); if(!m){ contiMod = null; modaleConti(p.id); break; }
       const imp = numeroDa(el('ct_mod_i').value);
       if(!imp || imp<=0){ toast('Scrivi l’importo.','warn','Manca l’importo'); el('ct_mod_i').focus(); break; }
@@ -14943,7 +15545,7 @@ document.addEventListener('click', function(e){
       }
       contiMod = null; chiudiModale(); break; }
     case 'conti-togli':{
-      if(!p) break;
+      if(!p || !scriveSoldiDi(p)) break;
       const k = kConti(t.dataset.k);
       const c = contiDi(p.id); if(!c || !Array.isArray(c[k])) break;
       /* v91: tolta, ma si può rimettere subito */
@@ -15579,7 +16181,7 @@ function menuTelefono(bottone){
   if(p){
     voci.push({a:'toggle-rail', l:'Scheda progetto', ic:'file'});
     voci.push({a:'toggle-feed', l:'Conversazione', ic:'chat'});
-    if(vedeSoldi()) voci.push({a:'conti', l:'Soldi del lavoro', ic:'euro', d:D({pid:p.id})});
+    if(vedeSoldiDi(p)) voci.push({a:'conti', l:'Soldi del lavoro', ic:'euro', d:D({pid:p.id})});
     if(puo('crea_lavori')) voci.push({a:'salva-modello-apri', l:'Salva come preset', ic:'salva', d:D({pid:p.id})});
     if(cloudAttivo() && puo('visibilita') && !p.personale) voci.push({a:'cliente-pagina', l:'Pagina del cliente', ic:'review', d:D({pid:p.id})});
     voci.push({sep:1});
@@ -15750,6 +16352,10 @@ document.addEventListener('contextmenu', function(e){
       {a:'edit', l:'Cambia il responsabile', ic:'user', d:dd+' data-t="sub" data-k="assegnato"', off:isLock(p)},
       {a:'add-compito', l:'Aggiungi subtask', ic:'plus', d:dd+' data-i="-1"', off:isLock(p)},
       {a:'condividi', l:'Condividi questa task', ic:'share', d:D({pid:p.id, sid:s.id})},
+      {a:'duplica-task', l:'Duplica la task', ic:'copia', d:dd, off:isLock(p)},
+      {a:'stato-task', l:'Cambia lo stato…', ic:'clock', d:dd, off:isLock(p)},
+      {a:'prio-task', l:'Cambia la priorità…', ic:'spark', d:dd, off:isLock(p)},
+      {a:'data-task', l:s.d ? 'Cambia la scadenza' : 'Aggiungi una scadenza', ic:'calendar', d:dd, off:isLock(p)},
       {sep:1},
       {a:'sub-tutto', l:'Segna tutto come fatto', ic:'check', d:dd, off:isLock(p)},
       {a:'sub-azzera', l:'Azzera le spunte', ic:'undo', d:dd, off:isLock(p)},
@@ -17059,7 +17665,7 @@ async function salvaLavoro(p, org, errori){
   }
   /* 4. i soldi, se li posso toccare */
   const co = state.conti && state.conti[p.id];
-  if(co && puo('soldi')){
+  if(co && scriveSoldiDi(p)){
     const c = canon(co);
     if(ombraConti[p.id] !== c){
       const {error} = await sb.from('conti').upsert({org_id:org, progetto_id:p.id, dati:co}, {onConflict:'org_id,progetto_id'});
