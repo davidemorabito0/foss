@@ -1324,6 +1324,13 @@ button.adm-r{width:100%;text-align:left;background:none}
 .ass-r.pieno{opacity:.45}
 .ass-n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 11px Sora;flex:none}
 .ass-r.on .ass-n{background:var(--amber);color:var(--on-amber)}
+.ass-est{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:10px 4px 2px;border-top:1px solid var(--line-soft)}
+.ass-est label{font-size:12.5px;font-weight:600;color:var(--dim)}
+.ass-est-r{display:flex;gap:6px}
+.ass-est-r input{flex:1;min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px;outline:none;color:var(--text)}
+.ass-est-r input:focus{border-color:var(--amber)}
+.ass-est .ed-est{width:100%}
+.ass-est-n{font-size:11.5px;color:var(--mute)}
 .ass-mail{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 4px 2px;border-top:1px solid var(--line-soft)}
 .ass-mail .tx{flex:1;min-width:0;display:flex;flex-direction:column}
 .ass-mail .tx b{font-size:13px}
@@ -3370,6 +3377,122 @@ body.sto-spostando .hm-spazi.griglia{scroll-snap-type:none}
 .mov-mod{margin:6px 0;padding:8px;border-radius:10px;background:var(--amber-soft);border:1px solid var(--amber)}
 .mov-mod-b{display:flex;gap:6px;justify-content:flex-end}
 .mov-add input.da-salvare,.conti-prev input.da-salvare{border-color:var(--alert)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--alert) 25%,transparent)}
+/* ===== v98: pannello «Soldi del lavoro» ===== */
+.modal.conti-m{width:min(720px,95vw);max-height:90vh}
+.conti-m .sl-testa{display:flex;align-items:center;gap:12px;padding:16px 18px 0}
+.conti-m .sl-testa h3{padding:0;font-size:18px;line-height:1.2}
+.conti-m .sl-testa .sub-t{padding:2px 0 0;font-size:12.5px}
+.sl-tic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--amber-soft);color:var(--amber-ink)}
+.sl-tic svg{width:20px;height:20px}
+.modal-b.sl{gap:16px;padding:16px 18px 18px}
+.sl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sl-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sl-kpi.uno{grid-template-columns:1fr}
+.sl-k{padding:12px 14px;border-radius:var(--r-l);background:var(--surface-2);border:1px solid var(--line);min-width:0}
+.sl-ket{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap}
+.sl-ket svg{width:15px;height:15px;flex:none}
+.sl-k b{display:block;margin-top:6px;font-size:clamp(17px,2.3vw,22px);font-weight:700;letter-spacing:-.01em;line-height:1.15;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.sl-k.inc .sl-ket svg{color:var(--ok)}
+.sl-k.da.attivo{background:var(--amber-soft);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.sl-k.da.attivo b,.sl-k.da.attivo .sl-ket{color:var(--amber-ink)}
+.sl-k.marg{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.sl-k.marg b,.sl-k.marg .sl-ket{color:var(--ok)}
+.sl-k.marg.neg{background:var(--alert-soft);border-color:color-mix(in srgb,var(--alert) 40%,transparent)}
+.sl-k.marg.neg b,.sl-k.marg.neg .sl-ket{color:var(--alert)}
+.sl-prev{display:flex;align-items:center;gap:12px}
+.sl-prev > label{font-size:13px;font-weight:600;color:var(--dim);flex:none;min-width:84px}
+.sl-prev .conti-prev{flex:1;display:flex;gap:8px;min-width:0}
+.sl-prev .conti-prev .sl-f{flex:1}
+.sl-f{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;min-width:0;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:var(--r-m);transition:border-color .15s,box-shadow .15s;cursor:text}
+.sl-f:focus-within{border-color:var(--amber);box-shadow:0 0 0 3px var(--ring)}
+.sl-f:has(input.da-salvare){border-color:var(--alert);box-shadow:0 0 0 3px color-mix(in srgb,var(--alert) 25%,transparent)}
+.sl-f input{flex:1;min-width:0;width:100%;height:100%;padding:0;background:none;border:0;outline:none;color:var(--text);font-size:13px}
+.sl-f svg{width:15px;height:15px;color:var(--mute);flex:none}
+.sl-eur{color:var(--mute);font-weight:600;font-size:13px}
+.sl-sez{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:var(--r-l);border:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface-2) 45%,var(--surface))}
+.sl-sez-h{display:flex;align-items:flex-start;gap:10px}
+.sl-sic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--surface-3);color:var(--dim)}
+.sl-sic svg{width:17px;height:17px}
+.sl-incassi .sl-sic{background:var(--ok-soft);color:var(--ok)}
+.sl-dirette .sl-sic{background:var(--amber-soft);color:var(--amber-ink)}
+.sl-spese .sl-sic{background:var(--alert-soft);color:var(--alert)}
+.sl-sez-t{flex:1;min-width:0;padding-top:1px}
+.sl-sez-t h4{margin:0;font:700 15px/1.3 Sora,sans-serif;color:var(--text)}
+.sl-sez-t h4 small{font-weight:500;font-size:12.5px;color:var(--dim);margin-left:2px}
+.sl-sez-t p{margin:3px 0 0;font-size:12px;line-height:1.45;color:var(--mute)}
+.sl-tot{flex:none;align-self:center;padding:4px 10px;border-radius:999px;background:var(--surface-3);font-size:12px;color:var(--dim);white-space:nowrap}
+.sl-tot b{margin-left:4px;color:var(--text);font-weight:700}
+.sl-lista{display:flex;flex-direction:column;gap:6px}
+.sl-riga{display:grid;grid-template-columns:62px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:7px 6px 7px 12px;
+  border-radius:var(--r-m);background:var(--surface);border:1px solid var(--line-soft);border-left:3px solid var(--line)}
+.sl-incassi .sl-riga{border-left-color:var(--ok)}
+.sl-dirette .sl-riga{border-left-color:var(--amber)}
+.sl-spese .sl-riga{border-left-color:var(--alert)}
+.sl-riga.nuovo{animation:slNuovo 1.6s ease}
+@keyframes slNuovo{0%{box-shadow:0 0 0 3px var(--ring)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){ .sl-riga.nuovo{animation:none} }
+.sl-d{font-size:12px;color:var(--mute);white-space:nowrap}
+.sl-nt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.sl-nt b{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-nt em{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:11.5px;color:var(--dim);min-width:0}
+.sl-nt em svg{width:11px;height:11px;flex:none}
+.sl-nt em i{font-style:normal;color:var(--mute)}
+.sl-imp{font-size:14px;font-weight:700;white-space:nowrap;color:var(--text)}
+.sl-az{display:flex;gap:2px}
+.sl-az .iconbtn{width:30px;height:30px}
+.sl-az .iconbtn svg{width:15px;height:15px}
+.sl-az .iconbtn[data-action="conti-togli"]:hover{color:var(--alert)}
+.sl-vuoto{font-size:12.5px;color:var(--mute);padding:0 2px}
+.sl-form{display:grid;grid-template-columns:150px 118px minmax(0,1fr) auto;gap:8px;align-items:center}
+.sl-add{height:38px;justify-content:center}
+.sl-mod{padding:10px;border-radius:var(--r-m);background:var(--amber-soft);border:1px solid color-mix(in srgb,var(--amber) 50%,transparent)}
+.sl-mod-b{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px}
+.sl-chi{grid-column:1 / -1;display:flex;align-items:center;gap:10px;min-width:0}
+.sl-chi > label{display:flex;align-items:center;gap:6px;flex:none;min-width:110px;font-size:12.5px;font-weight:600;color:var(--dim)}
+.sl-chi > label svg{width:15px;height:15px}
+.cbx{position:relative;flex:1;min-width:0}
+.cbx-in{width:100%;height:38px;padding:0 34px 0 11px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-m);
+  font-size:13px;color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+.cbx-in:focus{border-color:var(--amber);box-shadow:0 0 0 3px var(--ring)}
+.cbx-in.da-salvare{border-color:var(--alert)}
+.cbx-fr{position:absolute;right:10px;top:50%;transform:translateY(-50%) rotate(90deg);display:grid;color:var(--mute);pointer-events:none}
+.cbx-fr svg{width:14px;height:14px}
+.cbx-l{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:8;margin:0;padding:4px;list-style:none;max-height:232px;overflow:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:var(--shadow)}
+.cbx-l li{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer}
+.cbx-l li[aria-selected="true"],.cbx-l li:hover{background:var(--surface-2)}
+.cbx-l li .av{flex:none}
+.cbx-t{display:flex;flex-direction:column;min-width:0}
+.cbx-t b{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbx-t small{font-size:11px;color:var(--mute)}
+.cbx-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--amber-soft);color:var(--amber-ink)}
+.cbx-ic svg{width:14px;height:14px}
+.sl-privacy{display:flex;align-items:flex-start;gap:8px;padding-top:14px;margin-top:2px;border-top:1px solid var(--line-soft);font-size:12px;line-height:1.45;color:var(--mute)}
+.sl-privacy svg{width:15px;height:15px;flex:none;margin-top:1px}
+@media (max-width:640px){
+  .modal.conti-m{width:96vw;max-height:92vh}
+  .modal-b.sl{padding:14px 12px 16px;gap:14px}
+  .sl-kpi{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .sl-k{padding:10px 12px}
+  .sl-k b{font-size:19px}
+  .sl-prev{flex-direction:column;align-items:stretch;gap:6px}
+  .sl-sez{padding:12px 10px}
+  .sl-sez-h{flex-wrap:wrap}
+  .sl-sez-t{flex-basis:calc(100% - 44px)}
+  .sl-tot{order:3;margin-left:44px}
+  .sl-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .sl-f-n,.sl-add{grid-column:1 / -1}
+  .sl-form .sl-chi{order:1} .sl-form .sl-add{order:2} .sl-form .sl-mod-b{order:3}
+  .sl-chi{flex-direction:column;align-items:stretch;gap:5px}
+  .sl-chi > label{min-width:0}
+  .sl-riga{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nt imp" "d az";row-gap:2px;padding:8px 6px 8px 10px}
+  .sl-riga .sl-nt{grid-area:nt} .sl-riga .sl-imp{grid-area:imp;text-align:right} .sl-riga .sl-d{grid-area:d} .sl-riga .sl-az{grid-area:az;justify-self:end}
+  .sl-riga:not(:has(.sl-az)){grid-template-areas:"nt imp" "d d"}
+  .sl-nt b{white-space:normal}
+}
 .mov-spiega{font-size:11.5px;line-height:1.4;color:var(--mute);margin:2px 0 4px}
 @media (max-width:640px){ .mov .nt{white-space:normal} .mov .mov-a{display:flex;margin:2px 0 0} }
 .mov-chi{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
@@ -4120,7 +4243,13 @@ const I = {
   euro:'<path d="M17.5 6.5a7 7 0 1 0 0 11"/><path d="M4 10h9M4 14h9"/>',
   link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   copia:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
-  salva:'<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/>'
+  salva:'<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',
+  /* v98: pannello dei soldi */
+  incasso:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  portafoglio:'<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 9h-5a3 3 0 0 0 0 6h5V9z"/><path d="M16 12h.01"/>',
+  clessidra:'<path d="M6 2h12M6 22h12"/><path d="M7 2v4l5 6 5-6V2M7 22v-4l5-6 5 6v4"/>',
+  grafico:'<path d="M4 20V14M10 20V9M16 20V12M22 20V5"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'
 };
 const svg = (n,w) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round">'+I[n]+'</svg>';
 
@@ -5080,7 +5209,44 @@ let state = {
 /* ============ UTILITY ============ */
 const $ = s => document.querySelector(s);
 const el = id => document.getElementById(id);
-const U = id => state.utenti.find(u=>u.id===id) || state.utenti[0];
+const U = id => esternoU(id) || state.utenti.find(u=>u.id===id) || state.utenti[0];
+/* v98: PERSONE ESTERNE. Chi non e' (e magari non sara' mai) su FOSS si puo' assegnare lo stesso, scrivendone il nome.
+   Nel lavoro diventa un id «est_xxxxxxxx» con il nome in p.esterni {id: nome}: niente account, niente notifiche
+   (il database considera solo gli id degli utenti veri), e non entra nel team del lavoro. */
+const ID_EST = /^est_[a-z0-9]{6,16}$/;
+function isEst(id){ return typeof id === 'string' && ID_EST.test(id); }
+function nomeEsterno(id, p){
+  if(!isEst(id)) return '';
+  const cerca = q => q && q.esterni && typeof q.esterni[id] === 'string' ? q.esterni[id] : '';
+  return cerca(p) || cerca(state.progettoId ? state.progetti.find(x=>x.id===state.progettoId) : null) ||
+    (state.progetti.map(cerca).find(Boolean) || '');
+}
+function esternoU(id){
+  if(!isEst(id)) return null;
+  const nome = nomeEsterno(id) || 'Persona esterna';
+  const pz = nome.trim().split(/\s+/);
+  return {id, nome, ini:((pz[0]||'?')[0]+(pz[1] ? pz[1][0] : '')).toUpperCase(), col:'#7A8699', ruolo:'Non è su FOSS', esterno:true};
+}
+/* il nome scritto diventa (o ritrova) la persona esterna di questo lavoro */
+function idEsterno(p, nome){
+  nome = String(nome||'').replace(/\s+/g,' ').trim().slice(0, 60);
+  if(!p || !nome) return '';
+  if(!p.esterni || typeof p.esterni !== 'object' || Array.isArray(p.esterni)) p.esterni = {};
+  const gia = Object.keys(p.esterni).find(k=>String(p.esterni[k]).toLowerCase() === nome.toLowerCase());
+  if(gia) return gia;
+  let id; do { id = 'est_'+Math.random().toString(36).slice(2, 10).padEnd(8, '0'); } while(p.esterni[id]);
+  p.esterni[id] = nome;
+  return id;
+}
+/* i nomi esterni gia' usati, in tutti i lavori (per suggerirli) */
+function nomiEsterniUsati(){
+  const visti = {}, out = [];
+  state.progetti.forEach(q=>Object.keys((q && q.esterni) || {}).forEach(k=>{ const n = String(q.esterni[k]||'').trim(); const l = n.toLowerCase();
+    if(n && !visti[l]){ visti[l] = 1; out.push(n); } }));
+  Object.keys(state.conti||{}).forEach(pid=>{ const c = state.conti[pid]; ['spese','dirette'].forEach(k=>((c && c[k])||[]).forEach(m=>{
+    const n = String((m && m.an)||'').trim(), l = n.toLowerCase(); if(n && !visti[l]){ visti[l] = 1; out.push(n); } })); });
+  return out.sort((a,b)=>a.localeCompare(b, 'it'));
+}
 const PROJ = () => state.progetti.find(p=>p.id===state.progettoId);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* Testo con un po' di formattazione che arriva dal database (note, commenti,
@@ -5165,8 +5331,12 @@ function modaleAssegna(){
   if(!it2){ state.assBozza = null; chiudiModale(); return; }
   const pieno = b.sel.length >= MAX_ASS;
   const persone = taggabili();
+  /* v98: anche le persone esterne gia' usate in questo lavoro */
+  Object.keys(pp.esterni||{}).forEach(id=>{ if(isEst(id) && !persone.some(u=>u.id===id)) persone.push(U(id)); });
   b.sel.forEach(id=>{ if(!persone.some(u=>u.id===id)) persone.unshift(U(id)); });
-  const nuovi = b.sel.filter(x=>x!==state.utente && assDi(it2).indexOf(x)<0);
+  const nuovi = b.sel.filter(x=>x!==state.utente && !isEst(x) && assDi(it2).indexOf(x)<0);
+  const qui = Object.keys(pp.esterni||{}).map(k=>String(pp.esterni[k]).toLowerCase());
+  const altrove = nomiEsterniUsati().filter(n=>qui.indexOf(n.toLowerCase())<0);
   modale('<h3>Chi fa «'+esc(it2.t)+'»</h3><div class="sub-t">Fino a '+MAX_ASS+' persone · '+esc(s2.titolo)+'</div><div class="modal-b ass-m">'+
     persone.map(u=>{
       const on = b.sel.indexOf(u.id) >= 0, k = b.sel.indexOf(u.id);
@@ -5174,6 +5344,12 @@ function modaleAssegna(){
         av(u)+'<span class="nm">'+esc(u.nome)+(u.id===state.utente?' (tu)':'')+'<div style="font-weight:400;color:var(--mute);font-size:11px">'+esc(u.ruolo||'Guest')+'</div></span>'+
         '<span class="ass-n">'+(on? (k+1) : '')+'</span></button>';
     }).join('')+
+    /* v98: chi non e' su FOSS si assegna scrivendone il nome */
+    (state.ospite ? '' : '<div class="ass-est"><label for="ass_est">Non è su FOSS? Scrivi il nome</label>'+
+      '<div class="ass-est-r"><input id="ass_est" maxlength="60" placeholder="Es. Marco Rossi" autocomplete="off" list="ass_est_l">'+
+      '<button class="btn sm" data-action="ass-est">'+svg('plus')+'<span>Aggiungi</span></button></div>'+
+      (altrove.length ? '<datalist id="ass_est_l">'+altrove.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>' : '')+
+      '<span class="ass-est-n">Non riceve avvisi e non entra nel lavoro: serve solo a sapere chi la fa.</span></div>')+
     (cloudAttivo()? '<div class="riga ass-mail"><span class="pf-ri">'+svg('posta',2)+'</span><div class="tx"><b>Avvisa anche via email</b><span>'+
         (nuovi.length? 'Mando una email a '+esc(nuovi.map(id=>primoNome(U(id))).join(', ')) : 'Parte solo per chi aggiungi adesso')+'</span></div>'+
         '<button class="sw'+(b.mail?' on':'')+'" data-action="ass-mail" aria-pressed="'+(!!b.mail)+'" aria-label="Avvisa anche via email"></button></div>' : '')+
@@ -6615,15 +6791,18 @@ function renderProgetto(){
   }
 }
 /* data e stato di una subtask, come si leggono nella riga */
+function oraVoce(i){ return i && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(i.ora||'')) ? i.ora : ''; }
 function dataVoce(i){
   if(!i.d) return {t:'', c:''};
   const d = new Date(i.d+'T12:00:00'); if(isNaN(d)) return {t:'', c:''};
   const [yy, mm, dd] = i.d.split('-').map(Number);
-  const g = Math.round((new Date(yy, mm-1, dd) - OGGI)/86400000), t = d.getDate()+' '+meseCap(d.getMonth());
+  const g = Math.round((new Date(yy, mm-1, dd) - OGGI)/86400000), t0 = d.getDate()+' '+meseCap(d.getMonth());
+  /* v98: la scadenza puo' avere anche l'ora */
+  const ora = oraVoce(i), conOra = x => ora ? x+' \u00b7 '+ora : x, t = conOra(t0);
   if(i.done) return {t, c:''};
   if(g!=null && g<0) return {t, c:'rosso'};
-  if(g===0) return {t:'Oggi', c:'rosso'};
-  if(g===1) return {t:'Domani', c:'giallo'};
+  if(g===0) return {t:conOra('Oggi'), c:'rosso'};
+  if(g===1) return {t:conOra('Domani'), c:'giallo'};
   return {t, c:''};
 }
 function statoVoce(i){
@@ -6916,7 +7095,7 @@ const PERM_AZIONE = {
   'rp-rif-nuovo':'modifica','rp-rif-ok':'modifica','rp-rif-via':'modifica','rp-ob-tog':'spunta',
   'cestino-ripristina':'elimina','cestino-elimina':'elimina','cestino-elimina-ok':'elimina', 'consegna-cal':'modifica',
   'edit':'modifica','personale-toggle':'modifica','cop-progetto':'modifica','rit-progetto':'modifica','togli-cop-progetto':'modifica','salva-campo':'modifica','nuova-task':'modifica','add-compito':'modifica',
-  'tagga':'modifica','tagga-chi':'modifica','stagga':'modifica','assegna-sub':'modifica','assegna-sub-chi':'modifica','ass-tocca':'modifica','ass-salva':'modifica','ass-mail':'modifica',
+  'tagga':'modifica','tagga-chi':'modifica','stagga':'modifica','assegna-sub':'modifica','assegna-sub-chi':'modifica','ass-tocca':'modifica','ass-est':'modifica','ass-salva':'modifica','ass-mail':'modifica',
   'fase':'modifica','indietro':'modifica','torna-a-fase':'modifica','riprendi':'modifica','completa':'modifica',
   'riapri-progetto':'modifica','fasi-libere-si':'modifica','fasi-libere-no':'modifica','menu-sposta':'modifica','lock':'modifica','attiva-lock':'modifica','invia':'modifica',
   'nuova-lista':'modifica','add-lista':'modifica','togli-voce':'modifica',
@@ -10588,16 +10767,91 @@ function soldiHTML(p){
   '</div>';
 }
 
-let contiMod = null;          // v85: il movimento che sto correggendo {pid, k, id}
+let contiMod = null, contiUltimo = null;          // v85: il movimento che sto correggendo {pid, k, id}
 /* v87: «dirette» = lavoro che un collaboratore ha fatturato lui al cliente. Non e' un mio incasso ne' una mia spesa
    (non entra in incassato, spese e margine), ma il collaboratore lo vede tra i suoi guadagni. */
 function kConti(v){ return v === 'spese' || v === 'dirette' ? v : 'incassi'; }
 const NOMI_MOV = {incassi:'Incasso', spese:'Spesa', dirette:'Fattura del collaboratore'};
-function sceltaPersona(id, k, sel){
-  return '<label class="mov-chi">'+svg('user',2)+'<span>'+(k==='dirette' ? 'Fatturato da' : 'Pagata a')+'</span><select id="'+id+'" aria-label="'+(k==='dirette' ? 'Chi ha fatturato' : 'Collaboratore pagato')+'">'+
-    '<option value="">'+(k==='dirette' ? 'Scegli il collaboratore' : 'Nessun collaboratore')+'</option>'+
-    personeOrg().map(u=>'<option value="'+esc(u.id)+'"'+(sel===u.id?' selected':'')+'>'+esc(u.nome)+'</option>').join('')+'</select></label>';
+/* v98: «Fatturato da» / «Pagata a» e' una casella con suggerimenti: si sceglie una persona su FOSS oppure si scrive
+   il nome di chiunque altro. Una persona su FOSS resta in m.a (id, come prima: lui la vede nel suo profilo);
+   un nome esterno sta in m.an (solo testo: nessun account, nessun utente creato). */
+function chiDi(m){ return m && m.a && nomePagato(m.a) ? nomePagato(m.a) : (m && typeof m.an === 'string' ? m.an : ''); }
+function sceltaPersona(id, k, m){
+  const etich = k==='dirette' ? 'Fatturato da' : 'Pagata a';
+  const val = chiDi(m||{}), uid = m && m.a && nomePagato(m.a) ? m.a : '';
+  return '<div class="sl-chi"><label for="'+id+'">'+svg('user',2)+'<span>'+etich+'</span></label>'+
+    '<div class="cbx"><input id="'+id+'" class="cbx-in" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="'+id+'_l" '+
+      'autocomplete="off" maxlength="60" value="'+esc(val)+'" data-uid="'+esc(uid)+'" '+
+      'placeholder="'+(k==='dirette' ? 'Scegli o scrivi chi ha fatturato' : 'Scegli o scrivi un nome (facoltativo)')+'">'+
+      '<span class="cbx-fr" aria-hidden="true">'+svg('chev',2.2)+'</span>'+
+      '<ul class="cbx-l" id="'+id+'_l" role="listbox" hidden></ul></div></div>';
 }
+/* le voci della casella: prima chi e' su FOSS, poi i nomi esterni gia' usati, poi «usa questo nome» */
+function vociChi(testo){
+  const t = String(testo||'').trim().toLowerCase();
+  const su = personeOrg().map(u=>({uid:u.id, n:u.nome, sotto:'Su FOSS'}));
+  const nomiSu = su.map(x=>x.n.toLowerCase());
+  const est = nomiEsterniUsati().filter(n=>nomiSu.indexOf(n.toLowerCase())<0).map(n=>({uid:'', n, sotto:'Non è su FOSS'}));
+  let l = su.concat(est).filter(x=>!t || x.n.toLowerCase().indexOf(t) >= 0);
+  if(t && !l.some(x=>x.n.toLowerCase() === t)) l.push({uid:'', n:String(testo).trim(), sotto:'Nuovo nome · non è su FOSS', nuovo:true});
+  return l.slice(0, 30);
+}
+function apriCbx(inp){
+  const ul = el(inp.getAttribute('aria-controls')); if(!ul) return;
+  const voci = vociChi(inp.value);
+  /* evidenziata: il nome uguale a quello scritto (fra quelli veri), altrimenti il primo suggerimento */
+  inp._voci = voci; inp._att = voci.length ? Math.max(0, voci.findIndex(x=>!x.nuovo && x.n.toLowerCase() === String(inp.value).trim().toLowerCase())) : -1;
+  ul.innerHTML = voci.map((x,i)=>'<li role="option" id="'+inp.id+'_o'+i+'" data-i="'+i+'" aria-selected="'+(i===inp._att)+'" class="'+(x.nuovo?'nuovo':'')+'">'+
+    (x.nuovo ? '<span class="cbx-ic">'+svg('plus',2.4)+'</span>' : av(x.uid ? U(x.uid) : {nome:x.n, ini:x.n.split(/\s+/).map(z=>z[0]||'').join('').slice(0,2).toUpperCase(), col:'#7A8699'}, 'sm'))+
+    '<span class="cbx-t"><b>'+(x.nuovo ? 'Usa «'+esc(x.n)+'»' : esc(x.n))+'</b><small>'+esc(x.sotto)+'</small></span></li>').join('');
+  ul.hidden = !voci.length; inp.setAttribute('aria-expanded', String(!!voci.length));
+  if(inp._att >= 0) inp.setAttribute('aria-activedescendant', inp.id+'_o'+inp._att); else inp.removeAttribute('aria-activedescendant');
+}
+function chiudiCbx(inp){ const ul = inp && el(inp.getAttribute('aria-controls')); if(ul){ ul.hidden = true; ul.innerHTML = ''; } if(inp){ inp.setAttribute('aria-expanded','false'); inp.removeAttribute('aria-activedescendant'); } }
+function scegliCbx(inp, i){
+  const x = (inp._voci||[])[i]; if(!x) return;
+  inp.value = x.n; inp.dataset.uid = x.uid || ''; chiudiCbx(inp);
+}
+/* cosa c'e' scritto nella casella: {a} per una persona su FOSS, {an} per un nome esterno, {} se vuota */
+function leggiChi(id){
+  const n = el(id); if(!n) return null;
+  const t = String(n.value||'').replace(/\s+/g,' ').trim().slice(0, 60);
+  if(!t) return {};
+  const uid = n.dataset.uid;
+  if(uid && personeOrg().some(u=>u.id===uid) && nomePagato(uid).toLowerCase() === t.toLowerCase()) return {a:uid};
+  const u = personeOrg().filter(x=>x.nome.toLowerCase() === t.toLowerCase());
+  if(u.length === 1) return {a:u[0].id};
+  return {an:t};
+}
+function metteChi(m, chi){ delete m.a; delete m.an; if(chi && chi.a) m.a = chi.a; else if(chi && chi.an) m.an = chi.an; }
+document.addEventListener('input', e=>{ if(e.target.classList && e.target.classList.contains('cbx-in')){ e.target.dataset.uid = ''; apriCbx(e.target); } });
+document.addEventListener('focusin', e=>{ if(e.target.classList && e.target.classList.contains('cbx-in')) apriCbx(e.target); });
+document.addEventListener('focusout', e=>{ if(e.target.classList && e.target.classList.contains('cbx-in')){ const n = e.target; setTimeout(()=>{ if(document.activeElement !== n) chiudiCbx(n); }, 120); } });
+document.addEventListener('mousedown', e=>{
+  const li = e.target.closest && e.target.closest('.cbx-l li'); if(!li) return;
+  e.preventDefault();
+  const inp = li.closest('.cbx').querySelector('.cbx-in'); scegliCbx(inp, Number(li.dataset.i));
+});
+document.addEventListener('keydown', e=>{
+  const inp = e.target; if(!inp.classList || !inp.classList.contains('cbx-in')) return;
+  const ul = el(inp.getAttribute('aria-controls')), aperta = ul && !ul.hidden, n = (inp._voci||[]).length;
+  if(e.key==='ArrowDown' || e.key==='ArrowUp'){
+    e.preventDefault();
+    if(!aperta){ apriCbx(inp); return; }
+    if(!n) return;
+    inp._att = ((inp._att < 0 ? (e.key==='ArrowDown' ? -1 : 0) : inp._att) + (e.key==='ArrowDown' ? 1 : -1) + n) % n;
+    ul.querySelectorAll('li').forEach((li,i)=>li.setAttribute('aria-selected', String(i===inp._att)));
+    inp.setAttribute('aria-activedescendant', inp.id+'_o'+inp._att);
+    const li = ul.children[inp._att]; if(li && li.scrollIntoView) li.scrollIntoView({block:'nearest'});
+  } else if(e.key==='Enter' && aperta && inp._att >= 0){
+    e.preventDefault(); e.stopPropagation(); scegliCbx(inp, inp._att);
+  } else if(e.key==='Escape' && aperta){
+    e.preventDefault(); e.stopPropagation(); chiudiCbx(inp);
+  } else if(e.key==='Tab' && aperta){ chiudiCbx(inp); }
+}, true);
+
+let contiNuovo = null;   // v98: l'ultima voce aggiunta o corretta, per farla risaltare un attimo
+const ICONE_MOV = {incassi:'incasso', dirette:'users', spese:'portafoglio'};
 function modaleConti(pid){
   const p = state.progetti.find(x=>x.id===pid); if(!p) return;
   const scrive = scriveSoldi();
@@ -10605,59 +10859,72 @@ function modaleConti(pid){
   const c = contiDi(pid) || {preventivo:null, incassi:[], spese:[]};
   const r = riassuntoConti(c);
   const oggi = isoDi(OGGI);
+  const totDi = k => (c[k]||[]).reduce((n,m)=>n+(Number(m.importo)||0), 0);
+  const campiMov = (pre, m, ph) =>
+    '<label class="sl-f sl-f-d"><span class="sl-sr">Giorno</span>'+svg('calendar',2)+'<input type="date" id="'+pre+'_d" value="'+esc((m && m.d) || oggi)+'" aria-label="Giorno"></label>'+
+    '<label class="sl-f sl-f-i"><span class="sl-eur" aria-hidden="true">€</span><input id="'+pre+'_i" inputmode="decimal" value="'+(m ? esc(String(Number(m.importo)||'').replace('.',',')) : '')+'" placeholder="0,00" aria-label="Importo in euro"></label>'+
+    '<label class="sl-f sl-f-n"><input id="'+pre+'_n" value="'+esc((m && m.nota) || '')+'" placeholder="'+esc(ph)+'" maxlength="60" aria-label="Descrizione"></label>';
   const movimenti = (k, ph) => {
     const lista = (c[k]||[]).slice().sort((a,b)=>String(a.d||'').localeCompare(String(b.d||'')));
-    return (lista.length ? lista.map(m=>(scrive && contiMod && contiMod.pid===pid && contiMod.k===k && contiMod.id===m.id)
-      /* v85: il movimento si corregge qui, senza cancellarlo */
-      ? '<div class="mov-add mov-mod">'+
-          '<input type="date" id="ct_mod_d" value="'+esc(m.d||oggi)+'" aria-label="Giorno">'+
-          '<input id="ct_mod_i" inputmode="decimal" value="'+esc(String(Number(m.importo)||'').replace('.',','))+'" aria-label="Importo">'+
-          '<input id="ct_mod_n" value="'+esc(m.nota||'')+'" placeholder="Nota" maxlength="60" aria-label="Nota">'+
-          '<span class="mov-mod-b"><button class="btn sm" data-action="conti-mod-no" data-pid="'+pid+'">Annulla</button>'+
-          '<button class="btn sm primary" data-action="conti-mod-ok" data-pid="'+pid+'">'+svg('check')+'Salva</button></span>'+
-          (k!=='incassi' && personeOrg().length ? sceltaPersona('ct_mod_a', k, m.a) : '')+
+    const righe = lista.map(m=>(scrive && contiMod && contiMod.pid===pid && contiMod.k===k && contiMod.id===m.id)
+      /* il movimento si corregge qui, senza cancellarlo */
+      ? '<div class="sl-form sl-mod" role="group" aria-label="Correggi la voce">'+campiMov('ct_mod', m, 'Descrizione')+
+          (k!=='incassi' ? sceltaPersona('ct_mod_a', k, m) : '')+
+          '<div class="sl-mod-b"><button class="btn sm ghost" data-action="conti-mod-no" data-pid="'+pid+'">Annulla</button>'+
+          '<button class="btn sm primary" data-action="conti-mod-ok" data-pid="'+pid+'">'+svg('check')+'Salva</button></div>'+
         '</div>'
-      : '<div class="mov"><span class="d mono">'+(m.d? dataBreve(m.d) : '—')+'</span>'+
-        '<span class="nt">'+esc(m.nota||NOMI_MOV[k])+(m.a && nomePagato(m.a) ? '<em class="mov-a">'+svg('user',2.2)+esc(nomePagato(m.a))+'</em>' : '')+'</span><b class="mono">'+euro(Number(m.importo)||0)+'</b>'+
-        (scrive? '<button class="iconbtn" data-action="conti-mod" data-pid="'+pid+'" data-k="'+k+'" data-id="'+esc(m.id)+'" title="Modifica" aria-label="Modifica">'+svg('pen',2.2)+'</button>'+
-          '<button class="iconbtn" data-action="conti-togli" data-pid="'+pid+'" data-k="'+k+'" data-id="'+esc(m.id)+'" title="Togli" aria-label="Togli">'+svg('x',2.4)+'</button>' : '')+
-      '</div>').join('')
-      : '<div class="mov vuoto">'+(k==='incassi'? 'Ancora nessun incasso.' : k==='dirette' ? 'Nessuna.' : 'Nessuna spesa.')+'</div>')+
-    (scrive? '<div class="mov-add" data-k="'+k+'">'+
-        '<input type="date" id="ct_'+k+'_d" value="'+oggi+'" aria-label="Giorno">'+
-        '<input id="ct_'+k+'_i" inputmode="decimal" placeholder="€" aria-label="Importo">'+
-        '<input id="ct_'+k+'_n" placeholder="'+ph+'" maxlength="60" aria-label="Nota">'+
-        '<button class="btn sm" data-action="conti-add" data-pid="'+pid+'" data-k="'+k+'">'+svg('plus')+'<span>Aggiungi</span></button>'+
-        (k!=='incassi' && personeOrg().length ? sceltaPersona('ct_'+k+'_a', k, '') : '')+
-      '</div>' : '');
+      : '<div class="sl-riga'+(contiNuovo===m.id ? ' nuovo' : '')+'">'+
+          '<span class="sl-d mono">'+(m.d? dataBreve(m.d) : '—')+'</span>'+
+          '<span class="sl-nt"><b>'+esc(m.nota||NOMI_MOV[k])+'</b>'+(chiDi(m) ? '<em>'+svg('user',2.2)+esc(chiDi(m))+(m.an ? ' <i>· non è su FOSS</i>' : '')+'</em>' : '')+'</span>'+
+          '<b class="sl-imp mono">'+euro(Number(m.importo)||0)+'</b>'+
+          (scrive? '<span class="sl-az"><button class="iconbtn" data-action="conti-mod" data-pid="'+pid+'" data-k="'+k+'" data-id="'+esc(m.id)+'" title="Modifica" aria-label="Modifica la voce">'+svg('pen',2.2)+'</button>'+
+            '<button class="iconbtn" data-action="conti-togli" data-pid="'+pid+'" data-k="'+k+'" data-id="'+esc(m.id)+'" title="Elimina" aria-label="Elimina la voce">'+svg('cestino',2.1)+'</button></span>' : '')+
+        '</div>').join('');
+    return '<div class="sl-lista">'+(righe || '<div class="sl-vuoto">'+(k==='incassi'? 'Ancora nessun incasso.' : k==='dirette' ? 'Nessuna voce.' : 'Nessuna spesa.')+'</div>')+'</div>'+
+      (scrive? '<div class="sl-form" data-k="'+k+'" role="group" aria-label="Aggiungi una voce">'+campiMov('ct_'+k, null, ph)+
+          '<button class="btn primary sl-add" data-action="conti-add" data-pid="'+pid+'" data-k="'+k+'">'+svg('plus',2.4)+'<span>Aggiungi</span></button>'+
+          (k!=='incassi' ? sceltaPersona('ct_'+k+'_a', k, null) : '')+
+        '</div>' : '');
   };
+  const sezione = (k, titolo, sotto, spiega, ph) =>
+    '<section class="sl-sez sl-'+k+'" aria-labelledby="sl_t_'+k+'">'+
+      '<header class="sl-sez-h"><span class="sl-sic">'+svg(ICONE_MOV[k], 2)+'</span>'+
+        '<div class="sl-sez-t"><h4 id="sl_t_'+k+'">'+titolo+(sotto ? ' <small>'+sotto+'</small>' : '')+'</h4>'+(spiega ? '<p>'+spiega+'</p>' : '')+'</div>'+
+        '<span class="sl-tot">Totale <b class="mono">'+euro(totDi(k))+'</b></span></header>'+
+      movimenti(k, ph)+
+    '</section>';
+  const testa = (titolo, sotto) => '<div class="sl-testa"><span class="sl-tic">'+svg('euro',2)+'</span><div><h3>'+titolo+'</h3><div class="sub-t">'+sotto+'</div></div></div>';
+  const privacy = '<div class="sl-privacy">'+svg('info',2)+'<span>'+(sonoAdmin
+        ? 'Li vedi tu e chi ha il permesso «Vedere i soldi»: gli altri non sanno nemmeno che ci sono.'
+        : 'Li vedi perché l’amministratore ti ha dato il permesso di vedere i soldi.')+'</span></div>';
+  const kpi = (cls, ic, et, v, tip) => '<div class="sl-k '+cls+'"'+(tip ? ' title="'+esc(tip)+'"' : '')+'><span class="sl-ket">'+svg(ic,2)+et+'</span><b class="mono">'+v+'</b></div>';
   if(p.personale){
-    modale('<h3>Spese</h3><div class="sub-t">'+esc(p.nome)+' · progetto personale</div>'+
-      '<div class="modal-b"><div class="conti-top uno"><div><span>Spese totali</span><b class="mono">'+euro(r.sp)+'</b></div></div>'+
-        movimenti('spese', 'Es. noleggio, materiali, viaggio')+
-      '</div><div class="modal-f"><button class="btn" data-action="conti-fatto">Fatto</button></div>', 'conti-m');
+    modale(testa('Spese', esc(p.nome)+' · progetto personale')+
+      '<div class="modal-b sl">'+
+        '<div class="sl-kpi uno">'+kpi('', 'portafoglio', 'Spese totali', euro(r.sp))+'</div>'+
+        sezione('spese', 'Spese', '', '', 'Es. noleggio, materiali, viaggio')+
+      '</div><div class="modal-f"><button class="btn primary" data-action="conti-fatto">'+svg('check')+'Fatto</button></div>', 'conti-m');
     return;
   }
-  modale('<h3>Soldi del lavoro</h3><div class="sub-t">'+esc(p.nome)+(p.cliente? ' · '+esc(p.cliente) : '')+'</div>'+
-    '<div class="modal-b">'+
-      '<div class="conti-top">'+
-        '<div><span>Preventivo</span><b class="mono">'+euro(r.prev)+'</b></div>'+
-        '<div><span>Incassato</span><b class="mono">'+euro(r.inc)+'</b></div>'+
-        '<div><span>Da incassare</span><b class="mono'+(r.resta>0?' da-inc':'')+'">'+euro(r.resta)+'</b></div>'+
-        '<div><span>Margine</span><b class="mono">'+euro(r.margine)+'</b></div>'+
+  const mostraDir = personeOrg().length || (c.dirette||[]).length || nomiEsterniUsati().length || scrive;
+  modale(testa('Soldi del lavoro', esc(p.nome)+(p.cliente? ' · '+esc(p.cliente) : ''))+
+    '<div class="modal-b sl">'+
+      '<div class="sl-kpi">'+
+        kpi('', 'file', 'Preventivo', euro(r.prev), 'Concordato con il cliente')+
+        kpi('inc', 'incasso', 'Incassato', euro(r.inc), 'Somma degli incassi ricevuti')+
+        kpi('da'+(r.resta>0 ? ' attivo' : ''), 'clessidra', 'Da incassare', euro(r.resta), 'Preventivo meno incassato')+
+        kpi('marg'+(r.margine<0 ? ' neg' : ''), 'grafico', 'Margine', euro(r.margine), 'Preventivo (o incassato) meno spese')+
       '</div>'+
-      (scrive? '<div class="field"><label>Preventivo</label><div class="conti-prev">'+
-          '<input id="ct_prev" inputmode="decimal" value="'+(r.prev!=null? esc(String(r.prev).replace('.',',')) : '')+'" placeholder="€ 0">'+
-          '<button class="btn sm" data-action="conti-prev" data-pid="'+pid+'">'+svg('check')+'Salva</button></div></div>' : '')+
-      '<div class="lbl" style="margin:6px 0 0">Incassi</div>'+movimenti('incassi', 'Es. acconto 30%')+
-      (personeOrg().length || (c.dirette||[]).length ? '<div class="lbl" style="margin:10px 0 0">Fatturato dai collaboratori al cliente</div>'+
-        '<div class="mov-spiega">Quando un collaboratore fa lui la fattura al cliente: non è un tuo incasso né una tua spesa, ma lui lo trova tra i suoi guadagni.</div>'+
-        movimenti('dirette', 'Es. riprese con il drone') : '')+
-      '<div class="lbl" style="margin:10px 0 0">Spese</div>'+movimenti('spese', 'Es. noleggio, collaboratore')+
-      '<div class="nota-box" style="margin-top:6px">'+(sonoAdmin
-        ? 'Li vedi tu e chi ha il permesso «Vedere i soldi»: gli altri non sanno nemmeno che ci sono.'
-        : 'Li vedi perché l’amministratore ti ha dato il permesso di vedere i soldi.')+'</div>'+
-    '</div><div class="modal-f"><button class="btn" data-action="conti-fatto" data-pid="'+pid+'">Fatto</button></div>', 'conti-m');
+      (scrive? '<div class="sl-prev"><label for="ct_prev">Preventivo</label><div class="conti-prev">'+
+          '<label class="sl-f sl-f-i"><span class="sl-eur" aria-hidden="true">€</span><input id="ct_prev" inputmode="decimal" value="'+(r.prev!=null? esc(String(r.prev).replace('.',',')) : '')+'" placeholder="0,00"></label>'+
+          '<button class="btn" data-action="conti-prev" data-pid="'+pid+'">'+svg('check')+'Salva</button></div></div>' : '')+
+      sezione('incassi', 'Incassi', '', '', 'Es. acconto 30%')+
+      (mostraDir ? sezione('dirette', 'Collaboratori', 'Fatturati al cliente',
+        'Quando un collaboratore fattura al cliente: non è un tuo incasso né una tua spesa, ma lui lo trova tra i suoi guadagni.', 'Es. riprese con il drone') : '')+
+      sezione('spese', 'Spese', '', '', 'Es. noleggio, attrezzatura, collaboratore')+
+      privacy+
+    '</div><div class="modal-f"><button class="btn primary" data-action="conti-fatto" data-pid="'+pid+'">'+svg('check')+'Fatto</button></div>', 'conti-m');
+  if(contiNuovo){ const n = document.querySelector('.sl-riga.nuovo'); contiNuovo = null; if(n && n.scrollIntoView) n.scrollIntoView({block:'nearest'}); }
 }
 
 /* ============ DATE DEL LAVORO ============ */
@@ -10871,14 +11138,17 @@ function cartaPagati(){
   if(!vedeSoldi()) return '';
   const tutte = [], dirette = [];
   state.progetti.forEach(p=>{ const c = state.conti && state.conti[p.id]; if(!c) return;
-    (c.spese||[]).forEach(m=>{ if(m.a && /^\d{4}-\d{2}-\d{2}$/.test(String(m.d||''))) tutte.push({d:m.d, importo:Number(m.importo)||0, a:m.a}); });
-    (c.dirette||[]).forEach(m=>{ if(m.a && /^\d{4}-\d{2}-\d{2}$/.test(String(m.d||''))) dirette.push({d:m.d, importo:Number(m.importo)||0, a:m.a}); }); });
+    /* v98: anche i nomi esterni (m.an), raggruppati per nome */
+    const chiK = m => m.a ? m.a : (m.an ? 'n:'+String(m.an).trim().toLowerCase() : '');
+    (c.spese||[]).forEach(m=>{ if(chiK(m) && /^\d{4}-\d{2}-\d{2}$/.test(String(m.d||''))) tutte.push({d:m.d, importo:Number(m.importo)||0, a:chiK(m), an:m.an}); });
+    (c.dirette||[]).forEach(m=>{ if(chiK(m) && /^\d{4}-\d{2}-\d{2}$/.test(String(m.d||''))) dirette.push({d:m.d, importo:Number(m.importo)||0, a:chiK(m), an:m.an}); }); });
+  const nomeK = (k, l) => k.indexOf('n:')===0 ? ((l.find(r=>r.a===k)||{}).an || 'Collaboratore') : (nomePagato(k) || 'Collaboratore');
   let h = '<div class="card" id="cartaPagati">'+pfTesta('users','Pagato ai collaboratori','Quanto hai pagato a chi lavora con te. Ognuno vede la sua parte nel suo profilo.');
   if(!tutte.length && !dirette.length) return h+'<div class="hint" style="margin:0">Quando segni una spesa in un lavoro, scegli <b>Pagata a</b>: qui vedi quanto hai pagato a ognuno, e lui lo vede nel suo profilo.</div></div>';
   const da = inizioPeriodo(periodoPag), oggi = isoDi(OGGI);
   const righe = tutte.filter(r=>r.d>=da && r.d<=oggi), tot = righe.reduce((n,r)=>n+r.importo, 0);
   const per = {}; righe.forEach(r=>{ per[r.a] = (per[r.a]||0) + r.importo; });
-  const voci = Object.keys(per).map(id=>({n:nomePagato(id) || 'Collaboratore', v:per[id]})).sort((a,b)=>b.v-a.v);
+  const voci = Object.keys(per).map(id=>({n:nomeK(id, righe), v:per[id]})).sort((a,b)=>b.v-a.v);
   h += sceltaPeriodo('periodo-pag', periodoPag)+
     '<div class="comp-tot"><span>Pagato '+esc(fraseePeriodo(periodoPag).toLowerCase())+'</span><b class="mono">'+euro(tot)+'</b></div>'+
     graficoComp(righe, periodoPag)+(voci.length ? '<div class="lbl" style="margin:14px 0 6px">A chi</div>'+barreComp(voci) : '');
@@ -10887,7 +11157,7 @@ function cartaPagati(){
   if(totDir){
     const perD = {}; dir.forEach(r=>{ perD[r.a] = (perD[r.a]||0) + r.importo; });
     h += '<div class="lbl" style="margin:16px 0 6px">Fatturato da loro al cliente · '+esc(euro(totDir))+'</div>'+
-      barreComp(Object.keys(perD).map(id=>({n:nomePagato(id) || 'Collaboratore', v:perD[id]})).sort((a,b)=>b.v-a.v));
+      barreComp(Object.keys(perD).map(id=>({n:nomeK(id, dir), v:perD[id]})).sort((a,b)=>b.v-a.v));
   }
   return h+'</div>';
 }
@@ -11374,7 +11644,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v97';
+const VERSIONE = 'v98';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -12867,8 +13137,16 @@ function apriEdit(ctx){
   let campoHtml;
   if(tipo==='utente'){
     const scelti = (!adminQui(p) && p)? state.utenti.filter(u=>p.team.includes(u.id)) : personeOrg().concat([U(state.utente)]);
-    campoHtml = '<select id="ed_val">'+scelti.map(u=>'<option value="'+u.id+'"'+(u.id===valore?' selected':'')+'>'+
-      esc(u.nome)+' — '+esc(u.ruolo)+'</option>').join('')+'</select>';
+    /* v98: il responsabile di una task puo' anche essere qualcuno che non e' su FOSS */
+    const conEst = ctx.t==='sub' && ctx.k==='assegnato' && !state.ospite;
+    const est = conEst ? Object.keys(p.esterni||{}).filter(isEst).map(id=>U(id)) : [];
+    if(conEst && isEst(valore) && !est.some(u=>u.id===valore)) est.push(U(valore));
+    campoHtml = '<select id="ed_val">'+scelti.concat(est).map(u=>'<option value="'+u.id+'"'+(u.id===valore?' selected':'')+'>'+
+      esc(u.nome)+' — '+esc(u.ruolo)+'</option>').join('')+'</select>'+
+      (conEst ? '<div class="ass-est" style="border:0;padding:8px 0 0"><label for="ed_est">Oppure scrivi il nome di chi non è su FOSS</label>'+
+        '<input id="ed_est" class="ed-est" maxlength="60" placeholder="Es. Marco Rossi" autocomplete="off" list="ed_est_l">'+
+        '<datalist id="ed_est_l">'+nomiEsterniUsati().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'+
+        '<span class="ass-est-n">Non riceve avvisi e non entra nel lavoro: serve solo a sapere chi la fa.</span></div>' : '');
   } else if(tipo==='opt'){
     campoHtml = '<select id="ed_val">'+opzioni.map(o=>'<option value="'+o[0]+'"'+(o[0]===valore?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
   } else if(tipo==='data'){
@@ -12902,12 +13180,14 @@ function apriDataVoce(p, sid, i){
   const s = p && p.subs.find(x=>x.id===sid); const it = s && s.items[Number(i)]; if(!it) return;
   const dd = D({id:s.id, i:String(i)});
   modale('<h3>Scadenza della subtask</h3><div class="sub-t">'+esc(it.t)+'</div><div class="modal-b">'+
-    '<div class="field"><label>Giorno</label><input id="vd_mod" type="date" value="'+esc(it.d||'')+'"></div></div>'+
+    '<div class="griglia2 stretta"><div class="field"><label>Giorno</label><input id="vd_mod" type="date" value="'+esc(it.d||'')+'"></div>'+
+      '<div class="field"><label>Ora (facoltativa)</label><input id="vd_ora" type="time" value="'+esc(oraVoce(it))+'"></div></div></div>'+
     '<div class="modal-f">'+(it.d? '<button class="btn ghost" data-action="togli-data-voce" '+dd+'>Togli la scadenza</button><span class="spacer"></span>' : '')+
     '<button class="btn ghost" data-action="chiudi-modale">Annulla</button>'+
     '<button class="btn primary" data-action="data-voce-ok" '+dd+'>'+svg('check')+'Salva</button></div>');
   /* v96: sul computer il giorno si scrive subito, Invio salva */
-  const n = el('vd_mod');
+  const n = el('vd_mod'), no = el('vd_ora');
+  if(no) no.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); const b = document.querySelector('[data-action="data-voce-ok"]'); if(b) b.click(); } });
   if(n){ n.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); const b = document.querySelector('[data-action="data-voce-ok"]'); if(b) b.click(); } });
          if(!suTocco()) setTimeout(()=>{ try{ n.focus(); }catch(e){} }, 60); }
 }
@@ -12915,30 +13195,9 @@ function apriDataVoce(p, sid, i){
    la pagina (un aggiornamento dal team, un salvataggio) il campo spariva mentre sceglievi e la data non si salvava.
    Ora sul computer il calendario a comparsa sta fuori dalla pagina, attaccato al <body>, e la data va alla subtask
    ritrovata per id; su tablet e telefono (e dove il calendario a comparsa non c'e') si apre la finestra col campo data. */
-function scegliDataVoce(p, sid, i, ancora){
-  const s = p && p.subs.find(x=>x.id===sid), it = s && s.items[Number(i)]; if(!it) return;
-  const vecchio = el('voceCal'); if(vecchio) vecchio.remove();
-  /* Safari e l'app FOSS per Mac (stesso motore, WebKit) non aprono il calendario di un campo nascosto: la finestra */
-  const webkit = !!window.fossDesktop || (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox/.test(navigator.userAgent));
-  if(suTocco() || webkit || !ancora || typeof HTMLInputElement.prototype.showPicker !== 'function'){ apriDataVoce(p, sid, i); return; }
-  const prima = it.d || '', vid = it.id, pid = p.id;
-  const r = ancora.getBoundingClientRect(), n = document.createElement('input');
-  n.type = 'date'; n.id = 'voceCal'; n.value = prima; n.tabIndex = -1; n.setAttribute('aria-hidden', 'true');
-  n.style.cssText = 'position:fixed;left:'+Math.round(r.left)+'px;top:'+Math.round(r.bottom)+'px;width:'+Math.max(40, Math.round(r.width))+'px;height:2px;opacity:0;border:0;padding:0;margin:0;pointer-events:none;z-index:-1';
-  document.body.appendChild(n);
-  n.addEventListener('change', ()=>{
-    const v = n.value;
-    setTimeout(()=>{ if(n.isConnected) n.remove(); }, 0);
-    const pr = state.progetti.find(x=>x.id===pid), ss = pr && pr.subs.find(x=>x.id===sid);
-    const cur = ss && ((vid && ss.items.find(x=>x.id===vid)) || ss.items[Number(i)]);
-    if(!cur || (cur.d||'') === v || bloccato(pr)) return;
-    snap('Data di «'+cur.t+'»');
-    if(/^\d{4}-\d{2}-\d{2}$/.test(v)) cur.d = v; else delete cur.d;
-    logga(pr, 'Scadenza di <b>'+esc(cur.t)+'</b>: '+(cur.d? esc(dataVoce(cur).t) : 'tolta'));
-    render();
-  });
-  try{ n.showPicker(); }
-  catch(e){ n.remove(); apriDataVoce(p, sid, i); }
+function scegliDataVoce(p, sid, i){
+  /* v98: giorno e ora insieme, quindi sempre la finestra: il calendario a comparsa (v95) non ha l'ora */
+  apriDataVoce(p, sid, i);
 }
 function scegliDataConsegna(p, ancora){
   /* v91: su tablet e telefono (e iPad con trackpad) un calendario invisibile non si apre: uso la finestra con il campo data */
@@ -12973,6 +13232,9 @@ function applicaEdit(){
   const p = Pdi(ctx); if(!p) return;
   const n = el('ed_val'), r = el('ed_rte');
   let v = r ? r.innerHTML.replace(/<(?!\/?(b|strong|u|i|em|br|div)\b)[^>]*>/gi,'') : (n? n.value : '');
+  /* v98: nome scritto a mano per il responsabile della task */
+  const nEst = el('ed_est');
+  if(nEst && ctx.t==='sub' && ctx.k==='assegnato' && String(nEst.value||'').trim()) v = idEsterno(p, nEst.value);
   if(!r && !String(v).trim() && ctx.k!=='nota'){ toast('Il campo non può restare vuoto.','warn','Manca il valore'); return; }
   taskInProva = null;                 // salvata: la task nuova resta
 
@@ -13015,7 +13277,7 @@ function applicaEdit(){
       s.assegnato = v;
       azione('<b>'+esc(s.titolo)+'</b> assegnato a '+esc(U(v).nome)+' — '+esc(p.nome));
       logga(p, esc(s.titolo)+' assegnato a '+esc(U(v).nome), true);
-      notifica('Ti è stato assegnato <b>'+esc(s.titolo)+'</b> su '+esc(p.nome), p.id, s.fase, 'users');
+      if(!isEst(v)) notifica('Ti è stato assegnato <b>'+esc(s.titolo)+'</b> su '+esc(p.nome), p.id, s.fase, 'users');
       toast(s.titolo+' → '+U(v).nome,'ok','Assegnato');
     } else {
       snap('Rinomina di «'+s.titolo+'»');
@@ -13495,14 +13757,16 @@ document.addEventListener('click', function(e){
       const s = p && p.subs.find(x=>x.id===t.dataset.id); const it = s && s.items[Number(t.dataset.i)]; if(!it) break;
       const v = (el('vd_mod')||{}).value || '';
       if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ toast('Scegli un giorno.','warn','Manca la data'); const n = el('vd_mod'); if(n) n.focus(); break; }
+      const o = (el('vd_ora')||{}).value || '';
       snap('Data di «'+it.t+'»'); it.d = v;
+      if(/^([01]\d|2[0-3]):[0-5]\d$/.test(o)) it.ora = o; else delete it.ora;
       logga(p, 'Scadenza di <b>'+esc(it.t)+'</b>: '+esc(dataVoce(it).t));
       chiudiModale(); render(); break; }
     case 'togli-data-voce':{
       chiudiModale();
       const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
       const it = s.items[Number(t.dataset.i)]; if(!it || !it.d) break;
-      snap('Data tolta da «'+it.t+'»'); delete it.d; render(); break; }
+      snap('Data tolta da «'+it.t+'»'); delete it.d; delete it.ora; render(); break; }
     case 'menu-voce':{
       const riga = t.closest('.chk'); if(!riga) break;
       const r = t.getBoundingClientRect();
@@ -14054,6 +14318,17 @@ document.addEventListener('click', function(e){
 
     case 'ass-annulla': state.assBozza = null; chiudiModale(); break;
 
+    /* v98: una persona che non e' su FOSS, scritta a mano */
+    case 'ass-est':{
+      const b = state.assBozza; if(!b) break;
+      const pp = state.progetti.find(x=>x.id===b.pid); const n = el('ass_est'); if(!pp || !n) break;
+      const nome = String(n.value||'').replace(/\s+/g,' ').trim();
+      if(!nome){ toast('Scrivi il nome della persona.','warn','Manca il nome'); n.focus(); break; }
+      if(b.sel.length >= MAX_ASS){ toast('Al massimo '+MAX_ASS+' persone per subtask: togline una prima.','warn','Già tre'); break; }
+      const id = idEsterno(pp, nome);
+      if(b.sel.indexOf(id) < 0) b.sel.push(id);
+      modaleAssegna(); break; }
+
     case 'ass-mail':{
       const b = state.assBozza; if(!b) break;
       b.mail = !b.mail; modaleAssegna(); break; }
@@ -14068,18 +14343,18 @@ document.addEventListener('click', function(e){
       snap('Assegnazione di «'+it2.t+'»');
       assMetti(it2, b.sel);
       const nuovi = assDi(it2).filter(x=>prima.indexOf(x)<0);
-      nuovi.forEach(uid=>{ if(pp.team.indexOf(uid)<0) pp.team.push(uid); });
+      nuovi.forEach(uid=>{ if(!isEst(uid) && pp.team.indexOf(uid)<0) pp.team.push(uid); });
       const nomi = l => l.map(id=>'<b>'+esc(U(id).nome)+'</b>').join(', ');
       if(assDi(it2).length){
         azione('<b>'+esc(it2.t)+'</b> assegnata a '+nomi(assDi(it2))+' — '+esc(pp.nome));
         logga(pp,'<b>'+esc(it2.t)+'</b> assegnata a '+nomi(assDi(it2)));
-        if(nuovi.length) notifica('Ti è stata assegnata <b>'+esc(it2.t)+'</b> in '+esc(s2.titolo), pp.id, s2.fase, 'user');
+        if(nuovi.some(x=>!isEst(x))) notifica('Ti è stata assegnata <b>'+esc(it2.t)+'</b> in '+esc(s2.titolo), pp.id, s2.fase, 'user');
       } else {
         azione('<b>'+esc(it2.t)+'</b> non è più assegnata a nessuno — '+esc(pp.nome));
         logga(pp,'<b>'+esc(it2.t)+'</b> lasciata senza assegnatario');
       }
       render();
-      const via = nuovi.filter(x=>x!==state.utente);
+      const via = nuovi.filter(x=>x!==state.utente && !isEst(x));
       if(b.mail && via.length) mandaBusta(pp.id, via, 'assegnata');
       break; }
 
@@ -14622,15 +14897,20 @@ document.addEventListener('click', function(e){
       const k = kConti(t.dataset.k);
       const imp = numeroDa(el('ct_'+k+'_i').value);
       if(!imp || imp<=0){ toast('Scrivi l’importo.','warn','Manca l’importo'); const i = el('ct_'+k+'_i'); if(i) i.focus(); break; }
-      const chi = k!=='incassi' && el('ct_'+k+'_a') ? el('ct_'+k+'_a').value : '';
-      if(k==='dirette' && !(chi && personeOrg().some(u=>u.id===chi))){ toast('Scegli il collaboratore che ha fatto la fattura.','warn','Manca chi'); const i = el('ct_dirette_a'); if(i) i.focus(); break; }
+      /* v98: chi puo' essere una persona su FOSS o un nome scritto a mano */
+      const chi = k!=='incassi' ? (leggiChi('ct_'+k+'_a') || {}) : {};
+      if(k==='dirette' && !chi.a && !chi.an){ toast('Scrivi o scegli chi ha fatto la fattura.','warn','Manca chi'); const i = el('ct_dirette_a'); if(i) i.focus(); break; }
+      /* v98: niente doppioni se il tasto viene premuto due volte di fila */
+      const firma = [p.id, k, el('ct_'+k+'_d').value, imp, (el('ct_'+k+'_n').value||'').trim(), chi.a||chi.an||''].join('|');
+      if(contiUltimo && contiUltimo.f === firma && Date.now() - contiUltimo.t < 1500) break;
+      contiUltimo = {f:firma, t:Date.now()};
       const c = contiDi(p.id, true);
       if(k==='dirette' && !Array.isArray(c.dirette)) c.dirette = [];
       const mv = {id:({spese:'x', incassi:'i', dirette:'f'})[k]+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
                  d:el('ct_'+k+'_d').value || isoDi(OGGI), importo:imp, nota:(el('ct_'+k+'_n').value||'').trim()};
       /* v85: la spesa pagata a un collaboratore: lui la vede nel suo profilo («Guadagnato lavorando insieme») */
-      if(chi && personeOrg().some(u=>u.id===chi)) mv.a = chi;
-      c[k].push(mv);
+      metteChi(mv, chi);
+      c[k].push(mv); contiNuovo = mv.id;
       azione(NOMI_MOV[k]+' di '+esc(euro(imp))+' su <b>'+esc(p.nome)+'</b>');
       modaleConti(p.id); render();
       break; }
@@ -14643,10 +14923,11 @@ document.addEventListener('click', function(e){
       const c = contiDi(p.id); const m = c && (c[contiMod.k]||[]).find(x=>x.id===contiMod.id); if(!m){ contiMod = null; modaleConti(p.id); break; }
       const imp = numeroDa(el('ct_mod_i').value);
       if(!imp || imp<=0){ toast('Scrivi l’importo.','warn','Manca l’importo'); el('ct_mod_i').focus(); break; }
-      const chiM = el('ct_mod_a') ? el('ct_mod_a').value : '', okChi = chiM && personeOrg().some(u=>u.id===chiM);
-      if(contiMod.k === 'dirette' && !okChi){ toast('Scegli il collaboratore che ha fatto la fattura.','warn','Manca chi'); break; }
+      const chiM = contiMod.k !== 'incassi' ? leggiChi('ct_mod_a') : null;
+      if(contiMod.k === 'dirette' && !(chiM && (chiM.a || chiM.an))){ toast('Scrivi o scegli chi ha fatto la fattura.','warn','Manca chi'); const i = el('ct_mod_a'); if(i) i.focus(); break; }
       m.d = el('ct_mod_d').value || m.d || isoDi(OGGI); m.importo = imp; m.nota = (el('ct_mod_n').value||'').trim();
-      if(contiMod.k !== 'incassi' && el('ct_mod_a')){ if(okChi) m.a = chiM; else delete m.a; }
+      if(chiM) metteChi(m, chiM);
+      contiNuovo = m.id;
       azione(NOMI_MOV[contiMod.k]+' corretto: '+esc(euro(imp))+' su <b>'+esc(p.nome)+'</b>');
       contiMod = null; modaleConti(p.id); render();
       break; }
@@ -15540,6 +15821,12 @@ document.addEventListener('change', function(e){
   if(e.target.dataset && e.target.dataset.allegaSp){ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) allegaAlloSpazio(e.target.dataset.allegaSp, f); }
   if(e.target.dataset && e.target.dataset.allega){ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) allegaAlLavoro(e.target.dataset.allega, f); }
 });
+/* v98: Invio nel nome di una persona esterna = «Aggiungi» */
+document.addEventListener('keydown', function(e){
+  if(e.key!=='Enter' || e.isComposing || !e.target || e.target.id!=='ass_est') return;
+  e.preventDefault(); e.stopPropagation();
+  const b = document.querySelector('[data-action="ass-est"]'); if(b) b.click();
+}, true);
 document.addEventListener('keydown', function(e){
   const c = e.target && e.target.dataset && e.target.dataset.cl;
   if(!c || e.key!=='Enter') return;
@@ -15869,7 +16156,7 @@ document.addEventListener('change', function(e){
     const s = p.subs.find(x=>x.id===e.target.dataset.id), it = s && s.items[Number(e.target.dataset.i)]; if(!it) return;
     const v = e.target.value;
     snap('Data di «'+it.t+'»');
-    if(/^\d{4}-\d{2}-\d{2}$/.test(v)) it.d = v; else delete it.d;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(v)) it.d = v; else { delete it.d; delete it.ora; }
     logga(p, 'Scadenza di <b>'+esc(it.t)+'</b>: '+(it.d? esc(dataVoce(it).t) : 'tolta'));
     render(); return;
   }
@@ -16656,7 +16943,7 @@ async function caricaCloud(){
        "senza account", cosi' non diventano tutte me. */
     const noti = {}; state.utenti.forEach(u=>noti[u.id]=1);
     const citati = {};
-    const cita = x => { if(x && !noti[x]) citati[x] = 1; };
+    const cita = x => { if(x && !noti[x] && !isEst(x)) citati[x] = 1; };
     state.progetti.forEach(p=>{
       (p.team||[]).forEach(cita);
       Object.keys(p.faseAss||{}).forEach(k=>cita(p.faseAss[k]));
