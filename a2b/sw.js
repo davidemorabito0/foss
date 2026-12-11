@@ -1,6 +1,6 @@
 /* A2B · lavoratore in background (solo quando l'app è online con Supabase).
  * Tiene in memoria i file dell'app per aprirla subito; i dati arrivano sempre freschi dal server. */
-const VERSIONE = 'a2b-0.1.0';
+const VERSIONE = 'a2b-0.1.1';
 const FILE = [
   './', './index.html', './manifest.json', './css/a2b.css',
   './js/config.js', './js/motore-prova.js', './js/prova-gente.js', './js/foto-finte.js', './js/icone.js', './js/base.js',

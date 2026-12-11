@@ -314,7 +314,7 @@
 
     F.conta_profili = function (p) {
       const u = io(p.p_come);
-      return candidati(u, p.p_valori).length;
+      return Math.min(candidati(u, p.p_valori).length, 1001); // come il database: si conta fino a 1001
     };
 
     F.vedi_profilo = function (p) {
@@ -531,7 +531,7 @@
 
     F.i_miei_bloccati = function (p) {
       const u = io(p.p_come);
-      return db.blocchi.filter((b) => b.autore === u && profilo(b.bloccato))
+      return db.blocchi.filter((b) => b.autore === u && profilo(b.bloccato) && !profilo(b.bloccato).sospeso)
         .sort((x, y) => (x.creato_il < y.creato_il ? 1 : x.creato_il > y.creato_il ? -1 : (x.bloccato < y.bloccato ? -1 : 1)))
         .map((b) => Object.assign(scheda(b.bloccato, u), { bloccato_il: b.creato_il }));
     };

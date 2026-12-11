@@ -308,21 +308,28 @@ end $$;
 
 -- Chi può comparire in «Scopri» per u: nelle voci scelte di uno stesso filtro basta averne una,
 -- tra filtri diversi servono tutti. Fuori chi u ha già visto, bloccato o con cui ha già una chat.
-create or replace function interno.candidati(u uuid, p_valori bigint[]) returns table (pid uuid, ultimo timestamptz)
+-- Prima chi è entrato più di recente. Ordine e limite stanno qui dentro: così il database scorre
+-- le persone dall'ultimo accesso e si ferma appena ne ha trovate abbastanza (veloce anche con 100.000 iscritti).
+drop function if exists interno.candidati(uuid, bigint[]);
+create or replace function interno.candidati(u uuid, p_valori bigint[], p_escludi uuid[], p_limite int)
+returns table (pid uuid, ultimo timestamptz)
 language sql stable set search_path = '' as $$
-  with sel as (
+  with sel as materialized (
     select v.filtro_id, array_agg(v.id) as ids
     from interno.filtri_valori v join interno.filtri f on f.id = v.filtro_id
     where v.id = any (coalesce(p_valori, '{}')) and v.attivo and f.attivo
     group by v.filtro_id
   )
   select p.id, p.ultimo_accesso from interno.profili p
-  where p.id <> u and p.completo and p.visibile and not p.sospeso
+  where p.completo and p.visibile and not p.sospeso and p.id <> u
+    and not (p.id = any (coalesce(p_escludi, '{}')))
     and not exists (select 1 from interno.scelte s where s.autore = u and s.destinatario = p.id)
     and not exists (select 1 from interno.blocchi b where b.autore = u and b.bloccato = p.id)
-    and not exists (select 1 from interno.chat c where (c.da = u and c.a = p.id) or (c.da = p.id and c.a = u))
+    and not exists (select 1 from interno.chat c where least(c.da, c.a) = least(u, p.id) and greatest(c.da, c.a) = greatest(u, p.id))
     and not exists (select 1 from sel where not exists (
       select 1 from interno.profili_filtri pf where pf.profilo_id = p.id and pf.valore_id = any (sel.ids)))
+  order by p.ultimo_accesso desc, p.id
+  limit p_limite
 $$;
 
 create or replace function interno.avvisa(p_utente uuid, p_tipo text, p_chat bigint) returns void
@@ -461,19 +468,17 @@ declare
   u uuid := interno.io(p_come);
 begin
   return coalesce((
-    select jsonb_agg(interno.scheda(x.pid, u) order by x.ultimo desc, x.pid)
-    from (select c.pid, c.ultimo from interno.candidati(u, p_valori) c
-          where not (c.pid = any (coalesce(p_escludi, '{}')))
-          order by c.ultimo desc, c.pid
-          limit least(greatest(coalesce(p_limite, 20), 1), 50)) x), '[]'::jsonb);
+    select jsonb_agg(interno.scheda(c.pid, u) order by c.ultimo desc, c.pid)
+    from interno.candidati(u, p_valori, p_escludi, least(greatest(coalesce(p_limite, 20), 1), 50)) c), '[]'::jsonb);
 end $$;
 
+-- Quante persone nuove ci sono con questi filtri. Si conta fino a 1001: oltre, l'app scrive «più di 1.000».
 create or replace function public.conta_profili(p_valori bigint[] default '{}', p_come uuid default null) returns int
 language plpgsql stable security definer set search_path = '' as $$
 declare
   u uuid := interno.io(p_come);
 begin
-  return (select count(*)::int from interno.candidati(u, p_valori));
+  return (select count(*)::int from interno.candidati(u, p_valori, '{}', 1001));
 end $$;
 
 -- Il profilo completo di una persona. Se è il mio: niente valutazioni.
@@ -494,7 +499,7 @@ begin
     return res || jsonb_build_object('valutazioni', null, 'mia_valutazione', null, 'scelta', null,
                                      'bloccato_da_me', false, 'chat', null);
   end if;
-  select * into c from interno.chat where (da = u and a = p_id) or (da = p_id and a = u);
+  select * into c from interno.chat where least(da, a) = least(u, p_id) and greatest(da, a) = greatest(u, p_id);
   return res || jsonb_build_object(
     'valutazioni', interno.riepilogo(p_id, u),
     'mia_valutazione', (select jsonb_build_object('voto', v.voto, 'commento', v.commento, 'data', v.aggiornato_il)
@@ -628,7 +633,7 @@ begin
   if exists (select 1 from interno.blocchi where autore = u and bloccato = p_id) then
     raise exception 'Hai bloccato questa persona: sbloccala per scriverle';
   end if;
-  select * into c from interno.chat where (da = u and a = p_id) or (da = p_id and a = u) for update;
+  select * into c from interno.chat where least(da, a) = least(u, p_id) and greatest(da, a) = greatest(u, p_id) for update;
   if found then
     if c.stato = 'in_attesa' and c.da = p_id then
       -- ti aveva già scritto: contattarla vuol dire accettare
@@ -838,7 +843,7 @@ begin
     select jsonb_agg(interno.scheda(b.bloccato, u) || jsonb_build_object('bloccato_il', b.creato_il)
                      order by b.creato_il desc, b.bloccato)
     from interno.blocchi b join interno.profili p on p.id = b.bloccato
-    where b.autore = u), '[]'::jsonb);
+    where b.autore = u and not p.sospeso), '[]'::jsonb);
 end $$;
 
 create or replace function public.elimina_account() returns void

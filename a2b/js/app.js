@@ -212,7 +212,7 @@
   function parti() {
     vista().innerHTML = A.caricamento('Apro A2B…');
     D.avvia().then(function () { app.storia = 0; app.mostra(); }, function (e) {
-      vista().innerHTML = A.vuoto('⚠️', 'Non riesco ad aprire A2B', e.message, '<button class="bottone primario" data-a="ricarica-pagina">Riprova</button>');
+      vista().innerHTML = A.vuoto('info', 'Non riesco ad aprire A2B', e.message, '<button class="bottone primario" data-a="ricarica-pagina">Riprova</button>');
     });
     if ('serviceWorker' in navigator && D.modo === 'vero' && location.protocol === 'https:') {
       try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* nelle anteprime non è permesso */ }

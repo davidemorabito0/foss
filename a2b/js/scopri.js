@@ -38,6 +38,7 @@
   function testoConteggio() {
     if (S.conteggio == null) return '&nbsp;';
     if (S.conteggio === 0) return 'Nessuna persona nuova con questi filtri';
+    if (S.conteggio > 1000) return 'Più di <b>1.000</b> persone nuove da scoprire';
     return '<b>' + S.conteggio + '</b> ' + (S.conteggio === 1 ? 'persona nuova da scoprire' : 'persone nuove da scoprire');
   }
   const contaPresto = A.ritarda(function () {

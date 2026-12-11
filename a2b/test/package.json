@@ -2,11 +2,14 @@
   "name": "a2b-prove",
   "private": true,
   "type": "module",
-  "description": "Prove di A2B: database (Postgres in memoria) e motore della modalità prova",
+  "description": "Prove di A2B: database (Postgres in memoria), motore della modalità prova e app nel browser",
   "scripts": {
-    "test": "node prova.mjs"
+    "test": "node prova.mjs && node mondo.mjs",
+    "app": "node app.cjs",
+    "carico": "node carico.mjs"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.2.17"
+    "@electric-sql/pglite": "0.2.17",
+    "axe-core": "4.14.1"
   }
 }

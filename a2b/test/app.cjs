@@ -1,0 +1,770 @@
+'use strict';
+// Prova dell'app nel browser: ogni schermata e ogni azione, su telefono e computer, chiaro e scuro.
+// Si lancia con:   cd a2b/test && node app.cjs            (serve Playwright con Chromium)
+//                  node app.cjs --foto /una/cartella     (salva anche le foto delle schermate)
+// Parte A: modalità prova, con le persone inventate.
+// Parte B: la versione «vera» con un Supabase finto (test/finto-supabase.js): accesso, iscrizione,
+//          password dimenticata, foto caricate, errori di rete.
+// Parte C: tutte le schermate a 7 larghezze, chiaro e scuro: niente esce dallo schermo, nessun errore.
+// Parte D: accessibilità (axe-core) su tutte le schermate, chiaro e scuro: testi leggibili, etichette, tastiera.
+const { chromium } = require('playwright');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const RADICE = path.join(__dirname, '..');
+const FOTO = process.argv.includes('--foto') ? process.argv[process.argv.indexOf('--foto') + 1] : null;
+const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+let BASE = '';
+
+let ok = 0, ko = 0;
+function vero(cond, cosa) { if (cond) ok++; else { ko++; console.log('  ✗ ' + cosa); } }
+const FILTRO = (process.argv.find((x) => /^--scena=/.test(x)) || '').slice(8);
+async function scena(nome, fn) {
+  if (FILTRO && !nome.toLowerCase().includes(FILTRO.toLowerCase())) return;
+  console.log('— ' + nome);
+  const prima = ko;
+  try { await fn(); } catch (e) {
+    ko++;
+    const righe = String(e.message).split('\n');
+    console.log('  ✗ la prova si è fermata: ' + righe[0] + ' ' + (righe.find((r) => /waiting for/.test(r)) || '').trim());
+  }
+  if (ko === prima) console.log('    ok');
+}
+
+function avviaServer() {
+  return new Promise((pronto) => {
+    const s = http.createServer((req, res) => {
+      const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      const f = path.join(RADICE, u === '/' ? 'index.html' : u);
+      if (!f.startsWith(RADICE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': TIPI[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      fs.createReadStream(f).pipe(res);
+    });
+    s.listen(0, '127.0.0.1', () => { BASE = 'http://127.0.0.1:' + s.address().port + '/'; pronto(s); });
+  });
+}
+
+/* ---------- aiuti ---------- */
+const PNG = fs.readFileSync(path.join(RADICE, 'icone', 'icona-512.png'));
+async function nuova(browser, opz) {
+  opz = opz || {};
+  const ctx = await browser.newContext({ viewport: opz.vista || { width: 390, height: 844 }, colorScheme: opz.scuro ? 'dark' : 'light',
+    hasTouch: !!opz.tocco, deviceScaleFactor: 1, locale: 'it-IT', timezoneId: 'Europe/Rome' });
+  // fuori dal computer si va solo verso i caratteri di Google; nella versione vera, Supabase è finto
+  await ctx.route(/^https:\/\//, (r) => {
+    const u = r.request().url();
+    if (/fonts\.(googleapis|gstatic)\.com/.test(u)) return r.continue();
+    if (opz.vera && /cdn\.jsdelivr\.net/.test(u)) {
+      if (opz.vera === 'senza-rete') return r.abort();
+      return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, 'finto-supabase.js'), 'utf8') });
+    }
+    if (opz.vera && /finto\.supabase\.co/.test(u)) return r.fulfill({ contentType: 'image/png', body: PNG });
+    return r.abort();
+  });
+  if (opz.vera) {
+    await ctx.route(/\/js\/config\.js$/, (r) => r.fulfill({ contentType: 'text/javascript',
+      body: "window.A2B_CONFIG = { nome: 'A2B', versione: 'prova', supabaseUrl: 'https://finto.supabase.co', supabaseChiave: 'chiave-pubblica-finta' };" }));
+  }
+  const p = await ctx.newPage();
+  p.errori = [];
+  p.on('pageerror', (e) => p.errori.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::/.test(m.text())) p.errori.push(m.text()); });
+  await p.goto(BASE + 'index.html' + (opz.hash || ''));
+  await p.waitForFunction(() => !document.querySelector('#vista > .caricamento'));
+  await attendi(p, 200);
+  return p;
+}
+const attendi = (p, ms) => p.waitForTimeout(ms || 350);
+const T = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+const tutti = (p, sel) => p.$$eval(sel, (x) => x.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+const hash = (p) => p.evaluate(() => location.hash);
+const api = (p, nome, par) => p.evaluate(([n, x]) => A2B.Dati.chiama(n, x || {}), [nome, par || {}]);
+const c = (p, sel) => p.$$eval(sel, (x) => x.length);
+async function vai(p, h) { await p.evaluate((x) => { location.hash = x; }, h); await attendi(p, 500); }
+async function conferma(p) { await p.click('.finestra [data-f="si"]'); await attendi(p, 500); }
+async function conToast(p, fn) {
+  await p.evaluate(() => { const t = document.getElementById('toast'); if (t) { t.textContent = ''; t.className = 'toast'; } });
+  await fn();
+  try { await p.waitForSelector('#toast.visibile', { timeout: 2500 }); } catch (e) { return ''; }
+  await attendi(p, 100);
+  return T(p, '#toast');
+}
+async function entra(p, nome) {
+  await p.evaluate(() => A2B.Dati.esci());
+  await p.waitForSelector('.persona-prova');
+  await p.click('.persona-prova:has(b:text-is("' + nome + '"))');
+  await p.waitForFunction(() => !document.body.classList.contains('fuori'));
+  await attendi(p, 500);
+}
+async function idDi(p, nome) {
+  return p.evaluate((n) => { const u = A2B.Dati.prova.persone().find((x) => (x.nome || 'Amministratore') === n); return u && u.id; }, nome);
+}
+async function foto(p, nome) { if (FOTO) await p.screenshot({ path: path.join(FOTO, nome + '.png') }); }
+async function trascina(p, sel, dx) {
+  const b = await p.locator(sel).boundingBox();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await p.mouse.move(x, y); await p.mouse.down();
+  for (let i = 1; i <= 12; i++) await p.mouse.move(x + (dx * i) / 12, y + i);
+  await p.mouse.up();
+  await attendi(p, 600);
+}
+const senzaErrori = (p, dove) => vero(p.errori.length === 0, 'errori nella pagina (' + dove + '): ' + p.errori.slice(0, 3).join(' | '));
+
+/* =====================================================================
+ * PARTE A · modalità prova
+ * ===================================================================== */
+async function parteA(b) {
+  await scena('Entrata: si sceglie chi essere', async () => {
+    const p = await nuova(b);
+    vero((await c(p, '.persona-prova')) === 23, 'ci sono 22 persone e l\'amministratore');
+    vero(/Giulia/.test(await T(p, '.persona-prova.consigliata')), 'Giulia è la prima, consigliata');
+    vero(!!(await p.$('.persona-prova:has(b:text-is("Amministratore"))')), 'c\'è l\'amministratore');
+    vero(!!(await p.$('[data-a="prova-nuovo"]')) && !!(await p.$('[data-a="prova-ricomincia"]')), 'ci sono «crea un profilo» e «ricomincia»');
+    await foto(p, 'a01-entrata');
+    await p.click('.persona-prova.consigliata');
+    await attendi(p, 500);
+    vero((await hash(p)) === '#scopri', 'Giulia entra in Scopri');
+    senzaErrori(p, 'entrata');
+    await p.context().close();
+  });
+
+  await scena('Scopri: filtri, schede, swipe, annulla, foto, tastiera', async () => {
+    const p = await nuova(b);
+    await entra(p, 'Giulia');
+    const n0 = await api(p, 'conta_profili', { p_valori: [] });
+    vero((await T(p, '#conteggio')).includes(String(n0)), 'conteggio senza filtri: ' + n0);
+    await foto(p, 'a02-filtri');
+    await p.click('[data-a="scopri-voce"]:has-text("Silvia")'); await attendi(p);
+    const n2 = await api(p, 'conta_profili', { p_valori: [2] });
+    vero((await T(p, '#conteggio')).includes(String(n2)) && n2 < n0, 'con «Silvia»: ' + n2);
+    await p.click('[data-a="scopri-voce"]:has-text("Andrea")'); await attendi(p);
+    const n23 = await api(p, 'conta_profili', { p_valori: [2, 3] });
+    vero((await T(p, '#conteggio')).includes(String(n23)) && n23 > n2, 'con «Silvia» o «Andrea»: ' + n23);
+    await p.click('[data-a="scopri-cerca"]'); await attendi(p, 700);
+    await foto(p, 'a03-mazzo');
+    const attesi = (await api(p, 'cerca_profili', { p_valori: [2, 3], p_limite: 50 })).map((x) => x.nome);
+    let sopra = await T(p, '#mazzo .carta.sopra h2');
+    vero(sopra === attesi[0], 'la prima scheda è quella giusta: ' + sopra + ' / ' + attesi[0]);
+    vero((await c(p, '#mazzo .carta')) >= 2, 'si vedono le schede sotto');
+    vero(/\d/.test(await T(p, '#mazzo .carta.sopra .carta-meta')), 'sulla scheda c\'è la valutazione');
+
+    let t = await conToast(p, () => p.click('[data-a="scopri-si"]'));
+    vero(t.includes(sopra) && /preferiti/.test(t), 'cuore: «' + t + '»');
+    vero((await api(p, 'i_miei_preferiti')).some((x) => x.nome === sopra), sopra + ' è nei preferiti');
+    await p.click('[data-a="scopri-annulla"]'); await attendi(p, 600);
+    vero((await T(p, '#mazzo .carta.sopra h2')) === sopra, 'annulla: torna la stessa scheda');
+    vero(!(await api(p, 'i_miei_preferiti')).some((x) => x.nome === sopra), 'annulla: tolta dai preferiti');
+
+    await trascina(p, '#mazzo .carta.sopra', -40);
+    vero((await T(p, '#mazzo .carta.sopra h2')) === sopra, 'una spinta troppo corta non decide niente');
+    await trascina(p, '#mazzo .carta.sopra', -260);
+    vero((await api(p, 'i_miei_scartati')).some((x) => x.nome === sopra), 'trascinata a sinistra: ' + sopra + ' non si vedrà più');
+    sopra = await T(p, '#mazzo .carta.sopra h2');
+    await trascina(p, '#mazzo .carta.sopra', 260);
+    vero((await api(p, 'i_miei_preferiti')).some((x) => x.nome === sopra), 'trascinata a destra: ' + sopra + ' nei preferiti');
+
+    // le foto della scheda: tocco a destra = foto dopo
+    for (let i = 0; i < 4 && (await c(p, '#mazzo .carta.sopra .carta-barre i')) < 2; i++) { await p.click('[data-a="scopri-no"]'); await attendi(p, 500); }
+    if ((await c(p, '#mazzo .carta.sopra .carta-barre i')) >= 2) {
+      const r = await p.locator('#mazzo .carta.sopra').boundingBox();
+      await p.mouse.click(r.x + r.width * 0.85, r.y + r.height * 0.3); await attendi(p, 300);
+      const k = await p.$$eval('#mazzo .carta.sopra .carta-barre i', (x) => x.findIndex((e) => e.classList.contains('su')));
+      vero(k === 1, 'tocco a destra sulla foto: si passa alla seconda (' + k + ')');
+      await p.mouse.click(r.x + r.width * 0.15, r.y + r.height * 0.3); await attendi(p, 300);
+      const k2 = await p.$$eval('#mazzo .carta.sopra .carta-barre i', (x) => x.findIndex((e) => e.classList.contains('su')));
+      vero(k2 === 0, 'tocco a sinistra: si torna alla prima (' + k2 + ')');
+    }
+    sopra = await T(p, '#mazzo .carta.sopra h2');
+    await p.keyboard.press('ArrowRight'); await attendi(p, 600);
+    vero((await api(p, 'i_miei_preferiti')).some((x) => x.nome === sopra), 'freccia destra = preferito');
+    sopra = await T(p, '#mazzo .carta.sopra h2');
+    await p.keyboard.press('ArrowLeft'); await attendi(p, 600);
+    vero((await api(p, 'i_miei_scartati')).some((x) => x.nome === sopra), 'freccia sinistra = non lo vedo più');
+    await p.keyboard.press('Backspace'); await attendi(p, 600);
+    vero((await T(p, '#mazzo .carta.sopra h2')) === sopra, 'Backspace = annulla');
+    await p.keyboard.press('ArrowUp'); await attendi(p, 700);
+    vero((await hash(p)).startsWith('#persona-'), 'freccia su = apre il profilo');
+    await p.goBack(); await attendi(p, 600);
+    vero((await hash(p)) === '#scopri' && !!(await p.$('#mazzo .carta.sopra')), 'tornando indietro le schede sono ancora lì');
+    // tocco sulla parte bassa della scheda = profilo completo
+    const r = await p.locator('#mazzo .carta.sopra').boundingBox();
+    await p.mouse.click(r.x + r.width / 2, r.y + r.height * 0.9); await attendi(p, 700);
+    vero((await hash(p)).startsWith('#persona-'), 'tocco sulla scheda = profilo completo');
+    // fino in fondo al mazzo
+    await vai(p, '#scopri');
+    for (let i = 0; i < 30 && (await p.$('#mazzo .carta.sopra')); i++) { await p.click('[data-a="scopri-no"]'); await attendi(p, 330); }
+    vero(/visto tutti/i.test(await T(p, '#mazzo')), 'finite le schede: «Per ora hai visto tutti»');
+    await foto(p, 'a04-mazzo-finito');
+    senzaErrori(p, 'scopri');
+    await p.context().close();
+  });
+
+  await scena('Profilo di un\'altra persona: foto, voti, il mio voto, preferito, blocco, richiesta', async () => {
+    const p = await nuova(b);
+    await entra(p, 'Giulia');
+    const id = await idDi(p, 'Chiara');
+    await vai(p, '#persona-' + id);
+    await foto(p, 'a05-persona');
+    const v = await api(p, 'vedi_profilo', { p_id: id });
+    vero((await T(p, '.voti-numero')).replace(',', '.').startsWith(String(v.valutazioni.media)), 'la media giusta: ' + v.valutazioni.media);
+    vero((await T(p, '.pagina')).includes(v.valutazioni.numero + ' valutazioni'), 'quante valutazioni: ' + v.valutazioni.numero);
+    vero((await c(p, '.galleria-punti i')) === v.foto.length, 'un pallino per foto (' + v.foto.length + ')');
+    await p.hover('.galleria'); await p.click('.galleria-freccia.dx'); await attendi(p, 700);
+    vero((await p.$$eval('.galleria-punti i', (x) => x.findIndex((e) => e.classList.contains('su')))) === 1, 'freccia: seconda foto');
+    await p.$eval('#binario', (e) => e.scrollTo({ left: e.clientWidth * 2 })); await attendi(p, 700);
+    vero((await p.$$eval('.galleria-punti i', (x) => x.findIndex((e) => e.classList.contains('su')))) === 2, 'scorrendo col dito: terza foto');
+    const prima = await c(p, '.commento');
+    vero(prima === Math.min(5, v.valutazioni.commenti), 'i commenti più recenti: ' + prima);
+    if (await p.$('[data-a="persona-commenti"]')) {
+      await p.click('[data-a="persona-commenti"]'); await attendi(p, 500);
+      vero((await c(p, '.commento')) > prima, 'mostra altri commenti: ' + (await c(p, '.commento')));
+    }
+    // il mio voto
+    await p.locator('.voto-input').scrollIntoViewIfNeeded();
+    const s = await p.locator('.voto-input .stelle').boundingBox();
+    await p.mouse.click(s.x + s.width * 0.68, s.y + s.height / 2);
+    vero((await p.getAttribute('.voto-input', 'data-voto')) === '7', 'clic al 68% delle stelle = 7');
+    await p.keyboard.press('ArrowRight');
+    vero((await p.getAttribute('.voto-input', 'data-voto')) === '8', 'freccia = 8');
+    await p.fill('#modulo-voto textarea', 'Gentilezza e ironia: prova automatica');
+    let t = await conToast(p, () => p.click('#modulo-voto [type=submit]'));
+    vero(/salvat|voto/i.test(t), 'voto salvato: «' + t + '»');
+    const dopo = await api(p, 'vedi_profilo', { p_id: id });
+    vero(dopo.mia_valutazione && dopo.mia_valutazione.voto === 8, 'il voto è nel database');
+    vero((await T(p, '.mio-voto')).includes('8/10'), 'si vede «Il tuo voto 8/10»');
+    vero(/il tuo/i.test(await T(p, '.commento.mio')), 'il mio commento è segnato come mio');
+    await p.click('[data-a="voto-modifica"]'); await attendi(p, 400);
+    vero(!!(await p.$('#modulo-voto')), 'modifica il voto');
+    await p.click('[data-a="voto-annulla"]'); await attendi(p, 400);
+    await p.click('[data-a="voto-togli"]'); await conferma(p);
+    vero((await api(p, 'vedi_profilo', { p_id: id })).mia_valutazione === null, 'voto tolto');
+    // preferito dal profilo
+    await p.click('[data-a="persona-preferito"]'); await attendi(p, 500);
+    vero((await api(p, 'vedi_profilo', { p_id: id })).scelta === 'preferito', 'aggiunta ai preferiti dal profilo');
+    await p.click('[data-a="persona-preferito"]'); await attendi(p, 500);
+    vero((await api(p, 'vedi_profilo', { p_id: id })).scelta === null, 'tolta dai preferiti');
+    // blocco e sblocco
+    t = await conToast(p, async () => { await p.click('[data-a="persona-blocca"]'); await conferma(p); });
+    vero(/non lo saprà|non la saprà|blocc/i.test(t), 'blocco: «' + t + '»');
+    vero((await api(p, 'vedi_profilo', { p_id: id })).bloccato_da_me === true, 'bloccata nel database');
+    await p.click('[data-a="persona-sblocca"]'); await attendi(p, 600);
+    vero((await api(p, 'vedi_profilo', { p_id: id })).bloccato_da_me === false, 'sbloccata');
+    // richiesta di chat, poi ritirata
+    await p.locator('#modulo-richiesta textarea').scrollIntoViewIfNeeded();
+    vero(/vedrà la tua valutazione/i.test(await T(p, '#modulo-richiesta')), 'avvisa che Chiara vedrà la mia valutazione');
+    await p.fill('#modulo-richiesta textarea', 'Ciao Chiara! Prova automatica.');
+    await p.click('#modulo-richiesta [type=submit]'); await attendi(p, 800);
+    const h = await hash(p);
+    vero(/^#chat-\d+$/.test(h), 'dopo la richiesta si apre la chat: ' + h);
+    vero(/Richiesta inviata/.test(await T(p, '.piede-chat')), 'in fondo: «Richiesta inviata»');
+    vero(!(await p.$('#modulo-chat')), 'non si può scrivere altro finché non risponde');
+    await p.click('[data-a="chat-annulla"]'); await conferma(p);
+    vero(!(await api(p, 'le_mie_chat')).some((x) => x.altro && x.altro.id === id), 'richiesta ritirata');
+    senzaErrori(p, 'profilo di un\'altra persona');
+    await p.context().close();
+  });
+
+  await scena('Chat: richieste con il voto di chi scrive, rispondi, aspetta, blocca, scrivi', async () => {
+    const p = await nuova(b);
+    await entra(p, 'Giulia');
+    await vai(p, '#chat');
+    await foto(p, 'a06-chat');
+    const sez = await tutti(p, '.gruppo-chat h2');
+    vero(sez.length === 3 && /Richieste per te/.test(sez[0]) && /^Chat/.test(sez[1]) && /In attesa/.test(sez[2]), 'sezioni: ' + sez.join(' | '));
+    vero(/\d/.test(await T(p, '.riga-chat.richiesta:has-text("Federico")')), 'nella richiesta di Federico si vede il suo voto');
+    await p.click('.riga-chat.richiesta:has-text("Federico")'); await attendi(p, 700);
+    await foto(p, 'a07-richiesta');
+    const idF = await idDi(p, 'Federico');
+    const vf = await api(p, 'vedi_profilo', { p_id: idF });
+    vero((await T(p, '.richiesta-voto')).replace(',', '.').includes(String(vf.valutazioni.media)), 'la richiesta mostra il voto di Federico: ' + vf.valutazioni.media);
+    vero(/non saprà|Del blocco/i.test(await T(p, '#conversazione')), 'spiega che del blocco non saprà nulla');
+    await p.click('a.bottone:has-text("Lascia in attesa")'); await attendi(p, 500);
+    vero((await hash(p)) === '#chat' && !!(await p.$('.riga-chat.richiesta:has-text("Federico")')), 'lasciata in attesa: resta tra le richieste');
+    await p.click('.riga-chat.richiesta:has-text("Federico")'); await attendi(p, 600);
+    const t = await conToast(p, async () => { await p.click('[data-a="chat-blocca"]'); await conferma(p); });
+    vero(/non lo saprà/.test(t), 'blocco: «' + t + '»');
+    vero(!(await p.$('.riga-chat:has-text("Federico")')), 'Federico sparisce dalle chat di Giulia');
+    // rispondere a Marco
+    await p.click('.riga-chat.richiesta:has-text("Marco")'); await attendi(p, 600);
+    await p.click('[data-a="chat-accetta"]'); await attendi(p, 700);
+    vero(!!(await p.$('#modulo-chat')), 'dopo «Rispondi» si può scrivere');
+    await p.fill('#modulo-chat textarea', 'Ciao Marco, volentieri!');
+    await p.click('#modulo-chat [type=submit]'); await attendi(p, 600);
+    const bolle = await tutti(p, '.bolla.mia p');
+    vero(bolle[bolle.length - 1] === 'Ciao Marco, volentieri!', 'il messaggio compare');
+    vero(!(await p.isVisible('#barra')), 'sul telefono, dentro una chat, la barra in basso sparisce');
+    await p.click('[data-a="chat-menu"]'); await attendi(p, 400);
+    vero(/Vedi il profilo/.test(await T(p, '.finestra')) && /Blocca/.test(await T(p, '.finestra')), 'menu della chat: vedi il profilo, blocca');
+    await p.keyboard.press('Escape'); await attendi(p, 300);
+    vero(!(await p.$('.finestra')), 'Esc chiude il menu');
+    // la chat attiva con Luca: messaggi e spunte
+    await vai(p, '#chat');
+    await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 700);
+    vero((await c(p, '.bolla')) >= 7, 'la chat con Luca ha i suoi messaggi');
+    vero((await c(p, '.bolla.mia .spunte')) > 0, 'le spunte sui miei messaggi');
+    await foto(p, 'a08-conversazione');
+    vero((await api(p, 'le_mie_chat')).every((x) => !x.non_lette || x.altro.nome !== 'Luca'), 'aperta la chat, i messaggi di Luca sono letti');
+    senzaErrori(p, 'chat');
+    await p.context().close();
+  });
+
+  await scena('Blocco invisibile in una chat già aperta (Giulia blocca Luca)', async () => {
+    const p = await nuova(b);
+    await entra(p, 'Luca');
+    await vai(p, '#chat');
+    await p.click('.riga-chat:has-text("Giulia")'); await attendi(p, 600);
+    const elencoPrima = await T(p, '#elenco-chat');
+    await entra(p, 'Giulia');
+    await vai(p, '#chat');
+    await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 600);
+    await p.click('[data-a="chat-menu"]'); await attendi(p, 300);
+    await p.click('.finestra button:has-text("Blocca")'); await attendi(p, 300);
+    await conferma(p);
+    await entra(p, 'Luca');
+    await vai(p, '#chat');
+    vero((await T(p, '#elenco-chat')) === elencoPrima, 'Luca vede le sue chat identiche a prima');
+    await p.click('.riga-chat:has-text("Giulia")'); await attendi(p, 600);
+    vero(!!(await p.$('#modulo-chat')), 'Luca può ancora scrivere');
+    await p.fill('#modulo-chat textarea', 'Ci sei? (scritto dopo il blocco)');
+    await p.click('#modulo-chat [type=submit]'); await attendi(p, 600);
+    const mie = await tutti(p, '.bolla.mia p');
+    vero(mie[mie.length - 1] === 'Ci sei? (scritto dopo il blocco)', 'per Luca il messaggio è partito');
+    await entra(p, 'Giulia');
+    await vai(p, '#profilo');
+    vero(/Luca/.test(await T(p, '#lista-bloccati')), 'Luca è tra i bloccati di Giulia');
+    await p.click('#lista-bloccati [data-a="profilo-sblocca"]'); await attendi(p, 300);
+    if (await p.$('.finestra')) await conferma(p); else await attendi(p, 400);
+    await vai(p, '#chat');
+    await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 600);
+    vero(!(await T(p, '#conversazione')).includes('Ci sei?'), 'sbloccato Luca, Giulia non vedrà mai il messaggio scritto durante il blocco');
+    await entra(p, 'Amministratore');
+    const conv = (await api(p, 'admin_elenco_chat', {})).find((x) => [x.da.nome, x.a.nome].sort().join() === 'Giulia,Luca');
+    await vai(p, '#admin-conversazione-' + conv.id);
+    await foto(p, 'a09-admin-nascosto');
+    vero((await T(p, '.pagina')).includes('Ci sei?'), 'l\'amministratore vede anche il messaggio fermato dal blocco');
+    vero((await c(p, '.bolla.nascosta')) >= 1, 'ed è segnato come non consegnato');
+    senzaErrori(p, 'blocco invisibile');
+    await p.context().close();
+  });
+
+  await scena('Il mio profilo: valutazione mistero, modifica, pausa, bloccati, scartati, preferiti', async () => {
+    const p = await nuova(b);
+    await entra(p, 'Giulia');
+    await vai(p, '#profilo');
+    await foto(p, 'a10-profilo');
+    const testo = await T(p, '.pagina.profilo');
+    vero(/La tua valutazione è un mistero/.test(testo), 'il riquadro «mistero»');
+    vero(!/\/10|valutazioni ricevute|\d,\d/.test(testo), 'nessun numero dei miei voti');
+    const me = await p.evaluate(() => A2B.Dati.utente());
+    await vai(p, '#persona-' + me);
+    await foto(p, 'a11-io-visto-dagli-altri');
+    vero(!!(await p.$('.mistero')) && !(await p.$('.voti-numero')) && !(await p.$('.commento')), 'il mio profilo «visto dagli altri»: niente voti né commenti');
+    vero(!(await p.$('#modulo-voto')) && !(await p.$('#modulo-richiesta')), 'e non posso votarmi o scrivermi');
+    // modifica
+    await vai(p, '#modifica');
+    await foto(p, 'a12-modifica');
+    await p.fill('textarea[name=descrizione]', 'Descrizione cambiata dalla prova automatica.');
+    await p.click('#modulo-profilo [type=submit]'); await attendi(p, 700);
+    vero((await hash(p)) === '#profilo' && /cambiata dalla prova/.test(await T(p, '.pagina.profilo')), 'modifica salvata');
+    // in pausa
+    await p.click('[data-a="profilo-visibile"]'); await attendi(p, 600);
+    vero((await api(p, 'io_profilo')).visibile === false && /In pausa/.test(await T(p, '.io-scheda')), 'in pausa: non compare nelle ricerche');
+    await p.click('[data-a="profilo-visibile"]'); await attendi(p, 600);
+    vero((await api(p, 'io_profilo')).visibile === true, 'di nuovo visibile');
+    // scartati: Giorgio torna in Scopri
+    vero(/Giorgio/.test(await T(p, '#lista-scartati')), 'Giorgio tra le persone a cui ho detto no');
+    await p.click('#lista-scartati li:has-text("Giorgio") [data-a="profilo-riprendi"]'); await attendi(p, 600);
+    vero(!/Giorgio/.test(await T(p, '#lista-scartati')), 'Giorgio rimesso in Scopri');
+    vero((await api(p, 'cerca_profili', { p_valori: [], p_limite: 50 })).some((x) => x.nome === 'Giorgio'), 'e ora Scopri lo trova');
+    // preferiti
+    await vai(p, '#preferiti');
+    await foto(p, 'a13-preferiti');
+    const pref = await tutti(p, '.mini-scheda');
+    vero(pref.length === (await api(p, 'i_miei_preferiti')).length && pref.length >= 2, 'preferiti: ' + pref.length);
+    await p.click('.mini-scheda'); await attendi(p, 600);
+    vero((await hash(p)).startsWith('#persona-'), 'dai preferiti si apre il profilo');
+    // cambia persona
+    await vai(p, '#profilo');
+    await p.click('.prova-box [data-a="esci"]'); await attendi(p, 500);
+    vero(!!(await p.$('.persona-prova')), 'cambia persona: si torna alla scelta');
+    senzaErrori(p, 'profilo');
+    await p.context().close();
+  });
+
+  await scena('Nuovo profilo: controlli, foto, genere obbligatorio, poi gli altri lo trovano', async () => {
+    const p = await nuova(b);
+    await p.click('[data-a="prova-nuovo"]'); await attendi(p, 600);
+    vero((await hash(p)) === '#benvenuto', 'si apre «benvenuto»');
+    await foto(p, 'a14-benvenuto');
+    let t = await conToast(p, () => p.click('#modulo-profilo [type=submit]'));
+    vero(/nome/i.test(t), 'senza nome: «' + t + '»');
+    await p.fill('input[name=nome]', 'Prova');
+    const minimo = await p.getAttribute('input[name=nascita]', 'max');
+    vero(!!minimo && Number(minimo.slice(0, 4)) <= new Date().getFullYear() - 18, 'la data di nascita si ferma a 18 anni fa (' + minimo + ')');
+    await p.fill('input[name=nascita]', '1994-06-02');
+    t = await conToast(p, () => p.click('#modulo-profilo [type=submit]'));
+    vero(/Genere/.test(t), 'senza genere: «' + t + '»');
+    await p.setInputFiles('#scegli-foto', path.join(RADICE, 'icone', 'icona-512.png')); await attendi(p, 900);
+    await p.click('[data-a="foto-prova"]'); await attendi(p, 400);
+    vero((await c(p, '.foto-casella.piena')) === 2, 'due foto (una caricata, una di prova)');
+    const prima = await p.getAttribute('.foto-casella.piena img', 'src');
+    await p.click('.foto-casella.piena:nth-child(2) [data-a="foto-prima"]'); await attendi(p, 300);
+    vero((await p.getAttribute('.foto-casella.piena img', 'src')) !== prima, 'la seconda foto diventa la principale');
+    await p.click('.foto-casella.piena:nth-child(2) [data-a="foto-togli"]'); await attendi(p, 300);
+    vero((await c(p, '.foto-casella.piena')) === 1, 'una foto tolta');
+    await p.click('[data-a="profilo-voce"]:has-text("Andrea")');
+    await p.fill('textarea[name=descrizione]', 'Profilo creato dalla prova automatica.');
+    await p.click('#modulo-profilo [type=submit]'); await attendi(p, 800);
+    vero((await hash(p)) === '#scopri', 'salvato: si va in Scopri');
+    await entra(p, 'Giulia');
+    vero((await api(p, 'cerca_profili', { p_valori: [3], p_limite: 50 })).some((x) => x.nome === 'Prova'), 'Giulia, cercando «Andrea», trova il nuovo profilo');
+    senzaErrori(p, 'nuovo profilo');
+    await p.context().close();
+  });
+
+  await scena('Amministratore (computer): persone, dettagli, anteprima, sospensione, ruoli, voti, chat, filtri', async () => {
+    const p = await nuova(b, { vista: { width: 1280, height: 800 } });
+    await entra(p, 'Amministratore');
+    vero((await hash(p)) === '#admin', 'l\'amministratore senza profilo va nel pannello');
+    await foto(p, 'a20-admin');
+    const r = await api(p, 'admin_riepilogo');
+    vero((await T(p, '#riepilogo')).includes(String(r.profili)), 'riepilogo: ' + r.profili + ' profili');
+    await p.fill('#cerca-persone input', 'fede'); await p.click('#cerca-persone button'); await attendi(p, 500);
+    vero((await c(p, '.riga-admin')) === 1, 'ricerca «fede»: una persona');
+    await p.click('.riga-admin:has-text("Federico")'); await attendi(p, 700);
+    await foto(p, 'a21-admin-utente');
+    vero(/federico@a2b\.prova/.test(await T(p, '.admin-utente')), 'si vede l\'email');
+    vero(/2,6|2,7|2,8|2,9|3,0/.test(await T(p, '.admin-utente')), 'l\'admin vede la media di Federico');
+    await p.click('[data-a="admin-scheda"][data-s="ricevute"]'); await attendi(p, 300);
+    vero((await c(p, '.admin-dettaglio .riga-voto, .admin-dettaglio li')) > 0, 'voti ricevuti con chi li ha dati');
+    await p.click('[data-a="admin-scheda"][data-s="blocchi"]'); await attendi(p, 300);
+    vero(/Chiara/.test(await T(p, '.admin-dettaglio')) && /Sara/.test(await T(p, '.admin-dettaglio')), 'blocchi ricevuti da Chiara e Sara');
+    // anteprima con gli occhi di Federico
+    await p.click('[data-a="admin-anteprima"]'); await attendi(p, 800);
+    await foto(p, 'a22-anteprima');
+    vero(/come Federico/.test(await T(p, '.banda-anteprima')), 'banda: «Stai guardando l\'app come Federico»');
+    vero(!!(await p.$('.mistero')) && !(await p.$('.voti-numero')), 'in anteprima il suo profilo ha la valutazione nascosta, come la vede lui');
+    await p.click('#barra .scheda[data-scheda="chat"]'); await attendi(p, 700);
+    vero(/Giulia/.test(await T(p, '#elenco-chat')) && /In attesa/.test(await T(p, '#elenco-chat')), 'le sue chat: la richiesta a Giulia «in attesa»');
+    await p.click('#barra .scheda[data-scheda="scopri"]'); await attendi(p, 600);
+    await p.click('[data-a="scopri-cerca"]'); await attendi(p, 700);
+    let t = await conToast(p, () => p.click('[data-a="scopri-si"]'));
+    vero(/Anteprima/.test(t), 'swipe in anteprima non salvato: «' + t + '»');
+    await p.click('[data-a="esci-anteprima"]'); await attendi(p, 700);
+    vero((await hash(p)).startsWith('#admin-utente-') && !(await p.$('.banda-anteprima')), 'uscita dall\'anteprima');
+    // sospendi e riattiva
+    const idF = await idDi(p, 'Federico');
+    await p.click('[data-a="admin-sospendi"]'); await conferma(p);
+    vero(/Riattiva/.test(await T(p, '[data-a="admin-sospendi"]')), 'Federico sospeso');
+    vero(!(await api(p, 'admin_utenti', { p_cerca: 'fede' }))[0] || (await api(p, 'admin_utenti', { p_cerca: 'fede' }))[0].sospeso === true, 'sospeso nel database');
+    await p.click('[data-a="admin-sospendi"]'); await attendi(p, 300);
+    if (await p.$('.finestra')) await conferma(p); else await attendi(p, 400);
+    vero(/Sospendi/.test(await T(p, '[data-a="admin-sospendi"]')), 'Federico riattivato');
+    // dare e togliere l'amministrazione
+    await p.click('[data-a="admin-ruolo"]'); await conferma(p);
+    vero(/Togli amministrazione/.test(await T(p, '[data-a="admin-ruolo"]')), 'Federico diventa amministratore');
+    await p.click('[data-a="admin-ruolo"]'); await conferma(p);
+    vero(/Dai amministrazione/.test(await T(p, '[data-a="admin-ruolo"]')), 'e torna normale');
+    vero((await api(p, 'admin_utente', { p_id: idF })).admin === false, 'nel database non è più admin');
+    // valutazioni
+    await vai(p, '#admin-valutazioni');
+    await foto(p, 'a23-admin-valutazioni');
+    const v0 = (await api(p, 'admin_riepilogo')).valutazioni;
+    await p.click('[data-a="admin-elimina-voto"]'); await conferma(p);
+    vero((await api(p, 'admin_riepilogo')).valutazioni === v0 - 1, 'una valutazione eliminata');
+    // chat
+    await vai(p, '#admin-chat');
+    await p.click('[data-a="admin-stato-chat"][data-s="bloccata"]'); await attendi(p, 500);
+    const bl = await api(p, 'admin_elenco_chat', { p_stato: 'bloccata' });
+    vero((await c(p, '#elenco-chat-admin .riga-admin')) === bl.length, 'chat con un blocco: ' + bl.length);
+    await p.click('#elenco-chat-admin .riga-admin'); await attendi(p, 600);
+    vero((await hash(p)).startsWith('#admin-conversazione-') && (await c(p, '.bolla')) > 0, 'si apre la conversazione');
+    // filtri: rinomina, nuovo filtro con voci, poi eliminato
+    await vai(p, '#admin-filtri');
+    await foto(p, 'a24-admin-filtri');
+    await p.click('.voci-admin li:has-text("Antonio") [data-a="voce-modifica"]'); await attendi(p, 300);
+    await p.fill('#v-nome', 'Toni'); await conferma(p);
+    vero(/Toni/.test(await T(p, '.voci-admin')), 'voce rinominata');
+    await p.click('[data-a="filtro-nuovo"]'); await attendi(p, 300);
+    await p.fill('#f-nome', 'Animali'); await p.fill('#f-domanda', 'Hai animali?'); await p.selectOption('#f-tipo', 'multiplo');
+    await conferma(p);
+    vero((await c(p, '.filtro-admin')) === 2, 'nuovo filtro «Animali»');
+    for (const voce of ['Cane', 'Gatto']) {
+      await p.click('.filtro-admin:has-text("Animali") [data-a="voce-nuova"]'); await attendi(p, 300);
+      await p.fill('#v-nome', voce); await conferma(p);
+    }
+    vero(/Cane/.test(await T(p, '.filtro-admin:has-text("Animali")')) && /Gatto/.test(await T(p, '.filtro-admin:has-text("Animali")')), 'voci «Cane» e «Gatto»');
+    await p.click('.filtro-admin:has-text("Animali") [data-a="filtro-su"]'); await attendi(p, 500);
+    vero(/Animali/.test(await T(p, '.filtro-admin:first-of-type h2')), 'filtro spostato in cima');
+    await entra(p, 'Giulia');
+    vero(/Animali/.test(await T(p, '.pagina')) && /Toni/.test(await T(p, '.pagina')), 'Giulia in Scopri vede il nuovo filtro e il nome nuovo');
+    await vai(p, '#modifica');
+    vero(/Hai animali\?/.test(await T(p, '#modulo-profilo')), 'e nel suo profilo la nuova domanda');
+    await entra(p, 'Amministratore');
+    await vai(p, '#admin-filtri');
+    await p.click('.filtro-admin:has-text("Animali") [data-a="filtro-elimina"]'); await conferma(p);
+    await p.click('.voci-admin li:has-text("Toni") [data-a="voce-modifica"]'); await attendi(p, 300);
+    await p.fill('#v-nome', 'Antonio'); await conferma(p);
+    vero((await c(p, '.filtro-admin')) === 1 && /Antonio/.test(await T(p, '.voci-admin')), 'tutto rimesso com\'era');
+    senzaErrori(p, 'amministratore');
+    await p.context().close();
+  });
+
+  await scena('Due schede insieme: i messaggi arrivano senza ricaricare', async () => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const apri = async () => { const p = await ctx.newPage(); p.errori = []; p.on('pageerror', (e) => p.errori.push(e.message)); await p.goto(BASE + 'index.html'); await p.waitForSelector('.persona-prova'); return p; };
+    const A = await apri();
+    await A.click('.persona-prova.consigliata'); await attendi(A, 500);
+    const B = await apri();
+    await B.click('.persona-prova:has(b:text-is("Marco"))'); await attendi(B, 500);
+    await vai(B, '#chat'); await B.click('.riga-chat:has-text("Giulia")'); await attendi(B, 500);
+    await A.bringToFront();
+    await vai(A, '#chat'); await A.click('.riga-chat.richiesta:has-text("Marco")'); await attendi(A, 500);
+    await A.click('[data-a="chat-accetta"]'); await attendi(A, 500);
+    await A.fill('#modulo-chat textarea', 'Ciao Marco, dalla scheda accanto!');
+    await A.click('#modulo-chat [type=submit]'); await attendi(A, 400);
+    await B.bringToFront(); await attendi(B, 1000);
+    vero((await tutti(B, '.bolla p')).includes('Ciao Marco, dalla scheda accanto!'), 'Marco riceve il messaggio senza ricaricare');
+    vero(!!(await B.$('#modulo-chat')), 'e ora può rispondere');
+    await B.fill('#modulo-chat textarea', 'Ricevuto!'); await B.click('#modulo-chat [type=submit]'); await attendi(B, 400);
+    await A.bringToFront(); await attendi(A, 1000);
+    vero((await tutti(A, '.bolla p')).includes('Ricevuto!'), 'Giulia riceve la risposta');
+    vero((await tutti(A, '.bolla.mia .spunte')).pop() === '✓✓', 'e vede le due spunte: letto');
+    vero(A.errori.length + B.errori.length === 0, 'nessun errore: ' + A.errori.concat(B.errori).join(' | '));
+    await ctx.close();
+  });
+}
+
+/* =====================================================================
+ * PARTE B · versione vera, con un Supabase finto
+ * ===================================================================== */
+async function parteB(b) {
+  await scena('Versione vera: accesso, errori, uscita', async () => {
+    const p = await nuova(b, { vera: true });
+    vero(!!(await p.$('#modulo-accesso')), 'si apre la pagina di accesso');
+    await foto(p, 'b01-accesso');
+    await p.fill('input[name=email]', 'giulia@a2b.prova'); await p.fill('input[name=password]', 'sbagliata99');
+    let t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/Email o password non corrette/.test(t), 'password sbagliata: «' + t + '»');
+    await p.fill('input[name=password]', 'corta');
+    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/almeno 8 caratteri/.test(t), 'password corta: «' + t + '»');
+    await p.fill('input[name=password]', 'password123');
+    await p.click('#modulo-accesso [type=submit]');
+    await p.waitForFunction(() => location.hash === '#scopri', null, { timeout: 5000 }).catch(() => {});
+    vero((await hash(p)) === '#scopri', 'Giulia entra');
+    await p.click('[data-a="scopri-cerca"]'); await attendi(p, 700);
+    await p.click('[data-a="scopri-si"]'); await attendi(p, 500);
+    vero(await p.evaluate(() => window.__finto.rpc.includes('scegli')), 'lo swipe arriva al database');
+    await p.evaluate(() => { window.__finto.rompi = 'JWT expired'; });
+    t = await conToast(p, () => p.click('[data-a="scopri-si"]'));
+    vero(/Sessione scaduta/.test(t), 'sessione scaduta: «' + t + '»');
+    await p.evaluate(() => { window.__finto.rompi = 'Failed to fetch'; });
+    t = await conToast(p, () => p.click('[data-a="scopri-si"]'));
+    vero(/Connessione assente/.test(t), 'senza rete: «' + t + '»');
+    await p.evaluate(() => { window.__finto.rompi = null; });
+    await p.reload(); await p.waitForFunction(() => !document.querySelector('#vista > .caricamento')); await attendi(p, 600);
+    vero((await hash(p)) === '#scopri', 'ricaricando la pagina si resta dentro');
+    await vai(p, '#profilo');
+    await foto(p, 'b02-profilo-vero');
+    vero(!!(await p.$('[data-a="elimina-account"]')), 'nel profilo c\'è «elimina account»');
+    await p.click('.pagina.profilo [data-a="esci"]'); await attendi(p, 700);
+    vero(!!(await p.$('#modulo-accesso')), 'uscita: di nuovo l\'accesso');
+    senzaErrori(p, 'versione vera');
+    await p.context().close();
+  });
+
+  await scena('Versione vera: iscrizione, conferma email, profilo con foto caricata', async () => {
+    const p = await nuova(b, { vera: true });
+    await p.click('[data-a="accesso-modo"][data-modo="registrati"]'); await attendi(p);
+    await foto(p, 'b03-registrati');
+    await p.fill('input[name=email]', 'nuova@prova.it'); await p.fill('input[name=password]', 'segreta123');
+    let t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/18 anni/.test(t), 'senza la casella dei 18 anni: «' + t + '»');
+    await p.check('input[name=maggiorenne]');
+    await p.click('#modulo-accesso [type=submit]'); await attendi(p, 600);
+    vero(/Ti abbiamo mandato un.email/.test(await T(p, '#esito-accesso')), 'iscritta: «controlla l\'email»');
+    await p.click('[data-a="accesso-modo"][data-modo="accedi"]'); await attendi(p);
+    await p.fill('input[name=email]', 'nuova@prova.it'); await p.fill('input[name=password]', 'segreta123');
+    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/conferma l.email/.test(t), 'prima della conferma: «' + t + '»');
+    await p.evaluate(() => { window.__finto.conferme = []; });
+    await p.click('#modulo-accesso [type=submit]');
+    await p.waitForFunction(() => location.hash === '#benvenuto', null, { timeout: 5000 }).catch(() => {});
+    vero((await hash(p)) === '#benvenuto', 'dopo la conferma: si completa il profilo');
+    await p.fill('input[name=nome]', 'Nuova'); await p.fill('input[name=nascita]', '1990-01-01');
+    await p.setInputFiles('#scegli-foto', path.join(RADICE, 'icone', 'icona-512.png')); await attendi(p, 1200);
+    const caricate = await p.evaluate(() => window.__finto.caricate.slice());
+    vero(caricate.length === 1 && /^[0-9a-f-]{36}\/[0-9a-f-]+\.jpg$/.test(caricate[0]), 'la foto va nella cartella della persona: ' + caricate[0]);
+    vero(/finto\.supabase\.co\/storage\/v1\/object\/public\/foto\//.test(await p.getAttribute('.foto-casella.piena img', 'src')), 'e si vede dal cloud');
+    await p.click('[data-a="profilo-voce"]:has-text("Silvia")');
+    await p.click('#modulo-profilo [type=submit]'); await attendi(p, 800);
+    vero((await hash(p)) === '#scopri', 'profilo salvato');
+    senzaErrori(p, 'iscrizione');
+    await p.context().close();
+  });
+
+  await scena('Versione vera: password dimenticata e nuova password', async () => {
+    const p = await nuova(b, { vera: true });
+    await p.click('[data-a="accesso-modo"][data-modo="recupera"]'); await attendi(p);
+    await p.fill('input[name=email]', 'sara@a2b.prova');
+    await p.click('#modulo-accesso [type=submit]'); await attendi(p, 500);
+    vero(/ti arriva un link/.test(await T(p, '#esito-accesso')), 'messaggio del link');
+    vero(await p.evaluate(() => window.__finto.recuperi.includes('sara@a2b.prova')), 'il link è stato chiesto');
+    // arriva dal link: Supabase avvisa «PASSWORD_RECOVERY»
+    await p.click('[data-a="accesso-modo"][data-modo="accedi"]'); await attendi(p);
+    await p.fill('input[name=email]', 'sara@a2b.prova'); await p.fill('input[name=password]', 'password123');
+    await p.click('#modulo-accesso [type=submit]'); await attendi(p, 800);
+    await p.evaluate(() => window.__finto.evento('PASSWORD_RECOVERY')); await attendi(p, 500);
+    vero(/nuova password/i.test(await T(p, '.finestra')), 'si apre «Scegli una nuova password»');
+    await p.fill('#nuova-pw', 'nuovissima123');
+    const t = await conToast(p, () => p.click('.finestra [data-f="si"]'));
+    vero(/Password cambiata/.test(t) && await p.evaluate(() => window.__finto.password['sara@a2b.prova'] === 'nuovissima123'), 'password cambiata');
+    senzaErrori(p, 'password');
+    await p.context().close();
+  });
+
+  await scena('Versione vera: amministratore e libreria che non si carica', async () => {
+    const p = await nuova(b, { vera: true });
+    await p.fill('input[name=email]', 'admin@a2b.prova'); await p.fill('input[name=password]', 'password123');
+    await p.click('#modulo-accesso [type=submit]');
+    await p.waitForFunction(() => location.hash === '#admin', null, { timeout: 5000 }).catch(() => {});
+    vero((await hash(p)) === '#admin', 'l\'amministratore entra nel pannello');
+    senzaErrori(p, 'admin vero');
+    await p.context().close();
+    const q = await nuova(b, { vera: 'senza-rete' });
+    vero(/Non riesco a collegarmi/.test(await T(q, '#vista')) && !!(await q.$('[data-a="ricarica-pagina"]')), 'senza rete: messaggio chiaro e «Riprova»');
+    vero(!/<svg[^>]*><\/svg>/.test(await q.$eval('#vista', (e) => e.innerHTML)), 'con la sua icona');
+    await foto(q, 'b04-senza-rete');
+    await q.context().close();
+  });
+}
+
+/* =====================================================================
+ * PARTE C · tutte le schermate a tutte le larghezze, chiaro e scuro
+ * ===================================================================== */
+async function parteC(b) {
+  const LARGHEZZE = [[320, 568], [375, 667], [390, 844], [768, 1024], [1024, 768], [1280, 800], [1920, 1080]];
+  const fuori = () => {
+    const W = document.documentElement.clientWidth;
+    const r = [];
+    if (document.documentElement.scrollWidth > W + 1) r.push('pagina larga ' + document.documentElement.scrollWidth + 'px');
+    for (const el of document.querySelectorAll('body *')) {
+      const q = el.getBoundingClientRect();
+      if (!q.width || !q.height || el.closest('.carta.vola, .finestra-fondo[hidden]')) continue;
+      const st = getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.display === 'none' || st.position === 'fixed' && q.right < 0) continue;
+      if (q.right > W + 1 || q.left < -1) {
+        let a = el.parentElement, dentro = false;
+        while (a && a !== document.body) {
+          const s = getComputedStyle(a);
+          if (/(auto|scroll|hidden|clip)/.test(s.overflowX)) { const qa = a.getBoundingClientRect(); if (qa.right <= W + 1 && qa.left >= -1) { dentro = true; break; } }
+          a = a.parentElement;
+        }
+        if (!dentro) r.push((el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.classList.length ? '.' + [...el.classList].join('.') : '')) + ' ' + Math.round(q.left) + '→' + Math.round(q.right));
+      }
+      if (/^(BUTTON|A|H1|H2|B|LABEL)$/.test(el.tagName) && !el.querySelector('img') && el.scrollWidth > el.clientWidth + 2 && st.overflow === 'hidden' && st.textOverflow !== 'ellipsis') {
+        r.push('testo tagliato: ' + el.textContent.trim().slice(0, 30));
+      }
+    }
+    return r.slice(0, 6);
+  };
+  let schermate = 0;
+  for (const scuro of [false, true]) {
+    for (const [w, h] of LARGHEZZE) {
+      const p = await nuova(b, { vista: { width: w, height: h }, scuro: scuro });
+      const giro = async (nome) => {
+        await attendi(p, 450);
+        const f = await p.evaluate(fuori);
+        vero(f.length === 0, w + '×' + h + (scuro ? ' scuro' : '') + ' · ' + nome + ': ' + f.join(' | '));
+        if (FOTO && (w === 320 || w === 1280 || (w === 390 && scuro))) await foto(p, 'c-' + w + (scuro ? '-scuro' : '') + '-' + nome);
+        schermate++;
+      };
+      await giro('entrata');
+      await entra(p, 'Giulia');
+      await giro('filtri');
+      await p.click('[data-a="scopri-cerca"]'); await giro('mazzo');
+      const idS = await idDi(p, 'Sam');
+      await vai(p, '#persona-' + idS); await giro('persona');
+      await vai(p, '#chat'); await giro('chat');
+      await vai(p, '#chat-1'); await giro('conversazione');
+      await vai(p, '#profilo'); await giro('profilo');
+      await vai(p, '#modifica'); await giro('modifica');
+      await vai(p, '#preferiti'); await giro('preferiti');
+      const idF = await idDi(p, 'Federico');
+      await entra(p, 'Amministratore');
+      await giro('admin');
+      await vai(p, '#admin-utente-' + idF); await giro('admin-utente');
+      await vai(p, '#admin-valutazioni'); await giro('admin-valutazioni');
+      await vai(p, '#admin-chat'); await giro('admin-chat');
+      await vai(p, '#admin-conversazione-1'); await giro('admin-conversazione');
+      await vai(p, '#admin-filtri'); await giro('admin-filtri');
+      await vai(p, '#admin-utente-' + idF); await p.click('[data-a="admin-anteprima"]'); await giro('anteprima');
+      await p.click('[data-a="esci-anteprima"]'); await attendi(p, 400);
+      await p.click('[data-a="admin-sospendi"]'); await giro('finestra');
+      senzaErrori(p, w + '×' + h + (scuro ? ' scuro' : ''));
+      await p.context().close();
+    }
+  }
+  console.log('    ' + schermate + ' schermate controllate');
+}
+
+/* =====================================================================
+ * PARTE D · accessibilità: contrasto dei testi, etichette, titoli, tastiera
+ * ===================================================================== */
+async function parteD(b) {
+  const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+  for (const scuro of [false, true]) {
+    const p = await nuova(b, { scuro: scuro });
+    const esamina = async (nome) => {
+      await attendi(p, 450);
+      await p.evaluate(AXE);
+      const v = await p.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'] })).violations
+        .map((x) => x.id + ' (' + x.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ') + ')'));
+      vero(v.length === 0, (scuro ? 'scuro · ' : '') + nome + ': ' + v.join(' | '));
+    };
+    await esamina('entrata');
+    await entra(p, 'Giulia');
+    await esamina('filtri');
+    await p.click('[data-a="scopri-cerca"]'); await esamina('mazzo');
+    const idS = await idDi(p, 'Sam');
+    await vai(p, '#persona-' + idS); await esamina('persona');
+    await vai(p, '#chat'); await esamina('chat');
+    await vai(p, '#chat-1'); await esamina('conversazione');
+    await vai(p, '#profilo'); await esamina('profilo');
+    await vai(p, '#modifica'); await esamina('modifica');
+    await vai(p, '#preferiti'); await esamina('preferiti');
+    const idF = await idDi(p, 'Federico');
+    await entra(p, 'Amministratore');
+    await esamina('admin');
+    await vai(p, '#admin-utente-' + idF); await esamina('admin-utente');
+    await vai(p, '#admin-valutazioni'); await esamina('admin-valutazioni');
+    await vai(p, '#admin-chat'); await esamina('admin-chat');
+    await vai(p, '#admin-conversazione-1'); await esamina('admin-conversazione');
+    await vai(p, '#admin-filtri'); await esamina('admin-filtri');
+    await vai(p, '#admin-utente-' + idF); await p.click('[data-a="admin-anteprima"]'); await esamina('anteprima');
+    await p.click('[data-a="esci-anteprima"]'); await attendi(p, 400);
+    await p.click('[data-a="admin-sospendi"]'); await esamina('finestra');
+    senzaErrori(p, 'accessibilità' + (scuro ? ' scuro' : ''));
+    await p.context().close();
+  }
+  console.log('    34 schermate controllate');
+}
+
+(async () => {
+  const server = await avviaServer();
+  if (FOTO) fs.mkdirSync(FOTO, { recursive: true });
+  const b = await chromium.launch();
+  const solo = process.argv.find((x) => /^--parte=/.test(x));
+  const parti = solo ? solo.slice(8).split('') : ['A', 'B', 'C', 'D'];
+  if (parti.includes('A')) await parteA(b);
+  if (parti.includes('B')) await parteB(b);
+  if (parti.includes('C')) { console.log('— Tutte le schermate, 7 larghezze, chiaro e scuro'); await parteC(b); }
+  if (parti.includes('D')) { console.log('— Accessibilità: contrasto, etichette, tastiera (chiaro e scuro)'); await parteD(b); }
+  await b.close();
+  server.close();
+  console.log('\n' + (ko ? '✗ ' + ko + ' controlli falliti, ' : '✓ ') + ok + ' controlli passati');
+  process.exit(ko ? 1 : 0);
+})();

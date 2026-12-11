@@ -169,9 +169,13 @@
     return caricaLibreria().then(function () {
       sb = window.supabase.createClient(C.supabaseUrl, C.supabaseChiave, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
       sb.auth.onAuthStateChange(function (evento, sessione) {
-        const nuovo = sessione && sessione.user ? sessione.user.id : null;
-        if (evento === 'PASSWORD_RECOVERY') emetti('nuova-password');
-        if (nuovo !== utente) { utente = nuovo; Dati.anteprima = null; collegaAvvisi(); emetti('utente', utente); }
+        // come consiglia Supabase: dentro questo avviso non si chiamano altre sue funzioni,
+        // si rimanda di un attimo (altrimenti l'accesso può restare bloccato)
+        setTimeout(function () {
+          const nuovo = sessione && sessione.user ? sessione.user.id : null;
+          if (evento === 'PASSWORD_RECOVERY') emetti('nuova-password');
+          if (nuovo !== utente) { utente = nuovo; Dati.anteprima = null; collegaAvvisi(); emetti('utente', utente); }
+        }, 0);
       });
       return sb.auth.getSession();
     }).then(function (r) {

@@ -92,12 +92,12 @@
     const o = c.altro;
     return '<header class="testata-chat">' +
       '<a class="tondo solo-stretto" href="#chat" aria-label="Torna alle chat">' + A.icona('indietro') + '</a>' +
-      '<a class="chi" href="#persona-' + o.id + '">' + A.avatar(o) + '<span><b>' + A.esc(o.nome) + (o.eta != null ? ', ' + o.eta : '') + '</b>' +
+      '<a class="chi" href="#persona-' + o.id + '">' + A.avatar(o) + '<span><h1 class="chi-nome">' + A.esc(o.nome) + (o.eta != null ? ', ' + o.eta : '') + '</h1>' +
       '<small>' + (c.stato === 'attiva' ? 'Chat attiva' : c.direzione === 'inviata' ? 'In attesa di risposta' : 'Ti ha chiesto di chattare') + '</small></span></a>' +
       A.pastiglia(o.valutazione) +
       (c.stato === 'attiva' ? '<button type="button" class="tondo" data-a="chat-menu" aria-label="Altre azioni">' + A.icona('puntini') + '</button>' : '') +
       '</header>' +
-      '<div class="messaggi" id="messaggi">' +
+      '<div class="messaggi" id="messaggi" role="log" aria-label="Messaggi" tabindex="0">' +
       (c.stato === 'in_attesa' && c.direzione === 'ricevuta' ? pannelloRichiesta(c) : '') +
       bolle(c) + '</div>' + piede(c);
   }
@@ -106,7 +106,7 @@
     const conAperta = !!(r && r.id);
     app.vista().innerHTML =
       '<div class="pagina chat-pagina' + (conAperta ? ' con-conversazione' : '') + '">' +
-      '<aside class="chat-elenco"><header class="testata"><div><span class="occhiello">Chat</span><h1>Le tue chat</h1></div></header>' +
+      '<aside class="chat-elenco" aria-label="Elenco delle chat"><header class="testata"><div><span class="occhiello">Chat</span><h1>Le tue chat</h1></div></header>' +
       '<div id="elenco-chat">' + htmlElenco(r && r.id) + '</div></aside>' +
       '<section class="chat-conversazione" id="conversazione">' +
       (conAperta ? (aperta && aperta.id === r.id ? htmlConversazione(aperta) : A.caricamento()) : '<div class="scegli-chat">' + A.icona('chat') + '<p>Scegli una chat</p></div>') +

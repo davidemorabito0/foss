@@ -114,13 +114,20 @@ file `_headers` di FOSS).
 | `js/motore-prova.js` | il database finto della modalità prova: stesse regole di `sql/a2b.sql` |
 | `js/prova-gente.js`, `js/foto-finte.js` | persone e foto inventate |
 | `sql/a2b.sql` | il database vero: tutte le regole stanno qui |
-| `test/` | prova automatica che il database vero e quello finto rispondano uguale |
+| `test/` | prove automatiche: database, regole d'oro, app nel browser, carico |
 
 Sicurezza in breve: nessuno legge le tabelle direttamente. L'app chiama solo funzioni del database che
 controllano chi sei; per questo le valutazioni di una persona non arrivano mai al suo telefono.
 
-Prova automatica (serve Node): `cd a2b/test && npm install && node prova.mjs`. Deve finire con
-«controlli passati».
+Prove automatiche (serve Node; una volta sola `cd a2b/test && npm install`). Ognuna deve finire con
+«controlli passati»:
+
+| Comando (dentro `a2b/test`) | Cosa controlla |
+|---|---|
+| `node prova.mjs` | ogni funzione del database vero, una per una (Postgres in memoria) |
+| `node mondo.mjs` | tutto il mondo della prova, persona per persona: database vero e prova rispondono uguale; nessuno vede i propri voti; i commenti sono anonimi; il blocco resta invisibile |
+| `node app.cjs` | l'app nel browser (serve Playwright con Chromium): ogni schermata e azione, accesso vero simulato, 7 misure di schermo, chiaro e scuro, leggibilità |
+| `node carico.mjs 100000` | velocità con 100.000 iscritti (ci mette qualche minuto) |
 
 ---
 
