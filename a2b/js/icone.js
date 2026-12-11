@@ -1,4 +1,4 @@
-/* A2B · icone (disegnate qui, senza librerie esterne) */
+/* Hey U! · icone (disegnate qui, senza librerie esterne) */
 (function () {
   'use strict';
   const A = window.A2B = window.A2B || {};

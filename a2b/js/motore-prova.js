@@ -1,4 +1,4 @@
-/* A2B · motore della modalità prova
+/* Hey U! · motore della modalità prova
  *
  * Fa nel browser, con dati finti, quello che il database fa su Supabase (sql/a2b.sql):
  * stesse funzioni, stessi parametri, stesse risposte, stessi errori.
@@ -31,11 +31,12 @@
 
   function vuoto() {
     return {
-      versione: 3,
+      versione: 4,
       seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0 },
       utenti: [], admin: [], profili: {}, filtri: [], valori: [], pf: [],
       scelte: [], valutazioni: [], blocchi: [], chat: [], messaggi: [], letture: [], avvisi: [],
-      contatti: [], richieste: [], uso_filtri: [], codici_chat: []
+      contatti: [], richieste: [], uso_filtri: [], codici_chat: [],
+      impostazioni: { codice_chat: '0000' } // tutte le chat protette da questo codice (null = spento)
     };
   }
 
@@ -87,7 +88,7 @@
       if (archivio) {
         try {
           const s = archivio.leggi(CHIAVE);
-          if (s) { const d = JSON.parse(s); if (d && d.versione === 3) return d; }
+          if (s) { const d = JSON.parse(s); if (d && d.versione === 4) return d; }
         } catch (e) { /* archivio illeggibile: si riparte */ }
       }
       // niente di salvato: si crea il mondo di prova e lo si salva SUBITO,
@@ -136,9 +137,15 @@
     const GIF_PROVA = /^gen:gif:[a-z]{1,20}$/;
     // il codice delle chat: si tiene solo un'impronta (qui basta una semplice, il database usa sha256)
     function impronta(c, u, k) { let h = 2166136261; const t = 'a2b|' + c + '|' + u + '|' + k; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); }
+    const predefinito = () => { const d = db.impostazioni && db.impostazioni.codice_chat; return d && /^[0-9]{4}$/.test(d) ? d : null; };
     function provaCodice(u, c, k) {
-      const r = db.codici_chat.find((x) => x.utente === u && x.chat_id === c);
-      if (!r) return 'nessuno';
+      let r = db.codici_chat.find((x) => x.utente === u && x.chat_id === c);
+      if (!r) {
+        const d = predefinito();
+        if (!d) return 'nessuno';
+        r = { utente: u, chat_id: c, impronta: impronta(c, u, d), errori: 0, attesa_fino: null, predefinito: true };
+        db.codici_chat.push(r);
+      }
       if (r.attesa_fino != null && r.attesa_fino > T) return 'attendi';
       if (k == null) return 'serve';
       if (/^[0-9]{4}$/.test(k) && r.impronta === impronta(c, u, k)) { r.errori = 0; r.attesa_fino = null; return 'ok'; }
@@ -146,7 +153,7 @@
       r.errori++;
       return 'sbagliato';
     }
-    const protetta = (u, c) => db.codici_chat.some((k) => k.utente === u && k.chat_id === c);
+    const protetta = (u, c) => predefinito() != null || db.codici_chat.some((k) => k.utente === u && k.chat_id === c);
     // foto: «arte-» davanti (o «<utente>/arte-…» nell'archivio) = l'unica foto d'arte caricata come allegato;
     // tutte le altre sono scatti fatti con la fotocamera del telefono. Solo immagini, mai video.
     function fotoValida(x, u) {
@@ -579,7 +586,7 @@
       const e = provaCodice(u, p.p_chat, p.p_vecchio == null ? null : p.p_vecchio);
       if (e !== 'nessuno' && e !== 'ok') return { esito: e, protetta: true };
       db.codici_chat = db.codici_chat.filter((k) => !(k.utente === u && k.chat_id === p.p_chat));
-      if (nuovo != null) db.codici_chat.push({ utente: u, chat_id: p.p_chat, impronta: impronta(p.p_chat, u, nuovo), errori: 0, attesa_fino: null });
+      if (nuovo != null) db.codici_chat.push({ utente: u, chat_id: p.p_chat, impronta: impronta(p.p_chat, u, nuovo), errori: 0, attesa_fino: null, predefinito: false });
       return { esito: 'ok', protetta: nuovo != null };
     };
 
@@ -686,7 +693,7 @@
       const prof = Object.keys(db.profili).map((k) => db.profili[k]);
       const tot = db.valutazioni.reduce((a, v) => a + v.voto, 0);
       return {
-        utenti: db.utenti.length,
+        utenti: db.utenti.length, codice_chat: predefinito() != null,
         profili: prof.filter((x) => x.completo).length,
         sospesi: prof.filter((x) => x.sospeso).length,
         in_pausa: prof.filter((x) => x.completo && !x.visibile).length,
@@ -774,6 +781,15 @@
       j.messaggi = db.messaggi.filter((m) => m.chat_id === c.id).sort((x, y) => x.id - y.id)
         .map((m) => ({ id: m.id, autore: m.autore, tipo: tipoDi(m), testo: svanito(m) ? null : m.testo, svanito: svanito(m), creato_il: m.creato_il, nascosto: m.nascosto }));
       return j;
+    };
+
+    F.admin_codice_chat = function (p) {
+      soloAdmin();
+      const k = p.p_codice == null ? null : p.p_codice;
+      if (k != null && !/^[0-9]{4}$/.test(k)) throw Errore('Il codice è fatto di 4 numeri');
+      db.impostazioni = Object.assign({}, db.impostazioni, { codice_chat: k });
+      db.codici_chat = db.codici_chat.filter((x) => !x.predefinito);
+      return { codice_chat: k != null };
     };
 
     F.admin_elenco_valutazioni = function (p) {
@@ -960,6 +976,8 @@
       rendiAdmin: function (id) { if (!eAdmin(id)) db.admin.push(id); salva(); },
       // solo per le prove automatiche: due persone che si sono già conosciute in chat
       // solo per le prove automatiche: il tempo passa (messaggi e attese dei codici vanno indietro)
+      // solo per le prove automatiche: accende o spegne il codice uguale per tutte le chat
+      codiceChat: function (k) { db.impostazioni = Object.assign({}, db.impostazioni, { codice_chat: k }); db.codici_chat = db.codici_chat.filter((x) => !x.predefinito); salva(); },
       passa: function (secondi) {
         const indietro = (iso) => (iso == null ? iso : new Date(new Date(iso).getTime() - secondi * 1000).toISOString());
         db.messaggi.forEach(function (m) { m.creato_il = indietro(m.creato_il); m.visto_il = indietro(m.visto_il); });

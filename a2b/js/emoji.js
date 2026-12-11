@@ -1,4 +1,4 @@
-/* A2B · emoji per la chat (le stesse del clone di WhatsApp) e le GIF di prova (animate, disegnate qui: niente servizi esterni) */
+/* Hey U! · emoji per la chat (le stesse del clone di WhatsApp) e le GIF di prova (animate, disegnate qui: niente servizi esterni) */
 (function () {
   'use strict';
   const A = window.A2B;

@@ -82,8 +82,18 @@ async function nuova(browser, opz) {
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::/.test(m.text())) p.errori.push(m.text()); });
   await p.goto(BASE + 'index.html' + (opz.hash || ''));
   await p.waitForFunction(() => !document.querySelector('#vista > .caricamento'));
+  // il codice 0000 su tutte le chat si prova nella sua scena: altrove è spento
+  if (!opz.codici) await p.evaluate(() => { try { if (A2B.Dati.prova) A2B.Dati.prova.codiceChat(null); if (window.__finto) window.__finto.motore.codiceChat(null); } catch (e) { /* niente */ } });
   await attendi(p, 200);
   return p;
+}
+// dopo l'accesso tutto è oscurato finché non si scrive 0000
+async function sblocca(p) {
+  try { await p.waitForSelector('.lucchetto-app', { timeout: 2000 }); } catch (e) { return false; }
+  for (const n of '0000') await p.click('#codice-app [data-n="' + n + '"]');
+  await p.waitForFunction(() => !document.querySelector('.lucchetto-app'), null, { timeout: 4000 }).catch(() => {});
+  await attendi(p, 300);
+  return true;
 }
 const attendi = (p, ms) => p.waitForTimeout(ms || 350);
 const T = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
@@ -104,6 +114,7 @@ async function entra(p, nome) {
   await p.evaluate(() => A2B.Dati.esci());
   await p.waitForSelector('.persona-prova');
   await p.click('.persona-prova:has(b:text-is("' + nome + '"))');
+  await sblocca(p);
   await p.waitForFunction(() => !document.body.classList.contains('fuori'));
   await attendi(p, 500);
 }
@@ -137,7 +148,13 @@ async function parteA(b) {
     vero(!!(await p.$('[data-a="prova-ricomincia"]')), 'c\'è «ricomincia»');
     await foto(p, 'a01-entrata');
     await p.click('.persona-prova.consigliata');
-    await attendi(p, 500);
+    await p.waitForSelector('.lucchetto-app', { timeout: 3000 }).catch(() => {});
+    vero(!!(await p.$('.lucchetto-app')) && !(await p.$('#barra .scheda')) && /Hey U!/.test(await T(p, '.lucchetto-app')), 'dopo l\'accesso tutto è oscurato: serve il codice');
+    for (const n of '1234') await p.click('#codice-app [data-n="' + n + '"]');
+    await attendi(p, 300);
+    vero(/sbagliato/.test(await T(p, '#codice-app-esito')) && !!(await p.$('.lucchetto-app')), 'con un codice sbagliato resta tutto chiuso');
+    for (const n of '0000') await p.click('#codice-app [data-n="' + n + '"]');
+    await attendi(p, 600);
     vero((await hash(p)) === '#scopri', 'Marco (una A) entra in Scopri');
     senzaErrori(p, 'entrata');
     await p.context().close();
@@ -485,6 +502,36 @@ async function parteA(b) {
     await p.context().close();
   });
 
+  await scena('Codice 0000: tutto il sito dopo l\'accesso e tutte le chat', async () => {
+    const p = await nuova(b, { codici: true });
+    await p.click('.persona-prova:has(b:text-is("Giulia"))');
+    await p.waitForSelector('.lucchetto-app');
+    vero(!(await T(p, '#vista')).includes('Vetrina') && !(await p.$('#barra .scheda')), 'appena entrata Giulia non vede niente');
+    await vai(p, '#chat');
+    vero(!!(await p.$('.lucchetto-app')), 'neanche andando direttamente alle chat');
+    await sblocca(p);
+    vero(!(await p.$('.lucchetto-app')) && !!(await p.$('#elenco-chat')), 'con 0000 si vede tutto');
+    await p.reload(); await p.waitForFunction(() => !document.querySelector('#vista > .caricamento')); await attendi(p, 500);
+    vero(!(await p.$('.lucchetto-app')), 'ricaricando la pagina resta aperto (si richiude chiudendo la scheda o cambiando persona)');
+    await vai(p, '#chat');
+    const righe = await tutti(p, '.riga-chat');
+    vero(righe.length >= 3 && righe.every((x) => /Chat protetta/.test(x)), 'tutte le chat sono protette, senza anteprima dei messaggi');
+    await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 600);
+    vero(!!(await p.$('.blocco-codice')) && !(await p.$('.bolla')), 'per aprire una chat serve il codice');
+    for (const n of '0000') await p.click('#codice-chat [data-n="' + n + '"]');
+    await attendi(p, 700);
+    vero((await c(p, '.bolla')) > 0, 'con 0000 la chat si apre');
+    await entra(p, 'Amministratore');
+    vero((await p.getAttribute('[data-a="admin-codice-chat"]', 'aria-checked')) === 'true', 'l\'amministratore vede il codice 0000 su tutte le chat acceso');
+    await p.click('[data-a="admin-codice-chat"]'); await attendi(p, 600);
+    vero((await p.getAttribute('[data-a="admin-codice-chat"]', 'aria-checked')) === 'false', 'e lo può spegnere');
+    await entra(p, 'Giulia');
+    await vai(p, '#chat'); await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 600);
+    vero(!(await p.$('.blocco-codice')) && (await c(p, '.bolla')) > 0, 'spento, le chat si aprono senza codice');
+    senzaErrori(p, 'codici 0000');
+    await p.context().close();
+  });
+
   await scena('Blocco invisibile in una chat già aperta (Giulia blocca Luca)', async () => {
     const p = await nuova(b);
     await entra(p, 'Luca');
@@ -608,6 +655,7 @@ async function parteA(b) {
     vero(/almeno 8 caratteri/.test(t), 'password corta: «' + t + '»');
     await p.fill('#modulo-accesso input[name=password]', 'segreta123');
     await p.click('#modulo-accesso [type=submit]'); await attendi(p, 700);
+    await sblocca(p);
     vero((await hash(p)) === '#benvenuto', 'iscritta con nome d\'arte e password: si apre «benvenuto»');
     await foto(p, 'a14-benvenuto');
     vero((await p.inputValue('input[name=nome]')) === 'Prova' && (await p.getAttribute('input[name=nome]', 'readonly')) !== null, 'il nome d\'arte è già scritto e non si cambia');
@@ -655,6 +703,7 @@ async function parteA(b) {
     vero(/sbagliati/.test(t), 'password sbagliata: «' + t + '»');
     await p.fill('#modulo-accesso input[name=password]', 'segreta123');
     await p.click('#modulo-accesso [type=submit]'); await attendi(p, 700);
+    await sblocca(p);
     vero((await hash(p)) === '#vetrina' && (await api(p, 'io_profilo')).nome === 'Prova', 'rientra con nome d\'arte (maiuscole o minuscole) e password');
     await vai(p, '#modifica');
     vero(!(await p.$('input[name=ruolo]')) && /Sono una B/.test(await T(p, '.ruolo-fisso')), 'A o B non si cambia più');
@@ -758,9 +807,10 @@ async function parteA(b) {
     await ctx.addInitScript(() => { try { localStorage.setItem('a2b_maggiorenne', 'si'); } catch (e) { /* niente */ } });
     const apri = async () => { const p = await ctx.newPage(); p.errori = []; p.on('pageerror', (e) => p.errori.push(e.message)); await p.goto(BASE + 'index.html'); await p.waitForSelector('.persona-prova'); return p; };
     const A = await apri();
-    await A.click('.persona-prova:has(b:text-is("Giulia"))'); await attendi(A, 500);
+    await A.evaluate(() => A2B.Dati.prova.codiceChat(null)); // qui si prova il tempo reale, non il codice delle chat
+    await A.click('.persona-prova:has(b:text-is("Giulia"))'); await attendi(A, 500); await sblocca(A);
     const B = await apri();
-    await B.click('.persona-prova:has(b:text-is("Marco"))'); await attendi(B, 500);
+    await B.click('.persona-prova:has(b:text-is("Marco"))'); await attendi(B, 500); await sblocca(B);
     await vai(B, '#chat'); await B.click('.riga-chat:has-text("Giulia")'); await attendi(B, 500);
     await A.bringToFront();
     await vai(A, '#chat'); await A.click('.riga-chat.richiesta:has-text("Marco")'); await attendi(A, 500);
@@ -796,6 +846,7 @@ async function parteB(b) {
     vero(/almeno 8 caratteri/.test(t), 'password corta: «' + t + '»');
     await p.fill('input[name=password]', 'password123');
     await p.click('#modulo-accesso [type=submit]');
+    await sblocca(p);
     await p.waitForFunction(() => location.hash === '#scopri', null, { timeout: 5000 }).catch(() => {});
     vero((await hash(p)) === '#scopri', 'Marco (una A) entra in Scopri');
     await p.click('[data-a="scopri-cerca"]'); await attendi(p, 700);
@@ -832,6 +883,7 @@ async function parteB(b) {
     await p.fill('input[name=nome]', 'Nuova'); await p.fill('input[name=password]', 'segreta123');
     await p.check('input[name=ruolo][value=b]'); await p.check('input[name=anonimo]'); await p.check('input[name=termini]');
     await p.click('#modulo-accesso [type=submit]');
+    await sblocca(p);
     await p.waitForFunction(() => location.hash === '#benvenuto', null, { timeout: 5000 }).catch(() => {});
     vero((await hash(p)) === '#benvenuto', 'iscritta senza email: si completa il profilo');
     vero(await p.evaluate(() => Object.keys(window.__finto.password).includes('nuova@nomi.a2b.invalid')), 'sul server l\'account è legato al nome d\'arte, non a un\'email');
@@ -855,6 +907,7 @@ async function parteB(b) {
     const p = await nuova(b, { vera: true });
     await p.fill('input[name=nome]', 'Luca'); await p.fill('input[name=password]', 'password123');
     await p.click('#modulo-accesso [type=submit]');
+    await sblocca(p);
     await p.waitForFunction(() => location.hash === '#scopri', null, { timeout: 5000 }).catch(() => {});
     await vai(p, '#chat'); await p.click('.riga-chat:has-text("Giulia")'); await attendi(p, 700);
     global.giphyChieste = [];
@@ -873,6 +926,7 @@ async function parteB(b) {
     const p = await nuova(b, { vera: true });
     await p.fill('input[name=nome]', 'admin'); await p.fill('input[name=password]', 'password123');
     await p.click('#modulo-accesso [type=submit]');
+    await sblocca(p);
     await p.waitForFunction(() => location.hash === '#admin', null, { timeout: 5000 }).catch(() => {});
     vero((await hash(p)) === '#admin', 'l\'amministratore entra nel pannello');
     senzaErrori(p, 'admin vero');

@@ -1,4 +1,4 @@
-/* A2B · Scopri: prima i filtri («chi vuoi trovare?»), poi le schede da scorrere.
+/* Hey U! · Scopri: prima i filtri («chi vuoi trovare?»), poi le schede da scorrere.
  * Destra = preferiti, sinistra = non vederla più, tocco = foto successiva, «i» o tocco in basso = profilo completo. */
 (function () {
   'use strict';

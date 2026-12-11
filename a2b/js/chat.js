@@ -1,4 +1,4 @@
-/* A2B · chat, come su WhatsApp: elenco con foto e ricerca, conversazione in tempo reale,
+/* Hey U! · chat, come su WhatsApp: elenco con foto e ricerca, conversazione in tempo reale,
  * emoji, GIF (GIPHY, al massimo 2 ogni 5 minuti), messaggi a tempo che spariscono dopo essere stati letti,
  * e chat protette da un codice di 4 numeri.
  * Elenco: richieste per te, chat attive, richieste inviate.
@@ -447,9 +447,8 @@
     D.chiama('imposta_codice_chat', { p_chat: id, p_codice: null, p_vecchio: codici[id] || null }).then(function (r) {
       if (r.esito !== 'ok') { A.avviso('Non è stato possibile togliere il codice', 'errore'); return; }
       delete codici[id];
-      if (aperta && aperta.id === id) aperta.protetta = false;
-      A.avviso('Codice tolto: la chat si apre senza');
-      disegna(app.rotta);
+      A.avviso('Codice tolto (se è acceso il codice per tutte le chat, ora vale quello)');
+      apri(id).then(function () { disegna(app.rotta); });
       leggiElenco().then(function () { const el = document.getElementById('elenco-chat'); if (el) el.innerHTML = htmlElenco(id); });
     }, A.errore);
   }

@@ -27,6 +27,8 @@ let TESTO = null;
 Motore.crea({ semina: true, archivio: { leggi: () => null, scrivi: (k, v) => { TESTO = v; } } });
 delete globalThis.window; // il database in memoria non deve credere di stare in un browser
 const mondo = JSON.parse(TESTO);
+mondo.impostazioni = { codice_chat: null }; // qui si controllano le chat senza il codice uguale per tutti (che ha la sua prova nel copione)
+TESTO = JSON.stringify(mondo);
 const persone = mondo.utenti.map((u) => u.id);
 const ADMIN = mondo.admin[0];
 const gente = persone.filter((id) => mondo.profili[id]);
@@ -63,6 +65,7 @@ async function databaseDa(w) {
   await tabella('public.avvisi', w.avvisi);
   await tabella('interno.contatti', w.contatti);
   await tabella('interno.richieste', w.richieste);
+  await q("update interno.impostazioni set valore = $1 where chiave = 'codice_chat'", [w.impostazioni ? w.impostazioni.codice_chat : null]);
   for (const t of ['interno.filtri', 'interno.filtri_valori', 'interno.valutazioni', 'interno.chat', 'interno.messaggi', 'public.avvisi']) {
     await q(`select setval(pg_get_serial_sequence('${t}', 'id'), greatest((select coalesce(max(id), 0) from ${t}), 1), (select count(*) > 0 from ${t}))`);
   }

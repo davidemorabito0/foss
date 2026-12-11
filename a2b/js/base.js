@@ -1,4 +1,4 @@
-/* A2B · attrezzi comuni dell'interfaccia: testo sicuro, stelle, date, avvisi, finestre di conferma. */
+/* Hey U! · attrezzi comuni dell'interfaccia: testo sicuro, stelle, date, avvisi, finestre di conferma. */
 (function () {
   'use strict';
   const A = window.A2B = window.A2B || {};
@@ -66,7 +66,7 @@
   /* ---------- foto ---------- */
   A.foto = function (rif) { return A.Dati.urlFoto(rif); };
   // la foto d'arte (una sola, caricata come allegato); tutte le altre sono scatti fatti con il telefono
-  // il patto di A2B: nessun nome vero, nessun dato che riconosce la persona
+  // il patto di Hey U!: nessun nome vero, nessun dato che riconosce la persona
   A.avvisoAnonimo = function () {
     return '<div class="avviso-anonimo">' + A.icona('lucchetto') + '<div><b>Qui nessuno usa il proprio nome.</b> ' +
       'Usa solo un <b>nome d’arte</b>: mai nome vero, cognome, telefono, indirizzo, social o altro che ti riconosce. ' +

@@ -1,5 +1,5 @@
-/* A2B · la fotocamera dentro l'app: le foto del profilo (tranne quella d'arte) si scattano qui, non si scelgono dalla galleria.
- * A2B.Fotocamera.scatta() → Promise con la foto (Blob jpeg) oppure null se la persona chiude.
+/* Hey U! · la fotocamera dentro l'app: le foto del profilo (tranne quella d'arte) si scattano qui, non si scelgono dalla galleria.
+ * Hey U!.Fotocamera.scatta() → Promise con la foto (Blob jpeg) oppure null se la persona chiude.
  * Se il browser non dà la fotocamera, sul telefono si apre la fotocamera di sistema (input con «capture»). */
 (function () {
   'use strict';
@@ -49,7 +49,7 @@
               '<input type="file" accept="image/jpeg" capture="user" class="nascosto"></label>';
             stato.querySelector('input').addEventListener('change', function (e) { chiudi(e.target.files && e.target.files[0]); });
           } else {
-            stato.textContent = msg + ' Le foto del profilo si scattano con la fotocamera: consenti l’accesso o apri A2B dal telefono.';
+            stato.textContent = msg + ' Le foto del profilo si scattano con la fotocamera: consenti l’accesso o apri Hey U! dal telefono.';
           }
         }
         function accendi() {

@@ -1,4 +1,4 @@
-/* A2B · informativa privacy e termini d'uso (#privacy, #termini). Si leggono anche senza accesso.
+/* Hey U! · informativa privacy e termini d'uso (#privacy, #termini). Si leggono anche senza accesso.
  * Testo provvisorio: da far rivedere a un legale prima del lancio pubblico. */
 (function () {
   'use strict';
@@ -17,31 +17,31 @@
       '<li><b>Attività</b>: le persone che metti tra i preferiti o scarti, le richieste di chat, i messaggi, i blocchi.</li>' +
       '<li><b>Valutazioni</b>: i voti e i commenti che dai e che ricevi, con l’indicazione se vi siete solo scritti o anche visti dal vivo.</li>' +
       '<li><b>Dati tecnici</b>: data di iscrizione e dell’ultimo accesso.</li></ul>' +
-      '<p><b>Su A2B tutto è fittizio.</b> Non registriamo nomi veri: non scrivere mai nel profilo o nelle chat nome, cognome, telefono, indirizzo, profili social o altri dati che permettono di riconoscerti.</p>' +
+      '<p><b>Su Hey U! tutto è fittizio.</b> Non registriamo nomi veri: non scrivere mai nel profilo o nelle chat nome, cognome, telefono, indirizzo, profili social o altri dati che permettono di riconoscerti.</p>' +
       '<p>Non chiediamo e non vogliamo dati sulla salute, sulle opinioni politiche o religiose o altri dati particolari: non inserirli nel profilo né nelle chat.</p>'],
     ['Perché li usiamo', '<ul>' +
-      '<li>Per far funzionare A2B: mostrarti le persone che cerchi, le chat, le valutazioni (esecuzione del contratto, cioè di questi termini).</li>' +
+      '<li>Per far funzionare Hey U!: mostrarti le persone che cerchi, le chat, le valutazioni (esecuzione del contratto, cioè di questi termini).</li>' +
       '<li>Per la sicurezza della comunità: limite di richieste, blocchi, controllo delle segnalazioni e sospensione di chi viola le regole (legittimo interesse).</li>' +
       '<li>Per rispettare la legge, se un’autorità lo chiede (obbligo legale).</li></ul>' +
       '<p>Non vendiamo i tuoi dati, non li usiamo per pubblicità e non facciamo profilazione commerciale.</p>'],
     ['Chi li vede', '<ul>' +
       '<li><b>Le altre persone iscritte</b> vedono il tuo profilo e le valutazioni che hai ricevuto, sempre anonime.</li>' +
-      '<li><b>Tu</b> non vedi le valutazioni che ricevi: è una regola di A2B, uguale per tutti.</li>' +
+      '<li><b>Tu</b> non vedi le valutazioni che ricevi: è una regola di Hey U!, uguale per tutti.</li>' +
       '<li><b>Chi ti blocca</b> non vede più i tuoi messaggi; tu non vieni avvisato.</li>' +
       '<li><b>L’amministratore</b> può vedere tutti i dati per controllare che le regole siano rispettate.</li>' +
-      '<li><b>Dove stanno i dati</b>: per ora, nella versione di prova, restano solo nel tuo browser. Quando A2B sarà online saranno conservati da un fornitore tecnico (database, accesso e foto) che li tratta per nostro conto, su server nell’Unione Europea.</li></ul>'],
+      '<li><b>Dove stanno i dati</b>: per ora, nella versione di prova, restano solo nel tuo browser. Quando Hey U! sarà online saranno conservati da un fornitore tecnico (database, accesso e foto) che li tratta per nostro conto, su server nell’Unione Europea.</li></ul>'],
     ['Per quanto tempo', '<p>Finché il tuo account esiste. Se lo elimini (Profilo › Elimina l’account) cancelliamo subito profilo, foto, messaggi, valutazioni date e ricevute. Le copie di sicurezza tecniche si cancellano da sole entro 30 giorni.</p>'],
     ['I tuoi diritti', '<p>Puoi chiedere in ogni momento di accedere ai tuoi dati, correggerli, cancellarli, limitarne l’uso, opporti al trattamento e riceverne una copia in un formato leggibile (portabilità). Profilo e foto li correggi da solo in «Modifica profilo»; l’account lo elimini da solo. Per il resto scrivi a ' + CONTATTO + ': rispondiamo entro 30 giorni.</p>' +
       '<p>Se pensi che i tuoi dati siano trattati in modo scorretto puoi fare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it).</p>'],
-    ['Età minima', '<p>A2B è solo per maggiorenni: per iscriverti devi avere almeno 18 anni. Se scopriamo un account di un minore lo eliminiamo.</p>'],
-    ['Cookie e memoria del browser', '<p>A2B non usa cookie di profilazione né strumenti di pubblicità o statistica. Salva nel tuo browser solo ciò che serve a farlo funzionare (per esempio restare collegato). I caratteri tipografici sono dentro l’app: aprendola non contatti server di terzi. Solo se cerchi una GIF in chat, la ricerca passa da <b>GIPHY</b> (servizio esterno), che riceve le parole cercate e il tuo indirizzo di rete.</p>'],
+    ['Età minima', '<p>Hey U! è solo per maggiorenni: per iscriverti devi avere almeno 18 anni. Se scopriamo un account di un minore lo eliminiamo.</p>'],
+    ['Cookie e memoria del browser', '<p>Hey U! non usa cookie di profilazione né strumenti di pubblicità o statistica. Salva nel tuo browser solo ciò che serve a farlo funzionare (per esempio restare collegato). I caratteri tipografici sono dentro l’app: aprendola non contatti server di terzi. Solo se cerchi una GIF in chat, la ricerca passa da <b>GIPHY</b> (servizio esterno), che riceve le parole cercate e il tuo indirizzo di rete.</p>'],
     ['Messaggi a tempo e codici', '<p>I messaggi a tempo vengono cancellati dal sistema pochi secondi dopo che chi li riceve li ha aperti: da quel momento non li vede più nessuno, nemmeno l’amministratore. Ricorda però che chi li legge potrebbe fotografare lo schermo. Il codice di 4 numeri delle chat protette non è salvato in chiaro: teniamo solo un’impronta cifrata.</p>'],
     ['Sicurezza', '<p>I collegamenti sono cifrati. Nessuno può leggere i dati direttamente: l’app passa da controlli che verificano chi sei, e le tue valutazioni non arrivano mai al tuo telefono.</p>'],
     ['Modifiche', '<p>Se cambiamo questa informativa lo diremo nell’app. Ultimo aggiornamento: ' + AGGIORNATO + '.</p>']
   ];
 
   const TERMINI = [
-    ['Cos’è A2B', '<p>A2B serve a trovare persone con le caratteristiche che cerchi, attraverso i filtri, e a parlarci solo dentro l’app. <b>Per ora A2B è attivo solo a Milano.</b> Ci sono due tipi di persone, scelti all’iscrizione e non modificabili: la <b>A</b> cerca con i filtri e scrive per prima; la <b>B</b> si fa trovare inserendo le sue caratteristiche e risponde. Una B non contatta mai per prima e una A scrive solo alle B. Il servizio è offerto da <b>' + TITOLARE + '</b>. Iscrivendoti accetti questi termini e l’<a href="#privacy">informativa privacy</a>.</p>'],
+    ['Cos’è Hey U!', '<p>Hey U! serve a trovare persone con le caratteristiche che cerchi, attraverso i filtri, e a parlarci solo dentro l’app. <b>Per ora Hey U! è attivo solo a Milano.</b> Ci sono due tipi di persone, scelti all’iscrizione e non modificabili: la <b>A</b> cerca con i filtri e scrive per prima; la <b>B</b> si fa trovare inserendo le sue caratteristiche e risponde. Una B non contatta mai per prima e una A scrive solo alle B. Il servizio è offerto da <b>' + TITOLARE + '</b>. Iscrivendoti accetti questi termini e l’<a href="#privacy">informativa privacy</a>.</p>'],
     ['Chi può iscriversi', '<ul><li>Solo maggiorenni (almeno 18 anni).</li><li>Una persona, un account. Le foto e le caratteristiche devono corrispondere a te.</li>' +
       '<li><b>Solo nome d’arte</b>: è vietato usare il proprio nome vero o quello di altri, e scrivere nel profilo o nelle chat cognome, telefono, indirizzo, social o altri dati che riconoscono una persona.</li>' +
       '<li><b>Foto</b>: solo foto, niente video. Puoi allegare una sola «foto d’arte»; tutte le altre vanno scattate con la fotocamera dentro l’app, devono ritrarre te e non altre persone.</li>' +
@@ -56,10 +56,10 @@
       '<li>Il voto va da 1 a 10, il commento è facoltativo. Valuta in modo onesto e basato sull’esperienza reale: niente voti per vendetta, scambi di voti o commenti offensivi.</li>' +
       '<li>Le valutazioni sono anonime: nessuno sa chi le ha date. Nessuno vede le proprie.</li>' +
       '<li>L’amministratore può togliere le valutazioni che violano queste regole.</li></ul>'],
-    ['Incontri dal vivo', '<p>A2B non verifica l’identità delle persone e non organizza incontri. Se decidi di vedere qualcuno di persona fallo in un luogo pubblico, avvisa qualcuno di cui ti fidi e usa il buon senso. A2B non è responsabile di ciò che accade fuori dall’app.</p>'],
+    ['Incontri dal vivo', '<p>Hey U! non verifica l’identità delle persone e non organizza incontri. Se decidi di vedere qualcuno di persona fallo in un luogo pubblico, avvisa qualcuno di cui ti fidi e usa il buon senso. Hey U! non è responsabile di ciò che accade fuori dall’app.</p>'],
     ['Foto e contenuti', '<p>Quello che pubblichi resta tuo. Ci autorizzi a mostrarlo alle altre persone iscritte finché resta nel tuo profilo. Pubblica solo contenuti di cui hai i diritti.</p>'],
     ['Sospensione e chiusura', '<p>Se violi questi termini l’amministratore può sospendere o eliminare il tuo account, anche senza preavviso nei casi gravi. Tu puoi andartene quando vuoi: Profilo › Elimina l’account.</p>'],
-    ['Il servizio', '<p>A2B è in fase di prova: può cambiare, avere interruzioni o errori. Per adesso è gratuito. Facciamo il possibile perché funzioni bene, ma non possiamo garantirlo sempre, nei limiti consentiti dalla legge.</p>'],
+    ['Il servizio', '<p>Hey U! è in fase di prova: può cambiare, avere interruzioni o errori. Per adesso è gratuito. Facciamo il possibile perché funzioni bene, ma non possiamo garantirlo sempre, nei limiti consentiti dalla legge.</p>'],
     ['Legge e contatti', '<p>Vale la legge italiana. Restano fermi i diritti che la legge riconosce ai consumatori, compreso il foro del luogo in cui vivi. Per domande: ' + CONTATTO + '.</p>' +
       '<p>Ultimo aggiornamento: ' + AGGIORNATO + '.</p>']
   ];
@@ -71,8 +71,8 @@
     app.vista().innerHTML =
       '<div class="pagina legale">' +
       '<header class="testata"><button type="button" class="tondo" data-a="indietro" data-riserva="' + (A.Dati.utente() ? 'profilo' : 'scopri') + '" aria-label="Indietro">' + A.icona('indietro') + '</button>' +
-      '<div><span class="occhiello">A2B</span><h1>' + (privacy ? 'Informativa privacy' : 'Termini d’uso') + '</h1></div></header>' +
-      '<p class="avviso-legale">' + A.icona('info') + '<span>Testo provvisorio: va fatto controllare da un legale prima di aprire A2B al pubblico.</span></p>' +
+      '<div><span class="occhiello">Hey U!</span><h1>' + (privacy ? 'Informativa privacy' : 'Termini d’uso') + '</h1></div></header>' +
+      '<p class="avviso-legale">' + A.icona('info') + '<span>Testo provvisorio: va fatto controllare da un legale prima di aprire Hey U! al pubblico.</span></p>' +
       parti.map((p) => '<section class="riquadro"><h2>' + p[0] + '</h2>' + p[1] + '</section>').join('') +
       '<p class="centro"><a href="#' + (privacy ? 'termini' : 'privacy') + '">' + (privacy ? 'Leggi i termini d’uso' : 'Leggi l’informativa privacy') + '</a></p>' +
       '</div>';

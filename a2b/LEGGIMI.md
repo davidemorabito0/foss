@@ -1,4 +1,6 @@
-# A2B
+# Hey U!
+
+(il nome di prima era «A2B»: la cartella e i nomi interni del codice restano `a2b`)
 
 App per trovare persone con determinate caratteristiche (non è un'app di incontri). Si cerca con i filtri,
 si scorrono le schede (destra = preferiti, sinistra = non la vedo più), si chiede di chattare e la chat
@@ -6,6 +8,15 @@ vive solo dentro l'app. Funziona da telefono e da computer (si può anche «inst
 sulla schermata Home).
 
 La regola che la rende diversa: **ognuno vede i voti degli altri, mai i propri**.
+
+**Codice 0000 (per ora uguale per tutti).**
+- **Tutto il sito**: la presentazione, la conferma dei 18 anni e l'iscrizione si vedono sempre. Dopo l'accesso
+  (o la prima iscrizione) tutto è oscurato finché non si scrive **0000**. Resta aperto in quella scheda del
+  browser; chiudendola o entrando con un'altra persona si richiude. Si cambia in `codiceApp` dentro
+  `js/config.js` (vuoto = nessun codice). Per ora è un lucchetto dell'app sul telefono, non una password vera.
+- **Tutte le chat**: ogni chat chiede **0000** per aprirsi, e nell'elenco non si legge l'ultimo messaggio.
+  Ognuno può scegliersi un codice suo per una chat (menu ⋯). L'amministratore lo spegne o riaccende da
+  Admin › Persone («Codice 0000 su tutte le chat»). Questo controllo sta nel database.
 
 **A e B.** All'iscrizione si sceglie (una volta sola) cosa si è, con tre frasi di spiegazione:
 - **A = chi cerca.** Usa i filtri in Scopri, sfoglia le B, le mette tra i preferiti e **scrive per prima**

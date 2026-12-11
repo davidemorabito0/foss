@@ -1,4 +1,4 @@
-/* A2B · il profilo completo di una persona: foto, descrizione, valutazioni (voti e commenti anonimi),
+/* Hey U! · il profilo completo di una persona: foto, descrizione, valutazioni (voti e commenti anonimi),
  * il tuo voto, preferiti, richiesta di chat e blocco. Se è il tuo profilo, la valutazione resta un mistero. */
 (function () {
   'use strict';
@@ -35,7 +35,7 @@
       return '<section class="riquadro mistero">' +
         '<div class="mistero-segno" aria-hidden="true">?</div>' +
         '<h2>La tua valutazione è un mistero</h2>' +
-        '<p>Gli altri vedono i voti e i commenti che hai ricevuto. Tu no: nessuno può vedere i propri. È il bello di A2B.</p>' +
+        '<p>Gli altri vedono i voti e i commenti che hai ricevuto. Tu no: nessuno può vedere i propri. È il bello di Hey U!.</p>' +
         '</section>';
     }
     const v = p.valutazioni;
@@ -127,7 +127,7 @@
     } else if (!possoScrivere(p)) {
       chat = '<p class="nota-ruolo">' + A.icona('info') + '<span>' + (app.io && app.io.ruolo === 'b'
         ? 'Sei una B: non scrivi per prima. Se ' + A.esc(p.nome) + ' ti scrive, la richiesta arriva nelle tue chat e rispondi tu.'
-        : A.esc(p.nome) + ' è una A: anche lei cerca. Su A2B si scrive solo alle B.') + '</span></p>';
+        : A.esc(p.nome) + ' è una A: anche lei cerca. Su Hey U! si scrive solo alle B.') + '</span></p>';
     } else {
       chat = '<form id="modulo-richiesta" class="modulo-richiesta" novalidate>' +
         '<label class="campo"><span>Scrivi a ' + A.esc(p.nome) + '</span><textarea name="testo" maxlength="2000" rows="3" placeholder="Presentati in poche righe…"></textarea></label>' +

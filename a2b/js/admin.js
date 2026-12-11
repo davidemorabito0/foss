@@ -1,4 +1,4 @@
-/* A2B · pannello dell'amministratore: vede tutto senza limiti.
+/* Hey U! · pannello dell'amministratore: vede tutto senza limiti.
  * Persone (con valutazioni, autori dei voti, chat, blocchi), anteprima «guarda l'app come…»,
  * tutte le valutazioni, tutte le chat (anche i messaggi nascosti dal blocco), gestione dei filtri. */
 (function () {
@@ -43,10 +43,20 @@
         ['Valutazioni', r.valutazioni], ['Voto medio', r.media == null ? '–' : A.media(r.media)], ['Commenti', r.commenti],
         ['Chat attive', r.chat_attive], ['Richieste in attesa', r.richieste], ['Blocchi', r.blocchi], ['Messaggi', r.messaggi],
         ['Messaggi nascosti', r.nascosti], ['Cuori (preferiti)', r.preferiti], ['Scartati', r.scartati]];
-      document.getElementById('riepilogo').innerHTML = t.map((x) => '<div class="tessera-numero"><b>' + A.esc(x[1]) + '</b><span>' + x[0] + '</span></div>').join('');
+      document.getElementById('riepilogo').innerHTML = t.map((x) => '<div class="tessera-numero"><b>' + A.esc(x[1]) + '</b><span>' + x[0] + '</span></div>').join('') +
+        '<div class="riquadro riga-interruttore codice-tutte"><div><b>Codice 0000 su tutte le chat</b><p class="nota">Acceso: per aprire qualsiasi chat serve 0000 (o il codice che la persona si è scelta).</p></div>' +
+        '<button type="button" class="interruttore" role="switch" aria-checked="' + !!r.codice_chat + '" data-a="admin-codice-chat" aria-label="Codice 0000 su tutte le chat"><i></i></button></div>';
     }, A.errore);
     caricaPersone(0, giro);
   }
+  app.azioni['admin-codice-chat'] = function (b) {
+    const acceso = b.getAttribute('aria-checked') === 'true';
+    app.esegui(b, function () { return D.chiama('admin_codice_chat', { p_codice: acceso ? null : '0000' }); }).then(function (r) {
+      if (r === app.ERRORE) return;
+      b.setAttribute('aria-checked', String(r.codice_chat));
+      A.avviso(r.codice_chat ? 'Tutte le chat ora chiedono 0000' : 'Codice per tutte le chat spento');
+    });
+  };
   function caricaPersone(da, giro) {
     return D.chiama('admin_utenti', { p_cerca: cerca, p_limite: 50, p_offset: da }).then(function (r) {
       if (giro !== app.giro) return;

@@ -1,4 +1,4 @@
-/* A2B · entrata: accesso e iscrizione con nome d'arte e password (niente email). Nella prova si può anche entrare come una persona inventata. */
+/* Hey U! · entrata: accesso e iscrizione con nome d'arte e password (niente email). Nella prova si può anche entrare come una persona inventata. */
 (function () {
   'use strict';
   const A = window.A2B;
@@ -8,7 +8,7 @@
 
   function marchio() {
     return '<div class="accesso-marchio">' +
-      '<div class="logo enorme" aria-label="A2B">A<i>2</i>B</div>' +
+      '<div class="logo enorme" aria-label="Hey U!">Hey <i>U!</i></div>' +
       '<span class="etichetta milano">' + A.icona('luogo') + 'Solo a Milano</span>' +
       '<p class="slogan">Trova a Milano le persone con le caratteristiche che cerchi.<br>Parla solo qui dentro.</p>' +
       '<ul class="punti">' +
@@ -67,7 +67,7 @@
       '<div class="interruttore-due" role="tablist">' +
       '<button type="button" role="tab" aria-selected="' + !reg + '" data-a="accesso-modo" data-modo="accedi">Accedi</button>' +
       '<button type="button" role="tab" aria-selected="' + reg + '" data-a="accesso-modo" data-modo="registrati">Registrati</button></div>' +
-      '<h1>' + (reg ? 'Crea il tuo account' : 'Entra in A2B') + '</h1>' +
+      '<h1>' + (reg ? 'Crea il tuo account' : 'Entra in Hey U!') + '</h1>' +
       (reg ? A.avvisoAnonimo() : '') +
       '<form class="modulo" id="modulo-accesso" novalidate>' +
       '<label class="campo"><span>Nome d’arte</span><input name="nome" maxlength="40" autocomplete="username" autocapitalize="off" spellcheck="false" required' + (reg ? ' placeholder="Es. Lupo Blu, Stella23"' : '') + '></label>' +
@@ -88,7 +88,7 @@
       if (pw.length < 8) { A.avviso('La password deve avere almeno 8 caratteri', 'errore'); f.password.focus(); return; }
       const ruolo = reg && f.querySelector('input[name=ruolo]:checked') ? f.querySelector('input[name=ruolo]:checked').value : null;
       if (reg && !ruolo) { A.avviso('Scegli se sei una A (cerchi) o una B (ti fai trovare)', 'errore'); return; }
-      if (reg && !f.anonimo.checked) { A.avviso('Su A2B si usa solo un nome d’arte: conferma che non userai il tuo nome vero', 'errore'); return; }
+      if (reg && !f.anonimo.checked) { A.avviso('Su Hey U! si usa solo un nome d’arte: conferma che non userai il tuo nome vero', 'errore'); return; }
       if (reg && !f.termini.checked) { A.avviso('Per iscriverti devi accettare i termini d’uso e l’informativa privacy', 'errore'); return; }
       const b = f.querySelector('[type=submit]');
       app.esegui(b, function () { return reg ? D.registrati(nome, pw, ruolo) : D.accedi(nome, pw); }).then(function (r) {

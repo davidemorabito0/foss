@@ -16,6 +16,9 @@ export async function copione(X, vero) {
   await X.rendiAdmin(id.admin);
   const come = (n) => (fn, p) => X.chiama(id[n], fn, p || {});
   const g = come('giulia'), m = come('marco'), s = come('sam'), f = come('fede'), l = come('luca'), a = come('admin');
+  // per ora tutte le chat sono protette dal codice 0000: qui lo si spegne, e lo si prova alla fine
+  await errore(() => g('admin_codice_chat', { p_codice: null }), /Non autorizzato/, 'solo l\'amministratore cambia il codice di tutte le chat');
+  vero((await a('admin_codice_chat', { p_codice: null })).codice_chat === false, 'codice uguale per tutte le chat spento');
 
   // ---------- filtri ----------
   let filtri = await g('elenco_filtri');
@@ -379,6 +382,20 @@ export async function copione(X, vero) {
   vero((await q('imposta_codice_chat', { p_chat: ch, p_codice: null, p_vecchio: '1234' })).protetta === false, 'tolto');
   pr = await q('apri_chat', { p_chat: ch });
   vero(pr.esito === 'ok' && pr.protetta === false, 'la chat torna libera');
+
+  // ---------- il codice 0000 su tutte le chat ----------
+  await errore(() => a('admin_codice_chat', { p_codice: '00' }), /4 numeri/, 'anche quello per tutti è di 4 numeri');
+  vero((await a('admin_codice_chat', { p_codice: '0000' })).codice_chat === true, 'acceso il codice 0000 per tutte le chat');
+  vero((await q('le_mie_chat')).every((x) => x.protetta === true && x.ultimo === null), 'tutte le chat sono protette, senza anteprima');
+  vero((await bb('apri_chat', { p_chat: ch })).esito === 'serve', 'anche per l\'altra persona serve il codice');
+  vero((await bb('apri_chat', { p_chat: ch, p_codice: '1234' })).esito === 'sbagliato', 'un codice diverso no');
+  vero((await bb('apri_chat', { p_chat: ch, p_codice: '0000' })).esito === 'ok', 'con 0000 si entra');
+  vero((await q('imposta_codice_chat', { p_chat: ch, p_codice: '4321', p_vecchio: '0000' })).esito === 'ok', 'chi vuole se ne sceglie uno suo');
+  vero((await q('apri_chat', { p_chat: ch, p_codice: '0000' })).esito === 'sbagliato' && (await q('apri_chat', { p_chat: ch, p_codice: '4321' })).esito === 'ok',
+    'e da lì vale il suo');
+  await a('admin_codice_chat', { p_codice: null });
+  vero((await bb('apri_chat', { p_chat: ch })).esito === 'ok' && (await q('apri_chat', { p_chat: ch })).esito === 'serve',
+    'spento il codice per tutti, la chat torna libera, tranne per chi ne ha scelto uno suo');
   vero((await a('vedi_profilo', { p_id: tanti[1], p_come: sp })).richieste_rimaste === 0, 'l\'amministratore vede quante richieste restano');
   return id;
 }

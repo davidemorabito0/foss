@@ -1,4 +1,4 @@
-/* A2B · collegamento ai dati
+/* Hey U! · collegamento ai dati
  * Un solo modo di parlare con i dati per tutta l'app:
  *  - modalità prova: il motore nel browser (js/motore-prova.js) con la gente inventata;
  *  - modalità vera: Supabase (accesso, funzioni del database, foto, notifiche in tempo reale).
@@ -127,6 +127,7 @@
       entra: function (id) { Dati.anteprima = null; utente = id; scrivi(sessione, CHI, id); emetti('utente', id); },
       nuovo: function () { const id = motore.nuovoUtente(null); Dati.prova.entra(id); return id; },
       passa: function (secondi) { motore.passa(secondi); }, // solo per le prove: il tempo passa
+      codiceChat: function (k) { motore.codiceChat(k); }, // solo per le prove: codice per tutte le chat acceso/spento
       ricomincia: function () { motore.ricomincia(); Dati.anteprima = null; utente = null; scrivi(sessione, CHI, null); emetti('utente', null); },
       filtri: function () { // i filtri sono uguali per tutti: servono per scrivere «Silvia», «Antonio»… anche prima di entrare
         const u = motore.utenti().find((x) => x.admin) || motore.utenti()[0];

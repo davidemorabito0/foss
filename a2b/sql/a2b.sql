@@ -178,6 +178,14 @@ alter table interno.messaggi add column if not exists svanito boolean not null d
 create index if not exists messaggi_gif on interno.messaggi (autore, creato_il) where tipo = 'gif';
 create index if not exists messaggi_a_tempo on interno.messaggi (visto_il) where tipo = 'effimero' and not svanito;
 
+-- impostazioni generali. «codice_chat»: se c'è, TUTTE le chat sono protette da questo codice
+-- (finché la persona non ne sceglie uno suo). Per ora 0000; l'amministratore può spegnerlo.
+create table if not exists interno.impostazioni (
+  chiave text primary key,
+  valore text
+);
+insert into interno.impostazioni (chiave, valore) values ('codice_chat', '0000') on conflict (chiave) do nothing;
+
 -- chat protette da un codice di 4 cifre (per ognuna delle due persone, se vuole). Del codice si tiene solo l'impronta.
 create table if not exists interno.codici_chat (
   utente uuid not null references interno.profili(id) on delete cascade,
@@ -185,8 +193,10 @@ create table if not exists interno.codici_chat (
   impronta text not null,
   errori int not null default 0,
   attesa_fino timestamptz,
+  predefinito boolean not null default false,  -- è il codice uguale per tutti, non uno scelto dalla persona
   primary key (utente, chat_id)
 );
+alter table interno.codici_chat add column if not exists predefinito boolean not null default false;
 
 create table if not exists interno.letture (
   chat_id bigint not null references interno.chat(id) on delete cascade,
@@ -209,6 +219,7 @@ create index if not exists avvisi_utente on public.avvisi (utente, id);
 alter table interno.profili enable row level security;
 alter table interno.uso_filtri enable row level security;
 alter table interno.codici_chat enable row level security;
+alter table interno.impostazioni enable row level security;
 alter table interno.amministratori enable row level security;
 alter table interno.filtri enable row level security;
 alter table interno.filtri_valori enable row level security;
@@ -966,14 +977,23 @@ create or replace function interno.impronta_codice(c bigint, u uuid, k text) ret
 language sql immutable set search_path = '' as $$
   select encode(sha256(convert_to('a2b|' || c::text || '|' || u::text || '|' || k, 'UTF8')), 'hex')
 $$;
+create or replace function interno.codice_predefinito() returns text
+language sql stable set search_path = '' as $$
+  select valore from interno.impostazioni where chiave = 'codice_chat' and valore ~ '^[0-9]{4}$'
+$$;
 create or replace function interno.prova_codice(u uuid, c bigint, k text) returns text
 language plpgsql set search_path = '' as $$
 declare
   r interno.codici_chat;
+  d text := interno.codice_predefinito();
 begin
   select * into r from interno.codici_chat where utente = u and chat_id = c for update;
   if not found then
-    return 'nessuno';
+    if d is null then
+      return 'nessuno';
+    end if;
+    -- nessun codice suo: vale quello predefinito (da qui in poi conta i tentativi come gli altri)
+    insert into interno.codici_chat (utente, chat_id, impronta, predefinito) values (u, c, interno.impronta_codice(c, u, d), true) returning * into r;
   end if;
   if r.attesa_fino is not null and r.attesa_fino > now() then
     return 'attendi';
@@ -1014,7 +1034,7 @@ begin
     delete from interno.codici_chat where utente = u and chat_id = p_chat;
   else
     insert into interno.codici_chat (utente, chat_id, impronta) values (u, p_chat, interno.impronta_codice(p_chat, u, p_codice))
-    on conflict (utente, chat_id) do update set impronta = excluded.impronta, errori = 0, attesa_fino = null;
+    on conflict (utente, chat_id) do update set impronta = excluded.impronta, errori = 0, attesa_fino = null, predefinito = false;
   end if;
   return jsonb_build_object('esito', 'ok', 'protetta', p_codice is not null);
 end $$;
@@ -1054,8 +1074,8 @@ begin
       select c.id, coalesce(m.creato_il, c.creata_il) as quando,
         interno.chat_vista(c, u) || jsonb_build_object(
           'altro', interno.scheda(o.id, u),
-          'protetta', exists (select 1 from interno.codici_chat k where k.utente = u and k.chat_id = c.id),
-          'ultimo', case when m.id is null or exists (select 1 from interno.codici_chat k where k.utente = u and k.chat_id = c.id) then null
+          'protetta', interno.codice_predefinito() is not null or exists (select 1 from interno.codici_chat k where k.utente = u and k.chat_id = c.id),
+          'ultimo', case when m.id is null or interno.codice_predefinito() is not null or exists (select 1 from interno.codici_chat k where k.utente = u and k.chat_id = c.id) then null
                          else jsonb_build_object('testo', case when m.tipo = 'testo' then m.testo end, 'tipo', m.tipo,
                                                  'mio', m.autore = u, 'creato_il', m.creato_il) end,
           'non_letti', (select count(*) from interno.messaggi n
@@ -1099,7 +1119,7 @@ begin
       return jsonb_build_object('id', c.id, 'protetta', true, 'esito', e, 'altro', interno.scheda(altro, u));
     end if;
   else
-    e := case when exists (select 1 from interno.codici_chat k where k.utente = u and k.chat_id = c.id) then 'ok' else 'nessuno' end;
+    e := case when interno.codice_predefinito() is not null or exists (select 1 from interno.codici_chat k where k.utente = u and k.chat_id = c.id) then 'ok' else 'nessuno' end;
   end if;
   select l.letto_fino into letto_altro from interno.letture l where l.chat_id = c.id and l.utente = altro;
   select count(*) into n from (
@@ -1177,7 +1197,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform interno.solo_admin();
   return jsonb_build_object(
-    'utenti', (select count(*) from auth.users),
+    'utenti', (select count(*) from auth.users), 'codice_chat', interno.codice_predefinito() is not null,
     'profili', (select count(*) from interno.profili where completo),
     'sospesi', (select count(*) from interno.profili where sospeso),
     'in_pausa', (select count(*) from interno.profili where completo and not visibile),
@@ -1295,6 +1315,21 @@ begin
                                           'testo', case when interno.svanito(m) then null else m.testo end, 'svanito', interno.svanito(m),
                                           'creato_il', m.creato_il, 'nascosto', m.nascosto) order by m.id)
       from interno.messaggi m where m.chat_id = c.id), '[]'::jsonb));
+end $$;
+
+-- il codice che protegge tutte le chat (null = spento)
+create or replace function public.admin_codice_chat(p_codice text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform interno.solo_admin();
+  if p_codice is not null and p_codice !~ '^[0-9]{4}$' then
+    raise exception 'Il codice è fatto di 4 numeri';
+  end if;
+  insert into interno.impostazioni (chiave, valore) values ('codice_chat', p_codice)
+  on conflict (chiave) do update set valore = excluded.valore;
+  -- chi non aveva scelto un codice suo segue quello nuovo (o torna libero)
+  delete from interno.codici_chat where predefinito;
+  return jsonb_build_object('codice_chat', p_codice is not null);
 end $$;
 
 create or replace function public.admin_elenco_valutazioni(p_limite int default 50, p_offset int default 0)
@@ -1488,7 +1523,7 @@ declare
     'blocca', 'sblocca', 'i_miei_bloccati', 'elimina_account',
     'admin_riepilogo', 'admin_utenti', 'admin_utente', 'admin_elenco_chat', 'admin_chat', 'admin_elenco_valutazioni',
     'admin_elimina_valutazione', 'admin_sospendi', 'admin_imposta_admin', 'admin_filtri', 'admin_salva_filtro',
-    'admin_salva_valore', 'admin_ordina_filtri', 'admin_ordina_valori', 'admin_elimina_filtro', 'admin_elimina_valore'];
+    'admin_salva_valore', 'admin_codice_chat', 'admin_ordina_filtri', 'admin_ordina_valori', 'admin_elimina_filtro', 'admin_elimina_valore'];
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p where p.pronamespace = 'interno'::regnamespace loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);

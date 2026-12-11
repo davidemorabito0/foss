@@ -1,4 +1,4 @@
-/* A2B · le «foto» dei profili di prova: disegni generati al volo (ritratti senza volto, paesaggi, città…).
+/* Hey U! · le «foto» dei profili di prova: disegni generati al volo (ritratti senza volto, paesaggi, città…).
  * Un riferimento come "gen:ritratto:12" diventa sempre lo stesso disegno. Nessuna foto di persone vere. */
 (function () {
   'use strict';

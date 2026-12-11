@@ -1,4 +1,4 @@
-/* A2B · l'app: guscio (barra delle schede), percorsi (#scopri, #chat…), avvisi e anteprima dell'amministratore.
+/* Hey U! · l'app: guscio (barra delle schede), percorsi (#scopri, #chat…), avvisi e anteprima dell'amministratore.
  * Le singole schermate sono negli altri file (scopri.js, persona.js, chat.js, profilo.js, admin.js, accesso.js). */
 (function () {
   'use strict';
@@ -83,7 +83,7 @@
     const barra = document.getElementById('barra'), banda = document.getElementById('banda');
     if (!dentro) { barra.innerHTML = ''; banda.innerHTML = ''; return; }
     barra.innerHTML =
-      '<a class="marchio" href="#scopri" title="Vai a Scopri"><span class="logo">A<i>2</i>B</span>' +
+      '<a class="marchio" href="#scopri" title="Vai a Scopri"><span class="logo">Hey <i>U!</i></span>' +
       (D.modo === 'prova' ? '<span class="pillola-prova"> prova</span>' : '') + '</a>' +
       '<nav class="schede" aria-label="Sezioni">' + schede().map(function (s) {
         const on = attiva === s[0];
@@ -113,7 +113,7 @@
       if (chiave !== D.chiave()) return;
       app.badge = el.filter((c) => c.non_letti > 0 || (c.direzione === 'ricevuta' && c.stato === 'in_attesa')).length;
       A.$$('#barra .badge').forEach(function (b) { b.textContent = app.badge > 9 ? '9+' : app.badge; b.hidden = !app.badge; });
-      try { document.title = (app.badge ? '(' + app.badge + ') ' : '') + 'A2B'; } catch (e) { /* niente */ }
+      try { document.title = (app.badge ? '(' + app.badge + ') ' : '') + 'Hey U!'; } catch (e) { /* niente */ }
     }, function () { /* in silenzio */ }).then(function () { badgeInCorso = false; });
   };
 
@@ -125,10 +125,10 @@
     document.body.classList.remove('in-conversazione');
     disegnaGuscio(false);
     vista().innerHTML = '<div class="porta"><div class="porta-scheda" role="dialog" aria-modal="true" aria-labelledby="porta-titolo">' +
-      '<div class="logo porta-logo" aria-hidden="true">A<i>2</i>B</div><span class="etichetta milano">' + A.icona('luogo') + 'Solo a Milano</span>' +
-      (no ? '<h1 id="porta-titolo">A2B è solo per maggiorenni</h1><p class="tenue">Torna a trovarci quando avrai 18 anni.</p>' +
+      '<div class="logo porta-logo" aria-hidden="true">Hey <i>U!</i></div><span class="etichetta milano">' + A.icona('luogo') + 'Solo a Milano</span>' +
+      (no ? '<h1 id="porta-titolo">Hey U! è solo per maggiorenni</h1><p class="tenue">Torna a trovarci quando avrai 18 anni.</p>' +
         '<button type="button" class="bottone secondario piccolo" data-a="porta-indietro">Ho sbagliato, torna indietro</button>' :
-        '<h1 id="porta-titolo">Hai almeno 18 anni?</h1><p class="tenue">A2B è solo per persone maggiorenni. Per entrare devi confermarlo.</p>' +
+        '<h1 id="porta-titolo">Hai almeno 18 anni?</h1><p class="tenue">Hey U! è solo per persone maggiorenni. Per entrare devi confermarlo.</p>' +
         '<div class="fila centro"><button type="button" class="bottone primario" data-a="porta-si">Sì, ho almeno 18 anni</button>' +
         '<button type="button" class="bottone secondario" data-a="porta-no">No</button></div>') +
       A.linkLegali() + '</div></div>';
@@ -142,11 +142,37 @@
   app.azioni['porta-no'] = function () { porta(true); };
   app.azioni['porta-indietro'] = function () { porta(false); };
 
+  // dopo l'accesso tutto è oscurato finché non si scrive il codice (per ora 0000 per tutti).
+  // Vale per questa scheda del browser: chiudendola, o entrando con un'altra persona, si richiude.
+  const APERTA = 'a2b_aperta';
+  function codiceApp() { const k = (window.A2B_CONFIG || {}).codiceApp; return k && /^[0-9]{4}$/.test(k) ? k : null; }
+  function sbloccata() {
+    if (!codiceApp()) return true;
+    try { return sessionStorage.getItem(APERTA) === D.utente(); } catch (e) { return app.aperta === D.utente(); }
+  }
+  function lucchetto() {
+    document.body.classList.remove('in-conversazione');
+    disegnaGuscio(false);
+    vista().innerHTML = '<div class="porta lucchetto-app"><div class="porta-scheda" role="dialog" aria-modal="true" aria-labelledby="lucchetto-titolo">' +
+      '<div class="logo porta-logo" aria-hidden="true">Hey <i>U!</i></div>' +
+      '<h1 id="lucchetto-titolo">' + A.icona('lucchetto') + ' Scrivi il codice</h1><p class="tenue">Per vedere Hey U! serve il codice di 4 numeri.</p>' +
+      A.tastiera('codice-app') + '<p class="nota" id="codice-app-esito" role="status" aria-live="polite"></p>' +
+      '<button type="button" class="bottone testo piccolo" data-a="esci">' + A.icona('esci') + 'Esci</button></div></div>';
+    A.preparaTastiera('codice-app', function (k) {
+      if (k !== codiceApp()) { const e = document.getElementById('codice-app-esito'); if (e) e.textContent = 'Codice sbagliato'; return false; }
+      app.aperta = D.utente();
+      try { sessionStorage.setItem(APERTA, D.utente()); } catch (e) { /* resta in memoria */ }
+      app.mostra();
+      return true;
+    });
+  }
+
   app.mostra = function () {
     const giro = ++app.giro;
     let r = analizza(hashOra());
     app.rotta = r;
     if (!maggiorenne() && app.maggiorenne !== true && r.nome !== 'legale') { porta(false); return; }
+    if (D.utente() && !sbloccata() && r.nome !== 'legale') { lucchetto(); return; }
     if (!D.utente()) {
       document.body.classList.remove('in-conversazione');
       disegnaGuscio(false);
@@ -241,9 +267,9 @@
 
   /* ---------- partenza ---------- */
   function parti() {
-    vista().innerHTML = A.caricamento('Apro A2B…');
+    vista().innerHTML = A.caricamento('Apro Hey U!…');
     D.avvia().then(function () { app.storia = 0; app.mostra(); }, function (e) {
-      vista().innerHTML = A.vuoto('info', 'Non riesco ad aprire A2B', e.message, '<button class="bottone primario" data-a="ricarica-pagina">Riprova</button>');
+      vista().innerHTML = A.vuoto('info', 'Non riesco ad aprire Hey U!', e.message, '<button class="bottone primario" data-a="ricarica-pagina">Riprova</button>');
     });
     if ('serviceWorker' in navigator && D.modo === 'vero' && location.protocol === 'https:') {
       try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* nelle anteprime non è permesso */ }

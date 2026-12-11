@@ -1,4 +1,4 @@
-/* A2B · la gente della modalità prova
+/* Hey U! · la gente della modalità prova
  * Persone inventate, valutazioni, chat già avviate e qualche blocco, per vedere subito l'app «piena».
  * Ogni volta che si ricomincia la prova si ricrea tutto uguale (cambiano solo gli identificativi). */
 (function () {

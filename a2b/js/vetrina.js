@@ -1,4 +1,4 @@
-/* A2B · la vetrina della B: tutto quello che serve per farsi trovare (e contattare) dalle A.
+/* Hey U! · la vetrina della B: tutto quello che serve per farsi trovare (e contattare) dalle A.
  * Quante A l'hanno messa tra i preferiti, quante le hanno scritto, quanto è completo il profilo,
  * e le caratteristiche che le A cercano di più, con quelle che la B ha già. */
 (function () {

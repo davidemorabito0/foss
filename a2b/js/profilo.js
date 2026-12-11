@@ -1,4 +1,4 @@
-/* A2B · il tuo profilo: scheda (con la valutazione «mistero»), modifica e primo ingresso, preferiti,
+/* Hey U! · il tuo profilo: scheda (con la valutazione «mistero»), modifica e primo ingresso, preferiti,
  * persone bloccate e scartate, uscita. Nella prova: cambia persona e ricomincia. */
 (function () {
   'use strict';
@@ -49,7 +49,7 @@
       '<label class="campo"><span>Nome d’arte</span><input name="nome" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" required placeholder="Es. Lupo Blu, Stella23" aria-describedby="nota-nome" value="' + A.esc(M.nome) + '"' + (fisso ? ' readonly' : '') + '>' +
       '<small class="nota" id="nota-nome">' + (fisso ? 'È anche il nome con cui entri: non si cambia.' : 'Un soprannome inventato: mai il tuo nome vero.') + '</small></label>' +
       '<label class="campo"><span>Anno di nascita</span><input name="anno" type="number" inputmode="numeric" required min="1900" max="' + annoMax() + '" placeholder="Es. ' + (annoMax() - 7) + '" aria-describedby="nota-anno" value="' + A.esc(M.anno == null ? '' : String(M.anno)) + '">' +
-      '<small class="nota" id="nota-anno">Solo l’anno: su A2B sono tutti maggiorenni.</small></label>' +
+      '<small class="nota" id="nota-anno">Solo l’anno: su Hey U! sono tutti maggiorenni.</small></label>' +
       '</div>' +
       (io.ruolo ? '<div class="ruolo-fisso">' + A.etichettaRuolo(io.ruolo) + '<div><b>' + A.RUOLI[io.ruolo].nome + '</b> <span class="tenue">· ' + A.RUOLI[io.ruolo].breve + '</span>' +
         '<p class="nota">' + A.RUOLI[io.ruolo].frasi.join(' ') + '</p></div></div>' : A.sceltaRuolo(M.ruolo)) +
@@ -72,7 +72,7 @@
       '<textarea name="descrizione" rows="5" maxlength="1000" placeholder="Racconta qualcosa di te, senza dati personali (niente numeri, indirizzi, social)">' + A.esc(M.descrizione) + '</textarea></label>' +
       (benvenuto ? '' : '<div class="riquadro riga-interruttore"><div><b>Visibile in Scopri</b><p class="nota">Se lo spegni nessuno ti trova nelle ricerche. Le chat restano.</p></div>' +
         '<button type="button" class="interruttore" role="switch" aria-checked="' + M.visibile + '" data-a="modulo-visibile" aria-label="Visibile in Scopri"><i></i></button></div>') +
-      '<div class="piede-modulo"><button type="submit" class="bottone primario largo grande">' + (benvenuto ? 'Entra in A2B' : 'Salva') + '</button>' +
+      '<div class="piede-modulo"><button type="submit" class="bottone primario largo grande">' + (benvenuto ? 'Entra in Hey U!' : 'Salva') + '</button>' +
       (benvenuto && app.admin ? '<a class="bottone testo" href="#admin">Più tardi: vai al pannello admin</a>' : '') +
       (benvenuto && D.modo === 'prova' ? '<button type="button" class="bottone testo" data-a="prova-cambia">Entra come un’altra persona</button>' : '') +
       '</div></form></div>';
@@ -191,7 +191,7 @@
       '<header class="testata"><div><span class="occhiello">Il tuo profilo</span><h1>' + A.esc(io.nome || (app.admin ? 'Amministratore' : 'Profilo')) + '</h1></div></header>';
     if (!io.completo) {
       html += A.vuoto('profilo', ant ? 'Profilo non completato' : 'Non hai ancora un profilo pubblico',
-        ant ? 'Questa persona non ha completato il profilo: non compare nelle ricerche.' : 'Il tuo account è da amministratore. Se vuoi usare A2B anche come persona, crea il tuo profilo.',
+        ant ? 'Questa persona non ha completato il profilo: non compare nelle ricerche.' : 'Il tuo account è da amministratore. Se vuoi usare Hey U! anche come persona, crea il tuo profilo.',
         ant ? '' : '<div class="fila centro"><a class="bottone primario" href="#modifica">Crea il profilo</a><a class="bottone secondario" href="#admin">Pannello admin</a></div>');
     } else {
       html += '<div class="io-scheda">' +
@@ -217,7 +217,7 @@
     if (!ant) {
       if (D.modo === 'prova') {
         html += '<section class="riquadro prova-box"><span class="occhiello">Modalità prova</span>' +
-          '<p>Stai usando A2B come <b>' + A.esc(io.nome || 'Amministratore') + '</b>. Cambia persona per vedere l’app con altri occhi: per esempio entra come chi ti ha scritto e guarda le sue chat.</p>' +
+          '<p>Stai usando Hey U! come <b>' + A.esc(io.nome || 'Amministratore') + '</b>. Cambia persona per vedere l’app con altri occhi: per esempio entra come chi ti ha scritto e guarda le sue chat.</p>' +
           '<div class="fila"><button type="button" class="bottone primario" data-a="esci">' + A.icona('scambia') + 'Cambia persona</button>' +
           '<button type="button" class="bottone testo" data-a="prova-ricomincia">' + A.icona('ricomincia') + 'Ricomincia da capo</button></div></section>';
       } else {
@@ -225,7 +225,7 @@
           '<button type="button" class="bottone secondario" data-a="esci">' + A.icona('esci') + 'Esci</button>' +
           '<button type="button" class="bottone testo pericolo" data-a="elimina-account">Elimina l’account</button></div>' + A.linkLegali() + '</section>';
       }
-      html += '<p class="nota centro versione">A2B ' + A.esc((window.A2B_CONFIG || {}).versione || '') + '</p>';
+      html += '<p class="nota centro versione">Hey U! ' + A.esc((window.A2B_CONFIG || {}).versione || '') + '</p>';
     }
     html += '</div>';
     app.vista().innerHTML = html;
