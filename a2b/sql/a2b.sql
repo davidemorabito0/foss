@@ -44,6 +44,8 @@ create table if not exists interno.profili (
 create index if not exists profili_attivi on interno.profili (ultimo_accesso desc) where completo and visibile and not sospeso;
 create index if not exists profili_nome on interno.profili (lower(nome));
 alter table interno.profili add column if not exists ruolo text check (ruolo in ('a', 'b'));
+-- la lingua dell'app scelta dalla persona: italiano (di base), inglese, russo, spagnolo
+alter table interno.profili add column if not exists lingua text not null default 'it' check (lingua in ('it', 'en', 'ru', 'es'));
 
 create table if not exists interno.amministratori (
   utente_id uuid primary key references auth.users(id) on delete cascade,
@@ -185,6 +187,8 @@ create table if not exists interno.impostazioni (
   valore text
 );
 insert into interno.impostazioni (chiave, valore) values ('codice_chat', '0000') on conflict (chiave) do nothing;
+-- al massimo 5 iscrizioni ogni 2 minuti in tutto il sito (contro le iscrizioni in massa)
+insert into interno.impostazioni (chiave, valore) values ('limite_iscrizioni', '5') on conflict (chiave) do nothing;
 
 -- chat protette da un codice di 4 cifre (per ognuna delle due persone, se vuole). Del codice si tiene solo l'impronta.
 create table if not exists interno.codici_chat (
@@ -468,6 +472,37 @@ $$;
 -- ---------------------------------------------------------------------
 
 -- Il mio profilo. Non contiene MAI la mia valutazione.
+-- troppe iscrizioni: dopo la quinta in 2 minuti (in tutto il sito) le altre aspettano
+create or replace function interno.limite_iscrizioni() returns int
+language sql stable set search_path = '' as $$
+  select valore::int from interno.impostazioni where chiave = 'limite_iscrizioni' and valore ~ '^[0-9]{1,4}$'
+$$;
+create or replace function interno.controlla_iscrizioni() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  n int := interno.limite_iscrizioni();
+begin
+  if n is not null and (select count(*) from auth.users where created_at > now() - interval '2 minutes') > n then
+    raise exception 'Troppe iscrizioni in questo momento: riprova tra due minuti';
+  end if;
+  return null;
+end $$;
+drop trigger if exists a2b_limite_iscrizioni on auth.users;
+create trigger a2b_limite_iscrizioni after insert on auth.users for each row execute function interno.controlla_iscrizioni();
+
+-- la lingua dell'app (si sceglie all'inizio, si cambia dal profilo)
+create or replace function public.imposta_lingua(p_lingua text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  u uuid := interno.io(null);
+begin
+  if p_lingua is null or p_lingua not in ('it', 'en', 'ru', 'es') then
+    raise exception 'Lingua non disponibile';
+  end if;
+  update interno.profili set lingua = p_lingua where id = u;
+  return p_lingua;
+end $$;
+
 create or replace function public.io_profilo(p_come uuid default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -479,11 +514,11 @@ begin
   end if;
   select * into r from interno.profili where id = u;
   if not found then
-    return jsonb_build_object('id', u, 'completo', false, 'admin', interno.e_admin(u), 'nome', '', 'anno', null, 'ruolo', null,
+    return jsonb_build_object('id', u, 'completo', false, 'admin', interno.e_admin(u), 'nome', '', 'anno', null, 'ruolo', null, 'lingua', null,
       'eta', null, 'descrizione', '', 'foto', '[]'::jsonb, 'valori', '[]'::jsonb, 'ricerca', '[]'::jsonb, 'visibile', true);
   end if;
   return jsonb_build_object('id', r.id, 'completo', r.completo, 'admin', interno.e_admin(u), 'nome', r.nome,
-    'anno', r.anno, 'eta', interno.eta(r.anno), 'ruolo', r.ruolo, 'descrizione', r.descrizione, 'foto', to_jsonb(r.foto),
+    'anno', r.anno, 'eta', interno.eta(r.anno), 'ruolo', r.ruolo, 'lingua', r.lingua, 'descrizione', r.descrizione, 'foto', to_jsonb(r.foto),
     'valori', interno.valori_di(u), 'ricerca', to_jsonb(r.ricerca), 'visibile', r.visibile);
 end $$;
 
@@ -1336,6 +1371,60 @@ begin
   return jsonb_build_object('codice_chat', p_codice is not null);
 end $$;
 
+-- quante iscrizioni ogni 2 minuti (null = nessun limite)
+create or replace function public.admin_limite_iscrizioni(p_quante int default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform interno.solo_admin();
+  if p_quante is not null and (p_quante < 1 or p_quante > 1000) then
+    raise exception 'Il limite va da 1 a 1000 iscrizioni';
+  end if;
+  insert into interno.impostazioni (chiave, valore) values ('limite_iscrizioni', p_quante::text)
+  on conflict (chiave) do update set valore = excluded.valore;
+  return jsonb_build_object('limite', p_quante);
+end $$;
+
+-- il pannello di controllo: iscrizioni, A e B, lingue, privacy (messaggi a tempo, codici), GIF, filtri più usati
+create or replace function public.admin_controllo() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform interno.solo_admin();
+  return jsonb_build_object(
+    'iscrizioni', jsonb_build_object(
+      'due_minuti', (select count(*)::int from auth.users where created_at > now() - interval '2 minutes'),
+      'ora', (select count(*)::int from auth.users where created_at > now() - interval '1 hour'),
+      'giorno', (select count(*)::int from auth.users where created_at > now() - interval '24 hours'),
+      'settimana', (select count(*)::int from auth.users where created_at > now() - interval '7 days'),
+      'totale', (select count(*)::int from auth.users),
+      'senza_email', (select count(*)::int from auth.users where email is null or email like '%@nomi.a2b.invalid'),
+      'limite', interno.limite_iscrizioni()),
+    'ultime', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'nome', z.nome, 'ruolo', z.ruolo, 'completo', z.completo, 'creato_il', z.created_at)
+                                         order by z.created_at desc, z.id)
+                        from (select au.id, au.created_at, coalesce(p.nome, '') as nome, p.ruolo, coalesce(p.completo, false) as completo
+                              from auth.users au left join interno.profili p on p.id = au.id
+                              order by au.created_at desc, au.id limit 20) z), '[]'::jsonb),
+    'ruoli', jsonb_build_object(
+      'a', (select count(*)::int from interno.profili where completo and ruolo = 'a'),
+      'b', (select count(*)::int from interno.profili where completo and ruolo = 'b')),
+    'lingue', jsonb_build_object(
+      'it', (select count(*)::int from interno.profili where completo and lingua = 'it'),
+      'en', (select count(*)::int from interno.profili where completo and lingua = 'en'),
+      'ru', (select count(*)::int from interno.profili where completo and lingua = 'ru'),
+      'es', (select count(*)::int from interno.profili where completo and lingua = 'es')),
+    'codice_chat', interno.codice_predefinito() is not null,
+    'codici_personali', (select count(*)::int from interno.codici_chat where not predefinito),
+    'a_tempo', jsonb_build_object(
+      'totale', (select count(*)::int from interno.messaggi where tipo = 'effimero'),
+      'da_leggere', (select count(*)::int from interno.messaggi where tipo = 'effimero' and visto_il is null and not svanito),
+      'spariti', (select count(*)::int from interno.messaggi m where m.tipo = 'effimero' and interno.svanito(m))),
+    'gif_giorno', (select count(*)::int from interno.messaggi where tipo = 'gif' and creato_il > now() - interval '24 hours'),
+    'richieste_giorno', (select count(*)::int from interno.richieste where creato_il > now() - interval '24 hours'),
+    'filtri_piu_usati', coalesce((select jsonb_agg(jsonb_build_object('id', z.valore_id, 'nome', z.nome, 'filtro', z.filtro, 'volte', z.volte) order by z.volte desc, z.valore_id)
+                                  from (select uf.valore_id, v.nome, f.nome as filtro, uf.volte::int as volte
+                                        from interno.uso_filtri uf join interno.filtri_valori v on v.id = uf.valore_id join interno.filtri f on f.id = v.filtro_id
+                                        order by uf.volte desc, uf.valore_id limit 10) z), '[]'::jsonb));
+end $$;
+
 create or replace function public.admin_elenco_valutazioni(p_limite int default 50, p_offset int default 0)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -1522,7 +1611,7 @@ declare
   app text[] := array[
     'io_profilo', 'elenco_filtri', 'salva_profilo', 'salva_ricerca',
     'cerca_profili', 'conta_profili', 'vedi_profilo', 'commenti_profilo', 'la_mia_vetrina',
-    'valuta', 'togli_valutazione', 'vedi_effimero', 'imposta_codice_chat', 'scegli', 'annulla_scelta', 'i_miei_preferiti', 'i_miei_scartati',
+    'valuta', 'togli_valutazione', 'vedi_effimero', 'imposta_codice_chat', 'imposta_lingua', 'admin_controllo', 'admin_limite_iscrizioni', 'scegli', 'annulla_scelta', 'i_miei_preferiti', 'i_miei_scartati',
     'richiedi_chat', 'accetta_chat', 'scrivi', 'segna_letta', 'annulla_richiesta', 'le_mie_chat', 'apri_chat',
     'blocca', 'sblocca', 'i_miei_bloccati', 'elimina_account',
     'admin_riepilogo', 'admin_utenti', 'admin_utente', 'admin_elenco_chat', 'admin_chat', 'admin_elenco_valutazioni',

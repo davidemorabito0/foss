@@ -18,6 +18,7 @@ const vero = (nome) => (cond, cosa) => {
 
 function motoreProva() {
   const m = Motore.crea({});
+  m.limiteIscrizioni(null); // come nel database delle prove: il limite si prova a parte
   return {
     nuovo: async (email) => m.nuovoUtente(email),
     rendiAdmin: async (id) => m.rendiAdmin(id),

@@ -8,8 +8,32 @@
   A.$ = (sel, radice) => (radice || document).querySelector(sel);
   A.$$ = (sel, radice) => Array.prototype.slice.call((radice || document).querySelectorAll(sel));
 
+  /* ---------- lingua: si sceglie all'inizio (italiano di base), si cambia dal profilo ---------- */
+  A.LINGUE = { it: 'Italiano', en: 'English', ru: 'Русский', es: 'Español' };
+  A.lingua = function () {
+    let l = null;
+    try { l = localStorage.getItem('a2b_lingua'); } catch (e) { l = A.linguaMemoria || null; }
+    return A.LINGUE[l] ? l : 'it';
+  };
+  A.linguaScelta = function () { try { return !!localStorage.getItem('a2b_lingua'); } catch (e) { return !!A.linguaMemoria; } };
+  // si salva la scelta e si ricarica: così tutta l'app riparte nella lingua nuova
+  A.cambiaLingua = function (l) {
+    if (!A.LINGUE[l]) return;
+    A.linguaMemoria = l;
+    try { localStorage.setItem('a2b_lingua', l); } catch (e) { /* resta per questa volta */ }
+    location.reload();
+  };
+  // i pulsanti delle lingue (i nomi restano nella loro lingua)
+  A.sceltaLingua = function () {
+    const ora = A.lingua();
+    return '<div class="scegli-lingua" role="group" aria-label="Lingua" translate="no">' + Object.keys(A.LINGUE).map(function (l) {
+      return '<button type="button" class="' + (l === ora ? 'attiva' : '') + '" aria-pressed="' + (l === ora) + '" data-a="lingua" data-l="' + l + '" lang="' + l + '">' + A.LINGUE[l] + '</button>';
+    }).join('') + '</div>';
+  };
+  const LOCALE = { it: 'it-IT', en: 'en-GB', ru: 'ru-RU', es: 'es-ES' };
+
   /* ---------- numeri e voti ---------- */
-  A.numero = (x, dec) => (x == null ? '' : Number(x).toLocaleString('it-IT', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 }));
+  A.numero = (x, dec) => (x == null ? '' : Number(x).toLocaleString(LOCALE[A.lingua()], { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 }));
   A.media = (m) => (m == null ? '–' : A.numero(m, 1));
   A.fasciaVoto = (m) => (m == null ? 'nessuno' : m >= 7 ? 'alto' : m >= 5 ? 'medio' : 'basso');
   A.parolaVoto = (v) => (v >= 9 ? 'Ottima' : v >= 7 ? 'Buona' : v >= 5 ? 'Così così' : v >= 3 ? 'Scarsa' : 'Pessima');
@@ -28,8 +52,14 @@
   };
 
   /* ---------- date ---------- */
-  const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-  const MESI_LUNGHI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  // nomi di mesi e giorni nella lingua scelta
+  const loc = LOCALE[A.lingua()];
+  const nomi = (opz, n, base) => Array.from({ length: n }, (_, i) => new Intl.DateTimeFormat(loc, opz).format(base(i)).replace('.', ''));
+  const MESI = A.lingua() === 'it' ? ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
+    : nomi({ month: 'short' }, 12, (i) => new Date(2024, i, 15));
+  const MESI_LUNGHI = A.lingua() === 'it' ? ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+    : nomi({ month: 'long' }, 12, (i) => new Date(2024, i, 15));
+  const GIORNI = A.lingua() === 'it' ? ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'] : nomi({ weekday: 'short' }, 7, (i) => new Date(2024, 8, 1 + i));
   const due = (n) => String(n).padStart(2, '0');
   const stessoGiorno = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   A.tempoFa = function (iso) {
@@ -58,7 +88,7 @@
     const ieri = new Date(ora); ieri.setDate(ora.getDate() - 1);
     if (stessoGiorno(d, ieri)) return 'ieri';
     const s = (ora - d) / 86400000;
-    if (s < 6) return ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][d.getDay()];
+    if (s < 6) return GIORNI[d.getDay()];
     return d.getDate() + ' ' + MESI[d.getMonth()];
   };
   A.dataLunga = (iso) => { const d = new Date(iso); return d.getDate() + ' ' + MESI_LUNGHI[d.getMonth()] + ' ' + d.getFullYear() + ', ' + A.ora(iso); };
@@ -119,10 +149,12 @@
     A.filtri.forEach((f) => f.valori.forEach((v) => { A.voce[v.id] = { id: v.id, nome: v.nome, descrizione: v.descrizione, filtro: f }; }));
   };
   // l'ordine dei filtri: alfabetico (ora) oppure dal più usato nelle ricerche (basta cambiare «ordineFiltri» in config.js)
-  const confronta = new Intl.Collator('it', { numeric: true, sensitivity: 'base' }).compare;
   A.inOrdine = function (filtri) {
+    // l'ordine alfabetico è quello della lingua scelta (i nomi tradotti)
+    const confronta = new Intl.Collator(A.lingua(), { numeric: true, sensitivity: 'base' }).compare;
+    const nome = (x) => (A.traduci ? A.traduci(x.nome) : x.nome);
     const perUso = (window.A2B_CONFIG || {}).ordineFiltri === 'uso';
-    const ord = (x, y) => (perUso ? (y.uso || 0) - (x.uso || 0) : 0) || confronta(x.nome, y.nome);
+    const ord = (x, y) => (perUso ? (y.uso || 0) - (x.uso || 0) : 0) || confronta(nome(x), nome(y));
     return (filtri || []).slice().sort(ord).map((f) => Object.assign({}, f, { valori: f.valori.slice().sort(ord) }));
   };
   A.nomiVoci = (ids) => (ids || []).filter((id) => A.voce[id]).map((id) => A.voce[id].nome);

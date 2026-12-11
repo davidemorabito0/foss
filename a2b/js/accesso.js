@@ -7,7 +7,7 @@
   let modo = 'accedi'; // accedi | registrati
 
   function marchio() {
-    return '<div class="accesso-marchio">' +
+    return '<div class="accesso-marchio">' + A.sceltaLingua() +
       '<div class="logo enorme" aria-label="Hey U!">Hey <i>U!</i></div>' +
       '<span class="etichetta milano">' + A.icona('luogo') + 'Solo a Milano</span>' +
       '<p class="slogan">Trova a Milano le persone con le caratteristiche che cerchi.<br>Parla solo qui dentro.</p>' +
@@ -15,7 +15,12 @@
       '<li>' + A.icona('filtri') + '<span>Scegli le caratteristiche con i filtri</span></li>' +
       '<li>' + A.icona('stella') + '<span>Voti solo da chi ti ha conosciuto, mai visibili a te</span></li>' +
       '<li>' + A.icona('chat') + '<span>Le chat partono solo su richiesta</span></li>' +
-      '</ul></div>';
+      '</ul>' +
+      '<section class="annuncio-privacy" aria-labelledby="titolo-privacy"><h2 id="titolo-privacy">' + A.icona('lucchetto') + 'Anonimo per davvero</h2><ul>' +
+      '<li><b>Nessuna email:</b> ti iscrivi solo con un nome d’arte e una password.</li>' +
+      '<li><b>Nessun nome vero</b> e nessun dato che ti riconosce.</li>' +
+      '<li><b>Messaggi a tempo</b> che spariscono dopo essere stati letti.</li>' +
+      '<li><b>Chat con codice</b> di 4 numeri: le apri solo tu.</li></ul></section></div>';
   }
 
   /* ---------- prova ---------- */

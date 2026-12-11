@@ -125,7 +125,7 @@
       const creato = fa(60 * 24 * (20 + r() * 100));
       db.utenti.push({ id: id, email: g[0].toLowerCase() + '@a2b.prova', created_at: creato });
       db.profili[id] = {
-        id: id, nome: g[0], ruolo: ruoloDi(g[0]), anno: (r(), new Date().getFullYear() - g[1]), descrizione: g[5], // r(): la sequenza casuale resta quella di sempre
+        id: id, nome: g[0], ruolo: ruoloDi(g[0]), lingua: 'it', anno: (r(), new Date().getFullYear() - g[1]), descrizione: g[5], // r(): la sequenza casuale resta quella di sempre
         foto: g[6].map((f, i, t) => (t.length > 2 && i === t.length - 1 ? 'arte-' : '') + 'gen:' + f), ricerca: [], visibile: true, sospeso: g[0] === 'Nicola', completo: true,
         creato_il: creato, aggiornato_il: fa(60 * 24 * (2 + r() * 15)), ultimo_accesso: fa(g[4])
       };

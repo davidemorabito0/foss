@@ -113,7 +113,7 @@
       '<div class="carta-nome"><h2>' + A.esc(p.nome) + '</h2><span class="eta">' + (p.eta == null ? '' : p.eta) + '</span>' +
       (sopra ? '<button type="button" class="carta-piu" data-a="scopri-info" aria-label="Profilo completo di ' + A.esc(p.nome) + '">' + A.icona('info') + '</button>' : '') + '</div>' +
       '<div class="carta-meta">' + A.etichette(p.valori, 'chiara', 2) + A.pastiglia(p.valutazione) + '</div>' +
-      (p.descrizione ? '<p class="carta-descr">' + A.esc(p.descrizione) + '</p>' : '') +
+      (p.descrizione ? '<p class="carta-descr" translate="no">' + A.esc(p.descrizione) + '</p>' : '') +
       '</div></article>';
   }
   function disegnaMazzo() {

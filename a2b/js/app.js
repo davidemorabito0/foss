@@ -30,7 +30,7 @@
     if (h === 'modifica' || h === 'benvenuto') return { nome: 'modifica' };
     if ((m = new RegExp('^persona-' + UUID + '$').exec(h))) return { nome: 'persona', id: m[1] };
     if (h === 'admin') return { nome: 'admin', sezione: 'persone' };
-    if ((m = /^admin-(valutazioni|chat|filtri)$/.exec(h))) return { nome: 'admin', sezione: m[1] };
+    if ((m = /^admin-(valutazioni|chat|filtri|controllo)$/.exec(h))) return { nome: 'admin', sezione: m[1] };
     if ((m = new RegExp('^admin-utente-' + UUID + '$').exec(h))) return { nome: 'admin', sezione: 'utente', id: m[1] };
     if ((m = /^admin-conversazione-(\d+)$/.exec(h))) return { nome: 'admin', sezione: 'conversazione', id: Number(m[1]) };
     return { nome: 'scopri' };
@@ -48,6 +48,8 @@
     return D.chiama('io_profilo').then(function (io) {
       app.io = io;
       if (!D.anteprima) { app.me = io; app.admin = !!io.admin; }
+      // la lingua scelta su questo telefono va anche nel profilo (per il pannello di controllo)
+      if (!D.anteprima && io.completo && io.lingua && io.lingua !== A.lingua()) D.chiama('imposta_lingua', { p_lingua: A.lingua() }).catch(function () {});
       return io;
     });
   };
@@ -125,6 +127,7 @@
     document.body.classList.remove('in-conversazione');
     disegnaGuscio(false);
     vista().innerHTML = '<div class="porta"><div class="porta-scheda" role="dialog" aria-modal="true" aria-labelledby="porta-titolo">' +
+      A.sceltaLingua() +
       '<div class="logo porta-logo" aria-hidden="true">Hey <i>U!</i></div><span class="etichetta milano">' + A.icona('luogo') + 'Solo a Milano</span>' +
       (no ? '<h1 id="porta-titolo">Hey U! è solo per maggiorenni</h1><p class="tenue">Torna a trovarci quando avrai 18 anni.</p>' +
         '<button type="button" class="bottone secondario piccolo" data-a="porta-indietro">Ho sbagliato, torna indietro</button>' :
@@ -134,6 +137,12 @@
       A.linkLegali() + '</div></div>';
     const b = vista().querySelector('.porta .bottone'); if (b) b.focus();
   }
+  app.azioni['lingua'] = function (b) {
+    const l = b.dataset.l;
+    if (l === A.lingua()) return;
+    const salva = D.utente() && app.io && app.io.completo && !D.anteprima ? D.chiama('imposta_lingua', { p_lingua: l }).catch(function () {}) : Promise.resolve();
+    salva.then(function () { A.cambiaLingua(l); });
+  };
   app.azioni['porta-si'] = function () {
     app.maggiorenne = true;
     try { localStorage.setItem(MAGGIORENNE, 'si'); } catch (e) { try { sessionStorage.setItem(MAGGIORENNE, 'si'); } catch (e2) { /* resta in memoria */ } }

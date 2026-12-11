@@ -383,6 +383,11 @@ export async function copione(X, vero) {
   pr = await q('apri_chat', { p_chat: ch });
   vero(pr.esito === 'ok' && pr.protetta === false, 'la chat torna libera');
 
+  // ---------- lingua ----------
+  vero((await g('io_profilo')).lingua === 'it', 'la lingua di base è l\'italiano');
+  await errore(() => g('imposta_lingua', { p_lingua: 'fr' }), /Lingua non disponibile/, 'solo italiano, inglese, russo e spagnolo');
+  vero((await g('imposta_lingua', { p_lingua: 'ru' })) === 'ru' && (await g('io_profilo')).lingua === 'ru', 'la lingua si cambia dal profilo e resta salvata');
+
   // ---------- il codice 0000 su tutte le chat ----------
   await errore(() => a('admin_codice_chat', { p_codice: '00' }), /4 numeri/, 'anche quello per tutti è di 4 numeri');
   vero((await a('admin_codice_chat', { p_codice: '0000' })).codice_chat === true, 'acceso il codice 0000 per tutte le chat');
@@ -396,6 +401,22 @@ export async function copione(X, vero) {
   await a('admin_codice_chat', { p_codice: null });
   vero((await bb('apri_chat', { p_chat: ch })).esito === 'ok' && (await q('apri_chat', { p_chat: ch })).esito === 'serve',
     'spento il codice per tutti, la chat torna libera, tranne per chi ne ha scelto uno suo');
+
+  // ---------- al massimo 5 iscrizioni ogni 2 minuti ----------
+  await errore(() => a('admin_limite_iscrizioni', { p_quante: 0 }), /da 1 a 1000/, 'il limite va da 1 a 1000');
+  await errore(() => g('admin_limite_iscrizioni', { p_quante: 5 }), /Non autorizzato/, 'solo l\'amministratore cambia il limite');
+  vero((await a('admin_limite_iscrizioni', { p_quante: 5 })).limite === 5, 'limite: 5 iscrizioni ogni 2 minuti');
+  await X.passa(121);
+  for (let i = 0; i < 5; i++) await X.nuovo('ondata' + i + '@prova.it');
+  await errore(() => X.nuovo('sesta@prova.it'), /Troppe iscrizioni/, 'cinque passano, la sesta in 2 minuti no');
+  const ctl = await a('admin_controllo');
+  vero(ctl.iscrizioni.due_minuti === 5 && ctl.iscrizioni.limite === 5 && ctl.ultime.length === 20 && ctl.ruoli.a >= 3 && ctl.ruoli.b >= 2,
+    'il pannello di controllo conta le iscrizioni e mostra le ultime');
+  vero(ctl.lingue.ru === 1 && ctl.a_tempo.totale >= 1 && ctl.a_tempo.spariti >= 1 && ctl.gif_giorno >= 4 && ctl.filtri_piu_usati[0].id === SIL,
+    'e tiene d\'occhio lingue, messaggi a tempo, GIF e filtri più usati');
+  await errore(() => g('admin_controllo'), /Non autorizzato/, 'il pannello di controllo è solo per l\'amministratore');
+  await X.passa(121);
+  await a('admin_limite_iscrizioni', { p_quante: null });
   vero((await a('vedi_profilo', { p_id: tanti[1], p_come: sp })).richieste_rimaste === 0, 'l\'amministratore vede quante richieste restano');
   return id;
 }

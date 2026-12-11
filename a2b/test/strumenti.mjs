@@ -60,6 +60,8 @@ export async function databaseVero() {
   const sql = leggi('../sql/a2b.sql');
   await db.exec(sql);
   await db.exec(sql); // si deve poter rilanciare senza errori
+  // nelle prove si creano tante persone di colpo: il limite di iscrizioni si prova a parte (nel copione)
+  await db.exec("update interno.impostazioni set valore = null where chiave = 'limite_iscrizioni'");
   const firme = {};
   const righe = (await db.query(`select p.proname as nome, p.proargnames as nomi, format_type(p.prorettype, null) as ritorno,
       (select array_agg(format_type(t, null) order by i) from unnest(p.proargtypes) with ordinality as x(t, i)) as tipi
@@ -82,6 +84,7 @@ export async function databaseVero() {
     async passa(secondi) {
       await db.query("update interno.messaggi set creato_il = creato_il - make_interval(secs => $1), visto_il = visto_il - make_interval(secs => $1)", [secondi]);
       await db.query("update interno.codici_chat set attesa_fino = attesa_fino - make_interval(secs => $1) where attesa_fino is not null", [secondi]);
+      await db.query("update auth.users set created_at = created_at - make_interval(secs => $1)", [secondi]);
     },
     async chiama(utente, nome, p) {
       const f = firme[nome];

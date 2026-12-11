@@ -29,7 +29,7 @@
     if (!u) return '';
     if (u.tipo === 'gif') return '🎞️ GIF';
     if (u.tipo === 'effimero') return '⏱️ Messaggio a tempo';
-    return A.esc(u.testo || '');
+    return '<span translate="no">' + A.esc(u.testo || '') + '</span>';
   }
   function riga(c, attiva) {
     const o = c.altro;
@@ -88,10 +88,10 @@
   function contenuto(m) {
     const tipo = m.tipo || 'testo';
     if (tipo === 'gif') return '<img class="gif" src="' + A.esc(A.gifUrl(m.testo)) + '" alt="GIF" loading="lazy" decoding="async">';
-    if (tipo !== 'effimero') return '<p>' + A.testoLungo(m.testo) + '</p>';
+    if (tipo !== 'effimero') return '<p translate="no">' + A.testoLungo(m.testo) + '</p>';
     if (m.svanito) return '<p class="sparito">' + A.icona('pausa') + 'Messaggio sparito</p>';
     if (m.mio) {
-      return '<p>' + A.testoLungo(m.testo) + '</p><small class="stato-tempo">' + (m.visto
+      return '<p translate="no">' + A.testoLungo(m.testo) + '</p><small class="stato-tempo">' + (m.visto
         ? (m.scade_il ? 'Letto: sparisce tra <b class="conto" data-scade="' + A.esc(m.scade_il) + '">' + restano(m.scade_il) + '</b> s' : 'Letto')
         : 'Sparisce ' + m.secondi + ' secondi dopo che l’ha letto') + '</small>';
     }
@@ -99,7 +99,7 @@
       return '<button type="button" class="apri-tempo" data-a="chat-effimero" data-id="' + m.id + '">' + A.icona('occhio') +
         '<span><b>Messaggio a tempo</b><small>Tocca per leggerlo: sparisce dopo ' + m.secondi + ' secondi</small></span></button>';
     }
-    return '<p>' + A.testoLungo(m.testo) + '</p><small class="stato-tempo">Sparisce tra <b class="conto" data-scade="' + A.esc(m.scade_il || '') + '">' + restano(m.scade_il) + '</b> s</small>';
+    return '<p translate="no">' + A.testoLungo(m.testo) + '</p><small class="stato-tempo">Sparisce tra <b class="conto" data-scade="' + A.esc(m.scade_il || '') + '">' + restano(m.scade_il) + '</b> s</small>';
   }
   function restano(iso) { return iso ? Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 1000)) : 0; }
   // il conto alla rovescia dei messaggi a tempo aperti: a zero, il testo sparisce anche dallo schermo

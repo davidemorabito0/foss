@@ -72,8 +72,9 @@
       '<div class="pagina legale">' +
       '<header class="testata"><button type="button" class="tondo" data-a="indietro" data-riserva="' + (A.Dati.utente() ? 'profilo' : 'scopri') + '" aria-label="Indietro">' + A.icona('indietro') + '</button>' +
       '<div><span class="occhiello">Hey U!</span><h1>' + (privacy ? 'Informativa privacy' : 'Termini d’uso') + '</h1></div></header>' +
-      '<p class="avviso-legale">' + A.icona('info') + '<span>Testo provvisorio: va fatto controllare da un legale prima di aprire Hey U! al pubblico.</span></p>' +
-      parti.map((p) => '<section class="riquadro"><h2>' + p[0] + '</h2>' + p[1] + '</section>').join('') +
+      (A.lingua() !== 'it' ? '<p class="avviso-legale">' + A.icona('info') + '<span>I testi legali per ora sono solo in italiano.</span></p>' : '') +
+      '<div translate="no" lang="it"><p class="avviso-legale">' + A.icona('info') + '<span>Testo provvisorio: va fatto controllare da un legale prima di aprire Hey U! al pubblico.</span></p>' +
+      parti.map((p) => '<section class="riquadro"><h2>' + p[0] + '</h2>' + p[1] + '</section>').join('') + '</div>' +
       '<p class="centro"><a href="#' + (privacy ? 'termini' : 'privacy') + '">' + (privacy ? 'Leggi i termini d’uso' : 'Leggi l’informativa privacy') + '</a></p>' +
       '</div>';
     window.scrollTo(0, 0);

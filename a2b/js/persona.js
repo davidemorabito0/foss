@@ -63,7 +63,7 @@
   function commento(c) {
     return '<li class="commento' + (c.mio ? ' mio' : '') + '"><div class="commento-testa">' + A.stelle(c.voto) +
       '<b>' + c.voto + '/10</b><span>· ' + A.tempoFa(c.data) + '</span>' + A.contattoEtichetta(c.contatto) + (c.mio ? '<span class="etichetta piccola">il tuo</span>' : '') +
-      '</div><p>' + A.testoLungo(c.commento) + '</p></li>';
+      '</div><p translate="no">' + A.testoLungo(c.commento) + '</p></li>';
   }
 
   function bloccoMioVoto(p) {
@@ -77,7 +77,7 @@
     if (m && !modificaVoto) {
       return '<section class="riquadro mio-voto"><h2>Il tuo voto</h2>' +
         '<div class="mio-voto-riga">' + A.stelle(m.voto, 'medie') + '<b>' + m.voto + '/10</b><span class="tenue">' + A.parolaVoto(m.voto) + '</span>' + A.contattoEtichetta(m.contatto) + '</div>' +
-        (m.commento ? '<p class="mio-voto-testo">«' + A.testoLungo(m.commento) + '»</p>' : '') +
+        (m.commento ? '<p class="mio-voto-testo" translate="no">«' + A.testoLungo(m.commento) + '»</p>' : '') +
         '<div class="fila"><button type="button" class="bottone secondario" data-a="voto-modifica">' + A.icona('matita') + 'Modifica</button>' +
         '<button type="button" class="bottone testo" data-a="voto-togli">Togli il voto</button></div></section>';
     }
@@ -163,7 +163,7 @@
       '<div class="persona-dx">' +
       '<section class="persona-testa"><h1>' + A.esc(p.nome) + ' <span class="eta">' + (p.eta == null ? '' : p.eta) + '</span></h1>' +
       '<div class="etichette">' + A.etichette(p.valori, '', 2) + (p.e_me ? '<span class="etichetta">Sei tu</span>' : '') + '</div>' +
-      (p.descrizione ? '<p class="descrizione">' + A.testoLungo(p.descrizione) + '</p>' : '') + '</section>' +
+      (p.descrizione ? '<p class="descrizione" translate="no">' + A.testoLungo(p.descrizione) + '</p>' : '') + '</section>' +
       (A.caratteristiche(p.valori) ? '<section class="riquadro"><h2>Caratteristiche</h2>' + A.caratteristiche(p.valori) + '</section>' : '') +
       blocchoVoti(p) + bloccoMioVoto(p) + bloccoAzioni(p) + bloccoChat(p) +
       '</div></div></div>';

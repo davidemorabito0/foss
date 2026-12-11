@@ -10,14 +10,14 @@
   let statoChat = '';
   let schedaUtente = 'ricevute';
 
-  const SEZIONI = [['persone', 'Persone', 'admin'], ['valutazioni', 'Valutazioni', 'admin-valutazioni'], ['chat', 'Chat', 'admin-chat'], ['filtri', 'Filtri', 'admin-filtri']];
+  const SEZIONI = [['controllo', 'Controllo', 'admin-controllo'], ['persone', 'Persone', 'admin'], ['valutazioni', 'Valutazioni', 'admin-valutazioni'], ['chat', 'Chat', 'admin-chat'], ['filtri', 'Filtri', 'admin-filtri']];
   function testata(attiva, titolo, sotto) {
     return '<header class="testata"><div><span class="occhiello">Amministrazione</span><h1>' + A.esc(titolo) + '</h1>' + (sotto ? '<p class="tenue">' + sotto + '</p>' : '') + '</div></header>' +
       '<nav class="sotto-schede" aria-label="Sezioni amministrazione">' + SEZIONI.map(function (s) {
         return '<a href="#' + s[2] + '" class="' + (attiva === s[0] ? 'attiva' : '') + '"' + (attiva === s[0] ? ' aria-current="page"' : '') + '>' + s[1] + '</a>';
       }).join('') + '</nav>';
   }
-  const pagina = (html) => '<div class="pagina admin">' + html + '</div>';
+  const pagina = (html) => '<div class="pagina admin" translate="no">' + html + '</div>';
   const nome = (x) => (x && x.nome) || 'Profilo senza nome';
   function bollini(u) {
     return (u.admin ? '<span class="bollino admin">admin</span>' : '') +
@@ -374,8 +374,61 @@
   app.azioni['voce-giu'] = function (b) { const f = FILTRI[Number(b.dataset.i)]; salvaCon(b, () => D.chiama('admin_ordina_valori', { p_ids: sposta(f.valori, Number(b.dataset.k), 1) }), 'Ordine salvato'); };
 
   /* ---------- schermata ---------- */
+  /* ---------- controllo: tutto il sistema in una pagina ---------- */
+  const LINGUE = { it: 'Italiano', en: 'English', ru: 'Русский', es: 'Español' };
+  function controllo(giro) {
+    app.vista().innerHTML = pagina(testata('controllo', 'Controllo', 'Iscrizioni, privacy, lingue e uso: tutto sotto controllo in una pagina.') + '<div id="controllo">' + A.caricamento() + '</div>');
+    return D.chiama('admin_controllo').then(function (k) {
+      if (giro !== app.giro) return;
+      const n = (v, t) => '<div class="tessera-numero"><b>' + A.esc(v) + '</b><span>' + t + '</span></div>';
+      const i = k.iscrizioni;
+      document.getElementById('controllo').innerHTML =
+        '<section class="riquadro"><h2>Iscrizioni</h2><div class="tessere-numeri">' +
+        n(i.due_minuti, 'negli ultimi 2 minuti') + n(i.ora, 'nell’ultima ora') + n(i.giorno, 'nelle ultime 24 ore') + n(i.settimana, 'negli ultimi 7 giorni') +
+        n(i.totale, 'in tutto') + n(i.senza_email, 'senza email') + '</div>' +
+        '<form class="riga-interruttore limite-iscrizioni" id="limite-iscrizioni"><div><b>Limite contro le iscrizioni in massa</b><p class="nota">' +
+        (i.limite ? 'Al massimo <b>' + i.limite + '</b> iscrizioni ogni 2 minuti in tutto il sito.' : 'Nessun limite: attenzione alle iscrizioni in massa.') + '</p></div>' +
+        '<div class="fila stretta"><input type="number" name="quante" min="1" max="1000" value="' + (i.limite || 5) + '" aria-label="Iscrizioni ogni 2 minuti">' +
+        '<button type="submit" class="bottone secondario piccolo">Salva</button>' +
+        (i.limite ? '<button type="button" class="bottone testo piccolo" data-a="admin-limite-via">Togli</button>' : '') + '</div></form>' +
+        '<h3>Ultime iscrizioni</h3><ul class="elenco-semplice">' + k.ultime.map(function (u) {
+          return '<li><a href="#admin-utente-' + u.id + '">' + A.esc(u.nome || 'Profilo da completare') + '</a>' +
+            '<span class="tenue">' + (u.ruolo ? u.ruolo.toUpperCase() + ' · ' : '') + A.tempoFa(u.creato_il) + '</span></li>';
+        }).join('') + '</ul></section>' +
+        '<section class="riquadro"><h2>Chi cerca e chi si fa trovare</h2><div class="tessere-numeri">' + n(k.ruoli.a, 'A · cercano') + n(k.ruoli.b, 'B · si fanno trovare') + '</div></section>' +
+        '<section class="riquadro"><h2>Lingue</h2><div class="tessere-numeri">' + Object.keys(LINGUE).map((l) => n(k.lingue[l] || 0, LINGUE[l])).join('') + '</div></section>' +
+        '<section class="riquadro"><h2>Privacy</h2><div class="tessere-numeri">' +
+        n(k.a_tempo.totale, 'messaggi a tempo') + n(k.a_tempo.da_leggere, 'a tempo non ancora aperti') + n(k.a_tempo.spariti, 'a tempo già spariti') +
+        n(k.codici_personali, 'chat con un codice scelto') + '</div>' +
+        '<div class="riga-interruttore"><div><b>Codice 0000 su tutte le chat</b><p class="nota">Acceso: per aprire qualsiasi chat serve 0000 (o il codice che la persona si è scelta).</p></div>' +
+        '<button type="button" class="interruttore" role="switch" aria-checked="' + !!k.codice_chat + '" data-a="admin-codice-chat" aria-label="Codice 0000 su tutte le chat"><i></i></button></div></section>' +
+        '<section class="riquadro"><h2>Uso nelle ultime 24 ore</h2><div class="tessere-numeri">' + n(k.gif_giorno, 'GIF mandate') + n(k.richieste_giorno, 'richieste di chat') + '</div></section>' +
+        '<section class="riquadro"><h2>Filtri più usati nelle ricerche</h2>' + (k.filtri_piu_usati.length
+          ? '<ol class="elenco-semplice classifica">' + k.filtri_piu_usati.map((x) => '<li><span><b>' + A.esc(x.nome) + '</b> <span class="tenue">· ' + A.esc(x.filtro) + '</span></span><b>' + x.volte + '</b></li>').join('') + '</ol>'
+          : '<p class="tenue">Ancora nessuna ricerca.</p>') + '</section>';
+      const f = document.getElementById('limite-iscrizioni');
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const q = Number(f.quante.value);
+        app.esegui(A.$('[type=submit]', f), function () { return D.chiama('admin_limite_iscrizioni', { p_quante: q }); }).then(function (r) {
+          if (r === app.ERRORE) return;
+          A.avviso('Limite: ' + r.limite + ' iscrizioni ogni 2 minuti');
+          controllo(app.giro);
+        });
+      });
+    }, function (e) { if (giro === app.giro) document.getElementById('controllo').innerHTML = A.vuoto('info', 'Non riesco a caricare', e.message); });
+  }
+  app.azioni['admin-limite-via'] = function (b) {
+    app.esegui(b, function () { return D.chiama('admin_limite_iscrizioni', { p_quante: null }); }).then(function (r) {
+      if (r === app.ERRORE) return;
+      A.avviso('Nessun limite alle iscrizioni');
+      controllo(app.giro);
+    });
+  };
+
   app.schermate.admin = function (r, giro) {
     window.scrollTo(0, 0);
+    if (r.sezione === 'controllo') return controllo(giro);
     if (r.sezione === 'utente') { if (!U || U.id !== r.id) schedaUtente = 'ricevute'; return utente(r, giro); }
     if (r.sezione === 'conversazione') return conversazione(r, giro);
     if (r.sezione === 'valutazioni') return valutazioni(giro);

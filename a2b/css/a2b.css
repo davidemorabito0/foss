@@ -980,3 +980,21 @@ body.con-fotocamera { overflow: hidden; }
 .io-ruolo { align-items: flex-start; color: var(--inchiostro); background: var(--marca-tenue); padding: 8px 10px; border-radius: 10px; line-height: 1.35; }
 .io-ruolo .icona, .ruolo-fisso .icona { width: 16px; height: 16px; color: var(--marca-testo); flex-shrink: 0; margin-top: 1px; }
 .ruolo-fisso { margin: 0; font-size: 14px; }
+
+/* admin · controllo */
+.limite-iscrizioni { margin: 10px 0; flex-wrap: wrap; }
+.limite-iscrizioni input { width: 76px; height: 34px; padding: 0 8px; border-radius: 10px; border: 1.5px solid var(--linea); background: var(--sfondo); font-size: 16px; }
+.classifica li { align-items: center; }
+
+/* l'annuncio della privacy prima dell'iscrizione */
+.annuncio-privacy { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--inchiostro); color: var(--sfondo); }
+.annuncio-privacy h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0 0 6px; }
+.annuncio-privacy h2 .icona { width: 18px; height: 18px; color: var(--marca); }
+.annuncio-privacy ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 14px; line-height: 1.4; }
+
+/* la scelta della lingua */
+.scegli-lingua { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0 0 12px; }
+.scegli-lingua button { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--linea); background: var(--superficie); font-weight: 700; font-size: 13px; cursor: pointer; color: var(--inchiostro); }
+.scegli-lingua button.attiva { border-color: var(--marca); background: var(--marca-tenue); color: var(--marca-testo); }
+.accesso-marchio .scegli-lingua { justify-content: flex-start; }
+.lingua-profilo .scegli-lingua { justify-content: flex-start; margin: 8px 0 0; }

@@ -175,6 +175,7 @@
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Connessione assente: riprova tra poco';
     if (/Invalid login credentials/i.test(m)) return 'Nome d’arte o password sbagliati';
     if (/Email not confirmed/i.test(m)) return 'Account non attivo: scrivi all’amministrazione';
+    if (/Database error saving new user|Troppe iscrizioni/i.test(m)) return 'Troppe iscrizioni in questo momento: riprova tra due minuti';
     if (/User already registered/i.test(m)) return 'Questo nome d’arte è già preso: scegline un altro';
     if (/Password should be at least/i.test(m)) return 'La password deve avere almeno 8 caratteri';
     if (/rate limit|too many/i.test(m)) return 'Troppi tentativi: aspetta qualche minuto';

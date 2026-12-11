@@ -5,7 +5,7 @@
  * (quella «publishable» / anon: è fatta per stare nel sito). MAI la chiave segreta (service_role). */
 window.A2B_CONFIG = {
   nome: 'Hey U!',
-  versione: '0.7.1',
+  versione: '0.8.0',
   supabaseUrl: '',
   supabaseChiave: '',
   // ordine dei filtri in Scopri e nel profilo: 'alfabetico' oppure 'uso' (dal più usato nelle ricerche: gli usi si contano già)

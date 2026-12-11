@@ -31,12 +31,12 @@
 
   function vuoto() {
     return {
-      versione: 5,
+      versione: 6,
       seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0 },
       utenti: [], admin: [], profili: {}, filtri: [], valori: [], pf: [],
       scelte: [], valutazioni: [], blocchi: [], chat: [], messaggi: [], letture: [], avvisi: [],
       contatti: [], richieste: [], uso_filtri: [], codici_chat: [],
-      impostazioni: { codice_chat: '0000' } // tutte le chat protette da questo codice (null = spento)
+      impostazioni: { codice_chat: '0000', limite_iscrizioni: 5 } // codice per tutte le chat (null = spento); iscrizioni ogni 2 minuti
     };
   }
 
@@ -88,7 +88,7 @@
       if (archivio) {
         try {
           const s = archivio.leggi(CHIAVE);
-          if (s) { const d = JSON.parse(s); if (d && d.versione === 5) return d; }
+          if (s) { const d = JSON.parse(s); if (d && d.versione === 6) return d; }
         } catch (e) { /* archivio illeggibile: si riparte */ }
       }
       // niente di salvato: si crea il mondo di prova e lo si salva SUBITO,
@@ -137,6 +137,12 @@
     const GIF_PROVA = /^gen:gif:[a-z]{1,20}$/;
     // il codice delle chat: si tiene solo un'impronta (qui basta una semplice, il database usa sha256)
     function impronta(c, u, k) { let h = 2166136261; const t = 'a2b|' + c + '|' + u + '|' + k; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); }
+    const limite = () => { const n = db.impostazioni && db.impostazioni.limite_iscrizioni; return typeof n === 'number' ? n : null; };
+    function controllaIscrizioni(adesso) {
+      const n = limite();
+      const da = new Date(new Date(adesso).getTime() - 120000).toISOString();
+      if (n != null && db.utenti.filter((x) => x.created_at > da).length >= n) throw Errore('Troppe iscrizioni in questo momento: riprova tra due minuti');
+    }
     const predefinito = () => { const d = db.impostazioni && db.impostazioni.codice_chat; return d && /^[0-9]{4}$/.test(d) ? d : null; };
     function provaCodice(u, c, k) {
       let r = db.codici_chat.find((x) => x.utente === u && x.chat_id === c);
@@ -307,10 +313,10 @@
       const r = profilo(u);
       if (p.p_come == null && r && r.ultimo_accesso < menoMinuti(T, 2)) r.ultimo_accesso = T;
       if (!r) {
-        return { id: u, completo: false, admin: eAdmin(u), nome: '', anno: null, ruolo: null, eta: null, descrizione: '', foto: [], valori: [], ricerca: [], visibile: true };
+        return { id: u, completo: false, admin: eAdmin(u), nome: '', anno: null, ruolo: null, lingua: null, eta: null, descrizione: '', foto: [], valori: [], ricerca: [], visibile: true };
       }
       return {
-        id: r.id, completo: r.completo, admin: eAdmin(u), nome: r.nome, anno: r.anno, eta: eta(r.anno), ruolo: r.ruolo,
+        id: r.id, completo: r.completo, admin: eAdmin(u), nome: r.nome, anno: r.anno, eta: eta(r.anno), ruolo: r.ruolo, lingua: r.lingua || 'it',
         descrizione: r.descrizione, foto: r.foto.slice(), valori: valoriDi(u), ricerca: r.ricerca.slice(), visibile: r.visibile
       };
     };
@@ -351,7 +357,7 @@
       }
       let r = profilo(u);
       if (!r) {
-        r = db.profili[u] = { id: u, nome: '', anno: null, ruolo: null, descrizione: '', foto: [], ricerca: [], visibile: true, sospeso: false, completo: false, creato_il: T, aggiornato_il: T, ultimo_accesso: T };
+        r = db.profili[u] = { id: u, nome: '', anno: null, ruolo: null, lingua: 'it', descrizione: '', foto: [], ricerca: [], visibile: true, sospeso: false, completo: false, creato_il: T, aggiornato_il: T, ultimo_accesso: T };
       }
       r.nome = nome; r.anno = anno; r.ruolo = ruolo; r.descrizione = descr; r.foto = foto.slice();
       r.visibile = p.p_visibile == null ? true : !!p.p_visibile; r.completo = true; r.aggiornato_il = T;
@@ -783,6 +789,47 @@
       return j;
     };
 
+    F.imposta_lingua = function (p) {
+      const u = io(null);
+      if (['it', 'en', 'ru', 'es'].indexOf(p.p_lingua) < 0) throw Errore('Lingua non disponibile');
+      if (profilo(u)) profilo(u).lingua = p.p_lingua;
+      return p.p_lingua;
+    };
+
+    F.admin_limite_iscrizioni = function (p) {
+      soloAdmin();
+      const n = p.p_quante == null ? null : p.p_quante;
+      if (n != null && (n < 1 || n > 1000)) throw Errore('Il limite va da 1 a 1000 iscrizioni');
+      db.impostazioni = Object.assign({}, db.impostazioni, { limite_iscrizioni: n });
+      return { limite: n };
+    };
+
+    F.admin_controllo = function () {
+      soloAdmin();
+      const prima = (min) => new Date(new Date(T).getTime() - min * 60000).toISOString();
+      const conta = (min) => db.utenti.filter((x) => x.created_at > prima(min)).length;
+      const prof = Object.keys(db.profili).map((k) => db.profili[k]);
+      const ultime = db.utenti.slice().sort((x, y) => (x.created_at < y.created_at ? 1 : x.created_at > y.created_at ? -1 : (x.id < y.id ? -1 : 1))).slice(0, 20)
+        .map(function (x) { const pr = profilo(x.id); return { id: x.id, nome: pr ? pr.nome : '', ruolo: pr ? pr.ruolo : null, completo: !!(pr && pr.completo), creato_il: x.created_at }; });
+      const usati = db.uso_filtri.slice().sort((x, y) => y.volte - x.volte || x.valore_id - y.valore_id).slice(0, 10)
+        .filter((x) => valore(x.valore_id))
+        .map((x) => ({ id: x.valore_id, nome: valore(x.valore_id).nome, filtro: filtro(valore(x.valore_id).filtro_id).nome, volte: x.volte }));
+      const aTempo = db.messaggi.filter((m) => tipoDi(m) === 'effimero');
+      return {
+        iscrizioni: { due_minuti: conta(2), ora: conta(60), giorno: conta(24 * 60), settimana: conta(7 * 24 * 60), totale: db.utenti.length,
+          senza_email: db.utenti.filter((x) => x.email == null || /@nomi\.a2b\.invalid$/.test(x.email)).length, limite: limite() },
+        ultime: ultime,
+        ruoli: { a: prof.filter((x) => x.completo && x.ruolo === 'a').length, b: prof.filter((x) => x.completo && x.ruolo === 'b').length },
+        lingue: ['it', 'en', 'ru', 'es'].reduce(function (o, l) { o[l] = prof.filter((x) => x.completo && (x.lingua || 'it') === l).length; return o; }, {}),
+        codice_chat: predefinito() != null,
+        codici_personali: db.codici_chat.filter((k) => !k.predefinito).length,
+        a_tempo: { totale: aTempo.length, da_leggere: aTempo.filter((m) => m.visto_il == null && !m.svanito).length, spariti: aTempo.filter(svanito).length },
+        gif_giorno: db.messaggi.filter((m) => tipoDi(m) === 'gif' && m.creato_il > prima(24 * 60)).length,
+        richieste_giorno: db.richieste.filter((x) => x.creato_il > prima(24 * 60)).length,
+        filtri_piu_usati: usati
+      };
+    };
+
     F.admin_codice_chat = function (p) {
       soloAdmin();
       const k = p.p_codice == null ? null : p.p_codice;
@@ -945,6 +992,7 @@
       if (!impronta) throw Errore('Scegli una password');
       if (ruolo !== 'a' && ruolo !== 'b') throw Errore('Scegli se sei una A o una B');
       if (nomePreso(k, null)) throw Errore('Questo nome d’arte è già preso: scegline un altro');
+      controllaIscrizioni(orologio());
       const id = uuid();
       db.utenti.push({ id: id, email: null, nome_arte: n, chiave: k, impronta: impronta, ruolo: ruolo, created_at: orologio() });
       salva();
@@ -958,6 +1006,7 @@
     }
 
     function nuovoUtente(email) {
+      controllaIscrizioni(orologio());
       const id = uuid();
       db.utenti.push({ id: id, email: email || null, created_at: orologio() });
       salva();
@@ -978,8 +1027,10 @@
       // solo per le prove automatiche: il tempo passa (messaggi e attese dei codici vanno indietro)
       // solo per le prove automatiche: accende o spegne il codice uguale per tutte le chat
       codiceChat: function (k) { db.impostazioni = Object.assign({}, db.impostazioni, { codice_chat: k }); db.codici_chat = db.codici_chat.filter((x) => !x.predefinito); salva(); },
+      limiteIscrizioni: function (n) { db.impostazioni = Object.assign({}, db.impostazioni, { limite_iscrizioni: n }); salva(); },
       passa: function (secondi) {
         const indietro = (iso) => (iso == null ? iso : new Date(new Date(iso).getTime() - secondi * 1000).toISOString());
+        db.utenti.forEach(function (x) { x.created_at = indietro(x.created_at); });
         db.messaggi.forEach(function (m) { m.creato_il = indietro(m.creato_il); m.visto_il = indietro(m.visto_il); });
         db.codici_chat.forEach(function (k) { k.attesa_fino = indietro(k.attesa_fino); });
         salva();

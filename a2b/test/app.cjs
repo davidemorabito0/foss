@@ -145,6 +145,8 @@ async function parteA(b) {
     vero(!!(await p.$('#modulo-accesso input[name=nome]')) && !!(await p.$('#modulo-accesso input[name=password]')) && !(await p.$('input[type=email], input[name=email]')),
       'si entra con nome d\'arte e password, senza email');
     vero(/Solo a Milano/.test(await T(p, '.accesso-marchio')) && /a Milano/.test(await T(p, '.slogan')), 'è detto chiaro che è tutto su Milano');
+    vero(/Anonimo per davvero/.test(await T(p, '.annuncio-privacy')) && /Nessuna email/.test(await T(p, '.annuncio-privacy')) && /codice/.test(await T(p, '.annuncio-privacy')),
+      'prima dell\'iscrizione si annuncia la privacy: niente email, niente nome vero, messaggi a tempo, chat con codice');
     vero(!!(await p.$('[data-a="prova-ricomincia"]')), 'c\'è «ricomincia»');
     await foto(p, 'a01-entrata');
     await p.click('.persona-prova.consigliata');
@@ -175,6 +177,38 @@ async function parteA(b) {
     await p.reload(); await p.waitForSelector('#modulo-accesso'); await attendi(p, 300);
     vero(!(await p.$('.porta')), 'la conferma resta: la volta dopo non si richiede');
     senzaErrori(p, 'porta');
+    await p.context().close();
+  });
+
+  await scena('Lingue (italiano, inglese, russo, spagnolo) e limite di iscrizioni', async () => {
+    const p = await nuova(b, { porta: true });
+    vero((await tutti(p, '.porta .scegli-lingua button')).join() === 'Italiano,English,Русский,Español', 'all\'inizio si sceglie la lingua');
+    vero((await p.getAttribute('.porta .scegli-lingua button.attiva', 'data-l')) === 'it', 'di base è l\'italiano');
+    await p.click('.porta [data-l="en"]'); await p.waitForSelector('.porta'); await attendi(p, 500);
+    vero((await p.evaluate(() => document.documentElement.lang)) === 'en' && /Are you at least 18\?/.test(await T(p, '.porta h1')), 'in inglese: «Are you at least 18?»');
+    await p.click('[data-a="porta-si"]'); await attendi(p, 500);
+    vero(/Truly anonymous/.test(await T(p, '.annuncio-privacy')) && /No email/.test(await T(p, '.annuncio-privacy')) && /Log in/.test(await T(p, '.interruttore-due')),
+      'anche l\'entrata e l\'annuncio della privacy sono in inglese');
+    await p.click('.persona-prova:has(b:text-is("Giulia"))'); await sblocca(p);
+    vero(/Showcase/.test(await T(p, '#barra')) && /Get found/.test(await T(p, '.pagina')), 'dentro l\'app: «Showcase», «Get found»');
+    await vai(p, '#chat'); await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 600);
+    vero((await tutti(p, '.bolla.sua p')).some((x) => x.includes('Magari! Sono di Milano')), 'i messaggi delle persone restano come sono stati scritti');
+    await vai(p, '#profilo');
+    await p.click('.lingua-profilo [data-l="ru"]'); await p.waitForFunction(() => document.documentElement.lang === 'ru', null, { timeout: 8000 }).catch(() => {}); await attendi(p, 800);
+    vero((await p.evaluate(() => document.documentElement.lang)) === 'ru' && /Витрина/.test(await T(p, '#barra')), 'dal profilo si passa al russo');
+    vero((await api(p, 'io_profilo')).lingua === 'ru', 'e la lingua resta salvata nel profilo');
+    await p.click('.lingua-profilo [data-l="es"]'); await p.waitForFunction(() => document.documentElement.lang === 'es', null, { timeout: 8000 }).catch(() => {}); await attendi(p, 800);
+    vero(/Escaparate/.test(await T(p, '#barra')), 'e allo spagnolo');
+    await p.click('.lingua-profilo [data-l="it"]'); await p.waitForFunction(() => document.documentElement.lang === 'it', null, { timeout: 8000 }).catch(() => {}); await attendi(p, 800);
+    vero(/Vetrina/.test(await T(p, '#barra')), 'e si torna all\'italiano');
+    // al massimo 5 iscrizioni ogni 2 minuti
+    const esiti = await p.evaluate(async () => {
+      const out = [];
+      for (let i = 0; i < 6; i++) { try { await A2B.Dati.registrati('Ondata ' + i, 'segreta123', 'b'); out.push('ok'); } catch (e) { out.push(e.message); } }
+      return out;
+    });
+    vero(esiti.slice(0, 5).every((x) => x === 'ok') && /Troppe iscrizioni/.test(esiti[5]), 'cinque iscrizioni passano, la sesta in 2 minuti no: «' + esiti[5] + '»');
+    senzaErrori(p, 'lingue');
     await p.context().close();
   });
 
@@ -718,6 +752,18 @@ async function parteA(b) {
     const p = await nuova(b, { vista: { width: 1280, height: 800 } });
     await entra(p, 'Amministratore');
     vero((await hash(p)) === '#admin', 'l\'amministratore senza profilo va nel pannello');
+    // controllo: tutto il sistema in una pagina
+    await vai(p, '#admin-controllo'); await attendi(p, 500);
+    const k = await api(p, 'admin_controllo');
+    const tc = await T(p, '#controllo');
+    vero(/Iscrizioni/.test(tc) && /Ultime iscrizioni/.test(tc) && /Lingue/.test(tc) && /Privacy/.test(tc) && /Filtri più usati/.test(tc), 'pannello Controllo: iscrizioni, lingue, privacy, filtri più usati');
+    vero((await c(p, '#controllo .elenco-semplice li')) >= Math.min(20, k.ultime.length) && /Al massimo 5 iscrizioni ogni 2 minuti/.test(tc), 'con le ultime iscrizioni e il limite attuale');
+    await p.fill('#limite-iscrizioni input[name=quante]', '7'); await p.click('#limite-iscrizioni [type=submit]'); await attendi(p, 600);
+    vero((await api(p, 'admin_controllo')).iscrizioni.limite === 7, 'il limite si cambia da qui');
+    await p.click('[data-a="admin-limite-via"]'); await attendi(p, 600);
+    vero((await api(p, 'admin_controllo')).iscrizioni.limite === null, 'e si può togliere');
+    await api(p, 'admin_limite_iscrizioni', { p_quante: 5 });
+    await vai(p, '#admin');
     await foto(p, 'a20-admin');
     const r = await api(p, 'admin_riepilogo');
     vero((await T(p, '#riepilogo')).includes(String(r.profili)), 'riepilogo: ' + r.profili + ' profili');

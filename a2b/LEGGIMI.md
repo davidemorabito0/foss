@@ -18,6 +18,25 @@ La regola che la rende diversa: **ognuno vede i voti degli altri, mai i propri**
   Ognuno può scegliersi un codice suo per una chat (menu ⋯). L'amministratore lo spegne o riaccende da
   Admin › Persone («Codice 0000 su tutte le chat»). Questo controllo sta nel database.
 
+**Lingue.** Italiano (di base), inglese, russo e spagnolo. Si sceglie subito, nella prima schermata (quella
+dei 18 anni) e anche all'entrata; poi si cambia dal profilo (resta salvata anche nel profilo). L'app è scritta
+in italiano e `js/lingue.js` traduce al volo ogni testo che compare, con la tabella di `js/testi.js`.
+I testi si cambiano in `sviluppo-lingue/testi1.py` e `testi2.py`, poi si rigenera `js/testi.js` con
+`python3 sviluppo-lingue/genera.py`. Non si traducono mai le cose scritte dalle persone (messaggi,
+descrizioni, commenti), il pannello admin (resta in italiano) e i testi legali (per ora solo in italiano).
+
+**Privacy in vetrina.** Nell'entrata, prima dell'iscrizione, un riquadro annuncia: nessuna email, nessun
+nome vero, messaggi a tempo, chat con codice.
+
+**Troppe iscrizioni.** Al massimo **5 iscrizioni ogni 2 minuti** in tutto il sito (contro le iscrizioni in
+massa): lo controlla il database (sulla tabella degli account), quindi vale anche sul server vero.
+L'amministratore cambia o toglie il limite da Admin › Controllo.
+
+**Admin › Controllo.** Una pagina con tutto: iscrizioni (ultimi 2 minuti, ora, giorno, settimana, totale,
+senza email), le ultime 20 iscrizioni, il limite, quante A e quante B, le lingue usate, la privacy (messaggi
+a tempo inviati, non ancora aperti, spariti; chat con un codice scelto; codice 0000 su tutte le chat),
+GIF e richieste delle ultime 24 ore, i filtri più usati nelle ricerche.
+
 **A e B.** All'iscrizione si sceglie (una volta sola) cosa si è, con tre frasi di spiegazione:
 - **A = chi cerca.** Usa i filtri in Scopri, sfoglia le B, le mette tra i preferiti e **scrive per prima**
   (fino a 10 richieste al giorno). Le A scrivono solo alle B, mai ad altre A.

@@ -151,6 +151,7 @@
       if (io === app.ERRORE) return;
       D.togliFoto(prima.filter((x) => io.foto.indexOf(x) < 0));
       app.io = io; app.me = io; app.admin = !!io.admin;
+      if (io.lingua !== A.lingua()) D.chiama('imposta_lingua', { p_lingua: A.lingua() }).then(function (l) { if (app.io) app.io.lingua = l; }, function () {});
       M = null;
       A.avviso(benvenuto ? 'Profilo creato: ti diamo il benvenuto!' : 'Profilo salvato');
       app.vai(benvenuto ? 'scopri' : 'profilo');
@@ -198,7 +199,7 @@
         '<div class="io-testo"><h2>' + A.esc(io.nome) + ' <span class="eta">' + (io.eta == null ? '' : io.eta) + '</span></h2>' +
         (io.ruolo ? '<p class="io-ruolo">' + A.icona(io.ruolo === 'b' ? 'stella' : 'scopri') + '<span>' + A.motto(io.ruolo) + '</span></p>' : '') +
         '<div class="etichette">' + A.etichette(io.valori, '', 2) + (io.visibile ? '' : '<span class="etichetta pausa">In pausa</span>') + '</div>' +
-        (io.descrizione ? '<p class="descrizione corta">' + A.esc(io.descrizione) + '</p>' : '<p class="tenue">Nessuna descrizione.</p>') + '</div></div>' +
+        (io.descrizione ? '<p class="descrizione corta" translate="no">' + A.esc(io.descrizione) + '</p>' : '<p class="tenue">Nessuna descrizione.</p>') + '</div></div>' +
         '<section class="riquadro mistero piccolo">' +
         '<div class="mistero-segno" aria-hidden="true">?</div>' +
         '<div><h2>La tua valutazione è un mistero</h2>' +
@@ -208,6 +209,7 @@
         '<a class="bottone secondario" href="#persona-' + io.id + '">' + A.icona('occhio') + 'Come ti vedono</a>' +
         (io.ruolo === 'b' ? '<a class="bottone secondario" href="#vetrina">' + A.icona('stella') + 'La tua vetrina</a>' : '<a class="bottone secondario" href="#preferiti">' + A.icona('cuore') + 'Preferiti</a>') +
         '</div>' +
+        '<div class="riquadro lingua-profilo"><b>Lingua dell’app</b>' + A.sceltaLingua() + '</div>' +
         '<div class="riquadro riga-interruttore"><div><b>Visibile in Scopri</b><p class="nota">Se lo spegni nessuno ti trova nelle ricerche. Le chat restano.</p></div>' +
           '<button type="button" class="interruttore" role="switch" aria-checked="' + io.visibile + '" data-a="profilo-visibile" aria-label="Visibile in Scopri"><i></i></button></div>' +
         '<section class="riquadro"><h2>Persone bloccate</h2><p class="nota">Non sanno di essere bloccate.</p><div id="lista-bloccati">' + elencoPersone(liste.bloccati, 'bloccati') + '</div></section>' +
