@@ -74,6 +74,23 @@
     });
   }
 
+  // l'impronta della password (SHA-256 con il nome come sale): la password in chiaro non si salva mai
+  function impronta(nome, password) {
+    const testo = 'a2b|' + window.A2BMotore.chiaveNome(nome) + '|' + password;
+    if (window.crypto && crypto.subtle && window.TextEncoder) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(testo)).then(function (b) {
+        return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');
+      });
+    }
+    let h = 2166136261; // riserva per browser senza crypto.subtle
+    for (let i = 0; i < testo.length; i++) { h ^= testo.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return Promise.resolve('f' + h.toString(16));
+  }
+  function controllaPassword(password) {
+    if (typeof password !== 'string' || password.length < 8) return Promise.reject(new Error('La password deve avere almeno 8 caratteri'));
+    return null;
+  }
+
   /* =====================================================================
    * MODALITÀ PROVA
    * ===================================================================== */
@@ -117,6 +134,13 @@
       salvaSuDisco: !!locale
     };
     Dati.esci = function () { Dati.anteprima = null; utente = null; scrivi(sessione, CHI, null); emetti('utente', null); return Promise.resolve(); };
+    Dati.accedi = function (nome, password) {
+      return impronta(nome, password).then(function (h) { Dati.prova.entra(motore.accedi(nome, h)); });
+    };
+    Dati.registrati = function (nome, password) {
+      return controllaPassword(password) || impronta(nome, password).then(function (h) { Dati.prova.entra(motore.registra(nome, h)); return {}; });
+    };
+    Dati.nomeArte = function () { const u = motore.utenti().find((x) => x.id === utente); return (u && u.nome_arte) || null; };
     Dati.preparaFoto = function (file, tipo) {
       return riduci(file, 720, 0.74).then(function (c) {
         let q = 0.74, s = c.toDataURL('image/jpeg', q);
@@ -131,7 +155,7 @@
   /* =====================================================================
    * MODALITÀ VERA (Supabase)
    * ===================================================================== */
-  let sb = null, canale = null, giro = null;
+  let sb = null, canale = null, giro = null, nomeArteVero = null;
 
   function caricaLibreria() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve();
@@ -146,9 +170,9 @@
   function messaggio(err) {
     const m = (err && (err.message || err.error_description || err.msg)) || 'Qualcosa è andato storto';
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Connessione assente: riprova tra poco';
-    if (/Invalid login credentials/i.test(m)) return 'Email o password non corrette';
-    if (/Email not confirmed/i.test(m)) return 'Prima conferma l’email: apri il link che ti abbiamo mandato';
-    if (/User already registered/i.test(m)) return 'Con questa email c’è già un account: accedi';
+    if (/Invalid login credentials/i.test(m)) return 'Nome d’arte o password sbagliati';
+    if (/Email not confirmed/i.test(m)) return 'Account non attivo: scrivi all’amministrazione';
+    if (/User already registered/i.test(m)) return 'Questo nome d’arte è già preso: scegline un altro';
     if (/Password should be at least/i.test(m)) return 'La password deve avere almeno 8 caratteri';
     if (/rate limit|too many/i.test(m)) return 'Troppi tentativi: aspetta qualche minuto';
     if (/JWT expired|invalid JWT/i.test(m)) return 'Sessione scaduta: accedi di nuovo';
@@ -173,6 +197,7 @@
         // si rimanda di un attimo (altrimenti l'accesso può restare bloccato)
         setTimeout(function () {
           const nuovo = sessione && sessione.user ? sessione.user.id : null;
+          nomeArteVero = sessione && sessione.user && sessione.user.user_metadata ? sessione.user.user_metadata.nome_arte || null : null;
           if (evento === 'PASSWORD_RECOVERY') emetti('nuova-password');
           if (nuovo !== utente) { utente = nuovo; Dati.anteprima = null; collegaAvvisi(); emetti('utente', utente); }
         }, 0);
@@ -180,6 +205,8 @@
       return sb.auth.getSession();
     }).then(function (r) {
       utente = r.data && r.data.session ? r.data.session.user.id : null;
+      const um = r.data && r.data.session && r.data.session.user.user_metadata;
+      nomeArteVero = (um && um.nome_arte) || null;
       collegaAvvisi();
       // riserva: se il tempo reale non arriva, ogni 20 secondi si controlla lo stesso
       clearInterval(giro);
@@ -192,19 +219,26 @@
           return r.data === undefined ? null : r.data;
         }, function (e) { throw errore(e); });
       };
-      const torna = () => location.href.split('#')[0];
-      Dati.accedi = function (email, password) {
-        return sb.auth.signInWithPassword({ email: email, password: password }).then(function (r) { if (r.error) throw errore(r.error); });
+      // niente email: il nome d'arte diventa un indirizzo interno che non riceve posta (dominio .invalid).
+      // Su Supabase va spenta la conferma via email (Authentication › Sign In / Providers › Email › Confirm email).
+      const indirizzo = (nome) => window.A2BMotore.chiaveNome(nome) + '@nomi.a2b.invalid';
+      Dati.accedi = function (nome, password) {
+        if (!window.A2BMotore.chiaveNome(nome)) return Promise.reject(new Error('Nome d’arte o password sbagliati'));
+        return sb.auth.signInWithPassword({ email: indirizzo(nome), password: password }).then(function (r) { if (r.error) throw errore(r.error); });
       };
-      Dati.registrati = function (email, password) {
-        return sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: torna(), data: { termini_accettati: new Date().toISOString(), versione_termini: '2026-12-11' } } }).then(function (r) {
+      Dati.registrati = function (nome, password) {
+        const n = String(nome || '').trim().replace(/\s+/g, ' ');
+        if (Array.from(n).length < 2 || Array.from(n).length > 40 || !window.A2BMotore.chiaveNome(n)) {
+          return Promise.reject(new Error('Il nome d’arte deve avere da 2 a 40 caratteri, con almeno una lettera o un numero'));
+        }
+        return controllaPassword(password) || sb.auth.signUp({ email: indirizzo(n), password: password,
+          options: { data: { nome_arte: n, termini_accettati: new Date().toISOString(), versione_termini: '2026-12-11' } } }).then(function (r) {
           if (r.error) throw errore(r.error);
-          return { daConfermare: !r.data.session };
+          if (!r.data.session) throw new Error('Iscrizione non completata: sul server va spenta la conferma via email');
+          return {};
         });
       };
-      Dati.recupera = function (email) {
-        return sb.auth.resetPasswordForEmail(email, { redirectTo: torna() }).then(function (r) { if (r.error) throw errore(r.error); });
-      };
+      Dati.nomeArte = function () { return nomeArteVero; };
       Dati.nuovaPassword = function (password) {
         return sb.auth.updateUser({ password: password }).then(function (r) { if (r.error) throw errore(r.error); });
       };

@@ -19,7 +19,7 @@ export async function copione(X, vero) {
 
   // ---------- filtri ----------
   let filtri = await g('elenco_filtri');
-  vero(filtri.map((x) => x.nome).join() === 'Genere,Città,Altezza,Peso,Occhi,Capelli,Lingue,Studi,Lavoro,Fumo', 'ci sono i 10 filtri di partenza');
+  vero(filtri.map((x) => x.nome).join() === 'Genere,Zona,Altezza,Peso,Occhi,Capelli,Lingue,Studi,Lavoro,Fumo', 'ci sono i 10 filtri di partenza');
   vero(filtri[0].nome === 'Genere' && filtri[0].tipo === 'singolo' && filtri[0].obbligatorio === true && filtri.slice(1).every((x) => !x.obbligatorio),
     'il Genere è a scelta singola e obbligatorio, gli altri facoltativi');
   vero(filtri[6].tipo === 'multiplo' && filtri[6].valori.length === 5, 'le lingue si possono scegliere insieme');
@@ -32,12 +32,14 @@ export async function copione(X, vero) {
   vero(io.completo === false && io.id === id.giulia && io.admin === false, 'appena registrata il profilo è da completare');
   await errore(() => g('valuta', { p_id: id.marco, p_voto: 5 }), /Completa prima/, 'senza profilo completo non si valuta');
   await errore(() => g('richiedi_chat', { p_id: id.marco }), /Completa prima/, 'né si scrive');
-  const base = { p_nome: 'Giulia', p_nascita: '1997-05-14', p_descrizione: 'Architetta', p_valori: [SIL] };
-  await errore(() => g('salva_profilo', { ...base, p_nascita: '2015-01-01' }), /18 anni/, 'chi ha meno di 18 anni non entra');
+  const base = { p_nome: 'Giulia', p_anno: 1997, p_descrizione: 'Architetta', p_valori: [SIL] };
+  await errore(() => g('salva_profilo', { ...base, p_anno: 2015 }), /18 anni/, 'chi ha meno di 18 anni non entra');
   await errore(() => g('salva_profilo', { ...base, p_valori: [] }), /Scegli una voce per «Genere»/, 'il genere è obbligatorio');
   await errore(() => g('salva_profilo', { ...base, p_valori: [SIL, AND] }), /una sola voce/, 'una sola voce di genere');
   await errore(() => g('salva_profilo', { ...base, p_valori: [999] }), /Filtro non valido/, 'voci inesistenti rifiutate');
   await errore(() => g('salva_profilo', { ...base, p_nome: '   ' }), /nome/, 'il nome non può essere vuoto');
+  await errore(() => g('salva_profilo', { ...base, p_anno: 1899 }), /anno di nascita valido/, 'si chiede solo l\'anno di nascita, e deve essere valido');
+  await errore(() => g('salva_profilo', { ...base, p_anno: new Date().getFullYear() - 17 }), /18 anni/, 'solo maggiorenni (dall\'anno)');
   await errore(() => g('salva_profilo', { ...base, p_foto: [id.marco + '/scatto-x.jpg'] }), /Foto non valida/, 'si usano solo foto della propria cartella');
   await errore(() => g('salva_profilo', { ...base, p_foto: [id.giulia + '/x.jpg'] }), /Foto non valida/, 'ogni foto dice se è d\'arte o uno scatto');
   await errore(() => g('salva_profilo', { ...base, p_foto: [id.giulia + '/scatto-v.mp4'] }), /Foto non valida/, 'niente video');
@@ -45,10 +47,11 @@ export async function copione(X, vero) {
   io = await g('salva_profilo', { ...base, p_nome: '  Giulia ', p_foto: [id.giulia + '/arte-a1.jpg', id.giulia + '/scatto-a2.jpg', id.giulia + '/scatto-a3.jpg'] });
   vero(io.completo && io.nome === 'Giulia' && io.valori.join() === String(SIL) && io.eta >= 29 && io.foto.length === 3, 'profilo di Giulia salvato (una foto d\'arte e due scatti)');
   vero(!('valutazione' in io) && !('valutazioni' in io), 'il proprio profilo non contiene valutazioni');
-  await m('salva_profilo', { p_nome: 'Marco', p_nascita: '1996-02-10', p_descrizione: 'Cuoco', p_valori: [ANT] });
-  await s('salva_profilo', { p_nome: 'Sam', p_nascita: '2000-09-01', p_valori: [AND] });
-  await f('salva_profilo', { p_nome: 'Fede', p_nascita: '1988-11-30', p_valori: [ANT] });
-  await l('salva_profilo', { p_nome: 'Luca', p_nascita: '1998-03-03', p_valori: [ANT], p_visibile: false });
+  await m('salva_profilo', { p_nome: 'Marco', p_anno: 1996, p_descrizione: 'Cuoco', p_valori: [ANT] });
+  await errore(() => m('salva_profilo', { p_nome: 'GIULIA', p_anno: 1996, p_valori: [ANT] }), /già usato/, 'due persone non possono avere lo stesso nome d\'arte');
+  await s('salva_profilo', { p_nome: 'Sam', p_anno: 2000, p_valori: [AND] });
+  await f('salva_profilo', { p_nome: 'Fede', p_anno: 1988, p_valori: [ANT] });
+  await l('salva_profilo', { p_nome: 'Luca', p_anno: 1998, p_valori: [ANT], p_visibile: false });
 
   // ---------- ricerca ----------
   let r = await m('cerca_profili', { p_valori: [SIL] });
@@ -63,7 +66,7 @@ export async function copione(X, vero) {
   vero(!r.some((x) => x.id === id.giulia), 'chi è già nel mazzo non torna due volte');
   r = await m('cerca_profili', { p_valori: [], p_limite: 1 });
   vero(r.length === 1, 'si caricano a blocchi');
-  await l('salva_profilo', { p_nome: 'Luca', p_nascita: '1998-03-03', p_valori: [ANT], p_visibile: true });
+  await l('salva_profilo', { p_nome: 'Luca', p_anno: 1998, p_valori: [ANT], p_visibile: true });
   await m('salva_ricerca', { p_valori: [SIL, AND, SIL] });
   vero((await m('io_profilo')).ricerca.join() === [SIL, AND].sort((x, y) => x - y).join(), 'i filtri di ricerca restano salvati');
 
@@ -280,7 +283,7 @@ export async function copione(X, vero) {
   const tanti = [];
   for (let i = 0; i < 12; i++) {
     const t = await X.nuovo('persona' + i + '@prova.it');
-    await X.chiama(t, 'salva_profilo', { p_nome: 'Persona ' + i, p_nascita: '1995-01-01', p_valori: [AND], p_visibile: true });
+    await X.chiama(t, 'salva_profilo', { p_nome: 'Persona ' + i, p_anno: 1995, p_valori: [AND], p_visibile: true });
     tanti.push(t);
   }
   const sp = tanti.pop();

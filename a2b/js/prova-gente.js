@@ -85,7 +85,8 @@
   const fascia = (v) => (v >= 9 ? 0 : v >= 7 ? 1 : v >= 5 ? 2 : v >= 3 ? 3 : 4);
   // commenti che raccontano un incontro di persona
   const DAL_VIVO = /visti|caffè|Puntualità|nelle foto|Foto poco|aperitivo|compagnia/;
-  const CITTA = { Giulia: 'Milano', Luca: 'Milano', Chiara: 'Milano', Sara: 'Milano', Marco: 'Torino', Federico: 'Roma', Valentina: 'Bologna', Alice: 'Napoli', Alessandro: 'Torino', Matteo: 'Bari' };
+  // tutto su Milano: ognuno ha la sua zona
+  const ZONA = { Giulia: 'Isola e Garibaldi', Luca: 'Navigli e Porta Genova', Chiara: 'Città Studi e Lambrate', Sara: 'Centro', Marco: 'Porta Romana e Corvetto', Federico: 'San Siro e De Angeli', Valentina: 'Bicocca e Niguarda', Alice: 'Navigli e Porta Genova', Alessandro: 'Fuori Milano', Matteo: 'Centro' };
   const LAVORO = {
     Giulia: 'Libero professionista', Marco: 'Dipendente', Sam: 'Libero professionista', Luca: 'Dipendente', Sara: 'Dipendente',
     Federico: 'Imprenditore', Chiara: 'Studente', Matteo: 'Dipendente', Alex: 'Dipendente', Martina: 'Libero professionista',
@@ -113,12 +114,6 @@
       for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);
       return s.slice(0, 8) + '-' + s.slice(8, 12) + '-4' + s.slice(13, 16) + '-a' + s.slice(17, 20) + '-' + s.slice(20);
     };
-    function nascita(eta) {
-      const o = new Date();
-      const d = new Date(Date.UTC(o.getFullYear() - eta, o.getMonth(), o.getDate()));
-      d.setUTCDate(d.getUTCDate() - (20 + Math.floor(r() * 300)));
-      return d.toISOString().slice(0, 10);
-    }
 
     // persone
     const P = {};
@@ -127,7 +122,7 @@
       const creato = fa(60 * 24 * (20 + r() * 100));
       db.utenti.push({ id: id, email: g[0].toLowerCase() + '@a2b.prova', created_at: creato });
       db.profili[id] = {
-        id: id, nome: g[0], nascita: nascita(g[1]), descrizione: g[5],
+        id: id, nome: g[0], anno: (r(), new Date().getFullYear() - g[1]), descrizione: g[5], // r(): la sequenza casuale resta quella di sempre
         foto: g[6].map((f, i, t) => (t.length > 2 && i === t.length - 1 ? 'arte-' : '') + 'gen:' + f), ricerca: [], visibile: true, sospeso: g[0] === 'Nicola', completo: true,
         creato_il: creato, aggiornato_il: fa(60 * 24 * (2 + r() * 15)), ultimo_accesso: fa(g[4])
       };
@@ -136,7 +131,7 @@
       const alto = g[2] === 'm' ? ['170–179 cm', '180–189 cm', '180–189 cm', '190 cm e più'] : ['Meno di 160 cm', '160–169 cm', '160–169 cm', '170–179 cm'];
       const peso = g[2] === 'm' ? ['70–84 kg', '70–84 kg', '85–99 kg', '100 kg e più'] : ['Meno di 55 kg', '55–69 kg', '55–69 kg', '70–84 kg'];
       const scelte = [
-        ['Città', CITTA[g[0]] || pesca(['Milano', 'Milano', 'Roma', 'Napoli', 'Torino', 'Bologna', 'Bari'])],
+        ['Zona', ZONA[g[0]] || pesca(['Centro', 'Navigli e Porta Genova', 'Isola e Garibaldi', 'Città Studi e Lambrate', 'Porta Romana e Corvetto', 'San Siro e De Angeli', 'Bicocca e Niguarda', 'Fuori Milano'])],
         ['Altezza', pesca(alto)], ['Peso', pesca(peso)],
         ['Occhi', pesca(['Castani', 'Castani', 'Azzurri', 'Verdi', 'Grigi'])],
         ['Capelli', pesca(['Neri', 'Castani', 'Castani', 'Biondi', 'Rossi', 'Grigi o bianchi', 'Rasati'])],

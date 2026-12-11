@@ -54,7 +54,7 @@
       const righe = r.elenco.map(function (u) {
         return '<a class="riga-admin" href="#admin-utente-' + u.id + '">' + A.avatar(u) +
           '<span class="riga-centro"><span class="riga-alto"><b>' + A.esc(nome(u)) + (u.eta != null ? ', ' + u.eta : '') + '</b>' + bollini(u) + '</span>' +
-          '<span class="riga-basso"><span class="tenue">' + A.esc(u.email || '') + '</span>' + A.etichette(u.valori, 'piccola', 2) + '</span></span>' +
+          '<span class="riga-basso"><span class="tenue">' + A.esc(A.accessoDi(u.email)) + '</span>' + A.etichette(u.valori, 'piccola', 2) + '</span></span>' +
           '<span class="riga-voto">' + votoTesto(u.valutazione) + '</span></a>';
       }).join('');
       if (da === 0) box.innerHTML = '<p class="nota">' + r.totale + (r.totale === 1 ? ' persona' : ' persone') + (cerca ? ' trovate per «' + A.esc(cerca) + '»' : '') + '</p><div class="elenco-admin" id="righe-persone">' + (righe || '<p class="tenue">Nessuno.</p>') + '</div>';
@@ -101,7 +101,7 @@
       '<header class="testata"><a class="tondo" href="#admin" aria-label="Torna alle persone">' + A.icona('indietro') + '</a><div><span class="occhiello">Amministrazione · persona</span><h1>' + A.esc(nome(p)) + (p && p.eta != null ? ', ' + p.eta : '') + '</h1></div></header>' +
       '<div class="admin-utente">' +
       '<div class="admin-utente-testa">' + A.avatar(pers, 'grande') + '<div>' +
-      '<p>' + A.esc(u.email || 'senza email') + '</p>' +
+      '<p>' + A.esc(A.accessoDi(u.email)) + '</p>' +
       '<div class="etichette">' + (p ? A.etichette(p.valori, '', 2) : '') + bollini({ admin: u.admin, sospeso: p && p.sospeso, completo: p && p.completo, visibile: p && p.visibile }) + '</div>' +
       (p ? '<p class="nota">Iscrizione: ' + A.tempoFa(p.creato_il) + ' · ultimo accesso ' + A.tempoFa(p.ultimo_accesso) + '</p>' : '') +
       '</div></div>' +

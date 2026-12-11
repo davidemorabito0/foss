@@ -693,6 +693,26 @@ body.con-fotocamera { overflow: hidden; }
 .scatto:active i { transform: scale(.88); }
 .scatto[disabled] { opacity: .4; }
 
+
+/* la porta: prima di entrare si conferma di essere maggiorenni */
+.porta { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px 16px; }
+.porta-scheda { width: 100%; max-width: 380px; text-align: center; background: var(--superficie); border: 1px solid var(--linea); border-radius: 20px; padding: 24px 18px 18px; box-shadow: var(--ombra); }
+.porta-logo { font-size: 52px; margin-bottom: 8px; }
+.porta-scheda h1 { font-size: 22px; margin: 12px 0 6px; }
+.porta-scheda .fila { margin-top: 14px; }
+.etichetta.milano { gap: 4px; background: var(--marca-tenue); color: var(--marca-testo); }
+.etichetta.milano .icona { width: 14px; height: 14px; }
+.accesso-marchio .etichetta.milano { margin-top: 12px; }
+.sotto-titolo { font-family: var(--testo); font-size: 13px; font-weight: 700; color: var(--marca-testo); vertical-align: middle; margin-left: 4px; }
+.accesso-destra { display: grid; gap: 14px; align-content: start; }
+.prova-pannello h2 { font-size: 17px; margin: 2px 0 4px; }
+.prova-pannello .persone-prova { max-height: 38vh; }
+/* chiedere di chattare: subito sotto le foto e in fondo al profilo */
+.barra-chat { padding: 10px 0 0; }
+.barra-chat .bottone { width: 100%; }
+.blocco-chat h2 { margin-bottom: 8px; }
+.comandi-mazzo .tondo.chat { color: var(--marca-testo); }
+
 /* =====================================================================
    TELEFONO COMPATTO (fino a 819px: iPhone, iPhone Pro Max…)
    tutto più piccolo e ordinato: testi 15px, tasti bassi, riquadri sottili, foto che non mangiano lo schermo

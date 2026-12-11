@@ -93,7 +93,19 @@
       '<p class="nota">Il voto è anonimo: ' + A.esc(p.nome) + ' e gli altri non sapranno che è tuo.</p></form></section>';
   }
 
-  function bloccoAzioni(p) {
+  // il tasto per chattare, subito sotto le foto: porta al modulo in fondo (o alla chat, se c'è già)
+  function barraChat(p) {
+    if (p.e_me || p.bloccato_da_me) return '';
+    if (p.chat) {
+      const c = p.chat;
+      return '<div class="barra-chat"><a class="bottone primario" href="#chat-' + c.id + '">' + A.icona('chat') +
+        (c.direzione === 'ricevuta' && c.stato === 'in_attesa' ? 'Vedi la sua richiesta' : 'Apri la chat') + '</a></div>';
+    }
+    return '<div class="barra-chat"><button type="button" class="bottone primario" data-a="persona-chiedi"' + (p.richieste_rimaste === 0 ? ' disabled' : '') + '>' +
+      A.icona('chat') + 'Chiedi di chattare</button></div>';
+  }
+
+  function bloccoChat(p) {
     if (p.e_me) {
       return '<section class="riquadro"><p class="tenue">Questo è il tuo profilo come lo vedono gli altri (tranne la valutazione, che vedono solo loro).</p>' +
         '<a class="bottone secondario" href="#modifica">' + A.icona('matita') + 'Modifica il profilo</a></section>';
@@ -118,8 +130,13 @@
           ? 'Oggi puoi mandare ancora <b>' + p.richieste_rimaste + '</b> richiest' + (p.richieste_rimaste === 1 ? 'a' : 'e') + ' (massimo 10 al giorno).'
           : 'Hai già mandato 10 richieste oggi: potrai mandarne altre domani.') + '</p>') + '</form>';
     }
+    return '<section class="riquadro blocco-chat" id="blocco-chat"><h2>Chatta con ' + A.esc(p.nome) + '</h2>' + chat + '</section>';
+  }
+
+  function bloccoAzioni(p) {
+    if (p.e_me) return '';
     const pref = p.scelta === 'preferito';
-    return '<section class="riquadro azioni-persona">' + chat +
+    return '<section class="riquadro azioni-persona">' +
       '<div class="fila">' +
       '<button type="button" class="bottone ' + (pref ? 'cuore-on' : 'secondario') + '" data-a="persona-preferito" aria-pressed="' + pref + '">' + A.icona('cuore') + (pref ? 'Nei preferiti' : 'Aggiungi ai preferiti') + '</button>' +
       (p.scelta === 'scartato' ? '<button type="button" class="bottone testo" data-a="persona-riprendi">Avevi detto no · rimetti in Scopri</button>' : '') +
@@ -133,20 +150,29 @@
     app.vista().innerHTML =
       '<div class="pagina persona">' +
       '<header class="testata galleggia"><button type="button" class="tondo vetro" data-a="indietro" data-riserva="scopri" aria-label="Indietro">' + A.icona('indietro') + '</button></header>' +
-      '<div class="persona-colonne"><div class="persona-sx">' + galleria(p) + '</div>' +
+      '<div class="persona-colonne"><div class="persona-sx">' + galleria(p) + barraChat(p) + '</div>' +
       '<div class="persona-dx">' +
       '<section class="persona-testa"><h1>' + A.esc(p.nome) + ' <span class="eta">' + (p.eta == null ? '' : p.eta) + '</span></h1>' +
       '<div class="etichette">' + A.etichette(p.valori, '', 2) + (p.e_me ? '<span class="etichetta">Sei tu</span>' : '') + '</div>' +
       (p.descrizione ? '<p class="descrizione">' + A.testoLungo(p.descrizione) + '</p>' : '') + '</section>' +
       (A.caratteristiche(p.valori) ? '<section class="riquadro"><h2>Caratteristiche</h2>' + A.caratteristiche(p.valori) + '</section>' : '') +
-      blocchoVoti(p) + bloccoMioVoto(p) + bloccoAzioni(p) +
+      blocchoVoti(p) + bloccoMioVoto(p) + bloccoAzioni(p) + bloccoChat(p) +
       '</div></div></div>';
     preparaGalleria();
     const fv = document.getElementById('modulo-voto');
     if (fv) fv.addEventListener('submit', inviaVoto);
     const fr = document.getElementById('modulo-richiesta');
     if (fr) fr.addEventListener('submit', inviaRichiesta);
+    if (A.apriChat === p.id) { A.apriChat = null; setTimeout(vaiAllaChat, 60); }
   }
+  // dal tasto sotto le foto (o da Scopri): si scende al modulo in fondo e si comincia a scrivere
+  function vaiAllaChat() {
+    const t = A.$('#modulo-richiesta textarea');
+    const box = document.getElementById('blocco-chat');
+    if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (t) t.focus({ preventScroll: true });
+  }
+  app.azioni['persona-chiedi'] = vaiAllaChat;
 
   function preparaGalleria() {
     const b = document.getElementById('binario');

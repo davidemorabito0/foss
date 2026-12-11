@@ -5,7 +5,7 @@
  * (quella «publishable» / anon: è fatta per stare nel sito). MAI la chiave segreta (service_role). */
 window.A2B_CONFIG = {
   nome: 'A2B',
-  versione: '0.3.0',
+  versione: '0.4.0',
   supabaseUrl: '',
   supabaseChiave: ''
 };

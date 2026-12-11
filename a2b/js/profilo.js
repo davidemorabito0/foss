@@ -11,11 +11,7 @@
    * ===================================================================== */
   let M = null; // stato del modulo
 
-  function maxNascita() {
-    const o = new Date();
-    const d = new Date(Date.UTC(o.getFullYear() - 18, o.getMonth(), o.getDate()));
-    return d.toISOString().slice(0, 10);
-  }
+  function annoMax() { return new Date().getFullYear() - 18; }
   // foto: una sola «foto d'arte» caricata come allegato; le altre si scattano con la fotocamera (autentiche). Solo foto, niente video.
   function fotoGriglia() {
     let html = M.foto.map(function (f, i) {
@@ -40,6 +36,7 @@
   function disegnaModulo() {
     const io = app.io || {};
     const benvenuto = !io.completo;
+    const fisso = !!(D.nomeArte && D.nomeArte());
     const filtri = A.filtri.filter((f) => f.valori.length);
     app.vista().innerHTML =
       '<div class="pagina modifica">' +
@@ -49,9 +46,10 @@
       A.avvisoAnonimo() +
       '<form class="modulo" id="modulo-profilo" novalidate>' +
       '<div class="due-colonne">' +
-      '<label class="campo"><span>Nome d’arte</span><input name="nome" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" required placeholder="Es. Lupo Blu, Stella23" aria-describedby="nota-nome" value="' + A.esc(M.nome) + '">' +
-      '<small class="nota" id="nota-nome">Un soprannome inventato: mai il tuo nome vero.</small></label>' +
-      '<label class="campo"><span>Data di nascita</span><input name="nascita" type="date" required max="' + maxNascita() + '" min="1900-01-01" value="' + A.esc(M.nascita || '') + '"></label>' +
+      '<label class="campo"><span>Nome d’arte</span><input name="nome" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" required placeholder="Es. Lupo Blu, Stella23" aria-describedby="nota-nome" value="' + A.esc(M.nome) + '"' + (fisso ? ' readonly' : '') + '>' +
+      '<small class="nota" id="nota-nome">' + (fisso ? 'È anche il nome con cui entri: non si cambia.' : 'Un soprannome inventato: mai il tuo nome vero.') + '</small></label>' +
+      '<label class="campo"><span>Anno di nascita</span><input name="anno" type="number" inputmode="numeric" required min="1900" max="' + annoMax() + '" placeholder="Es. ' + (annoMax() - 7) + '" aria-describedby="nota-anno" value="' + A.esc(M.anno == null ? '' : String(M.anno)) + '">' +
+      '<small class="nota" id="nota-anno">Solo l’anno: su A2B sono tutti maggiorenni.</small></label>' +
       '</div>' +
       filtri.map(function (f) {
         return '<fieldset class="gruppo-filtro"><legend>' + A.esc(f.domanda || f.nome) + (f.obbligatorio ? ' <small class="obbligo">obbligatorio</small>' : '') +
@@ -79,7 +77,7 @@
     f.addEventListener('submit', salvaProfilo);
     f.addEventListener('input', function (e) {
       if (e.target.name === 'nome') M.nome = e.target.value;
-      if (e.target.name === 'nascita') M.nascita = e.target.value;
+      if (e.target.name === 'anno') M.anno = e.target.value;
       if (e.target.name === 'descrizione') { M.descrizione = e.target.value; document.getElementById('conta-descr').textContent = Array.from(M.descrizione).length + '/1000'; }
     });
     f.addEventListener('change', function (e) {
@@ -135,13 +133,14 @@
     const f = e.target;
     if (M.caricando) { A.avviso('Aspetta che le foto finiscano di caricarsi'); return; }
     if (!M.nome.trim()) { A.avviso('Scrivi il tuo nome d’arte', 'errore'); f.nome.focus(); return; }
-    if (!M.nascita) { A.avviso('Scrivi la tua data di nascita', 'errore'); f.nascita.focus(); return; }
+    if (!/^\d{4}$/.test(String(M.anno || ''))) { A.avviso('Scrivi il tuo anno di nascita', 'errore'); f.anno.focus(); return; }
+    if (Number(M.anno) > annoMax()) { A.avviso('Devi avere almeno 18 anni', 'errore'); f.anno.focus(); return; }
     const prima = (app.io && app.io.foto) || [];
     const b = A.$('[type=submit]', f);
     const benvenuto = !(app.io && app.io.completo);
     app.esegui(b, function () {
       return D.chiama('salva_profilo', {
-        p_nome: M.nome, p_nascita: M.nascita, p_descrizione: M.descrizione, p_foto: M.foto,
+        p_nome: M.nome, p_anno: Number(M.anno), p_descrizione: M.descrizione, p_foto: M.foto,
         p_valori: M.valori.slice().sort((x, y) => x - y), p_visibile: M.visibile
       });
     }).then(function (io) {
@@ -157,7 +156,7 @@
   app.schermate.modifica = function () {
     const io = app.io || {};
     if (!M || M.id !== io.id) {
-      M = { id: io.id, nome: io.nome || '', nascita: io.nascita || '', descrizione: io.descrizione || '', foto: (io.foto || []).slice(),
+      M = { id: io.id, nome: io.nome || (D.nomeArte && D.nomeArte()) || '', anno: io.anno == null ? '' : io.anno, descrizione: io.descrizione || '', foto: (io.foto || []).slice(),
         valori: (io.valori || []).filter((v) => A.voce[v]), visibile: io.visibile !== false, caricando: false };
     }
     disegnaModulo();
@@ -241,7 +240,7 @@
   app.azioni['profilo-visibile'] = function (b) {
     const io = app.io, nuovo = !io.visibile;
     app.esegui(b, function () {
-      return D.chiama('salva_profilo', { p_nome: io.nome, p_nascita: io.nascita, p_descrizione: io.descrizione, p_foto: io.foto, p_valori: io.valori, p_visibile: nuovo });
+      return D.chiama('salva_profilo', { p_nome: io.nome, p_anno: io.anno, p_descrizione: io.descrizione, p_foto: io.foto, p_valori: io.valori, p_visibile: nuovo });
     }).then(function (r) {
       if (r === app.ERRORE) return;
       app.io = r; app.me = r;

@@ -67,6 +67,7 @@ async function nuova(browser, opz) {
     await ctx.route(/\/js\/config\.js$/, (r) => r.fulfill({ contentType: 'text/javascript',
       body: "window.A2B_CONFIG = { nome: 'A2B', versione: 'prova', supabaseUrl: 'https://finto.supabase.co', supabaseChiave: 'chiave-pubblica-finta' };" }));
   }
+  if (!opz.porta) await ctx.addInitScript(() => { try { localStorage.setItem('a2b_maggiorenne', 'si'); } catch (e) { /* niente */ } });
   const p = await ctx.newPage();
   p.errori = [];
   p.on('pageerror', (e) => p.errori.push(e.message));
@@ -121,12 +122,33 @@ async function parteA(b) {
     vero((await c(p, '.persona-prova')) === 23, 'ci sono 22 persone e l\'amministratore');
     vero(/Giulia/.test(await T(p, '.persona-prova.consigliata')), 'Giulia è la prima, consigliata');
     vero(!!(await p.$('.persona-prova:has(b:text-is("Amministratore"))')), 'c\'è l\'amministratore');
-    vero(!!(await p.$('[data-a="prova-nuovo"]')) && !!(await p.$('[data-a="prova-ricomincia"]')), 'ci sono «crea un profilo» e «ricomincia»');
+    vero(!!(await p.$('#modulo-accesso input[name=nome]')) && !!(await p.$('#modulo-accesso input[name=password]')) && !(await p.$('input[type=email], input[name=email]')),
+      'si entra con nome d\'arte e password, senza email');
+    vero(/Solo a Milano/.test(await T(p, '.accesso-marchio')) && /a Milano/.test(await T(p, '.slogan')), 'è detto chiaro che è tutto su Milano');
+    vero(!!(await p.$('[data-a="prova-ricomincia"]')), 'c\'è «ricomincia»');
     await foto(p, 'a01-entrata');
     await p.click('.persona-prova.consigliata');
     await attendi(p, 500);
     vero((await hash(p)) === '#scopri', 'Giulia entra in Scopri');
     senzaErrori(p, 'entrata');
+    await p.context().close();
+  });
+
+  await scena('Porta d\'ingresso: solo maggiorenni', async () => {
+    const p = await nuova(b, { porta: true });
+    vero(/almeno 18 anni/.test(await T(p, '.porta h1')) && !(await p.$('#modulo-accesso')), 'aprendo il sito si chiede subito se sei maggiorenne');
+    vero(/Solo a Milano/.test(await T(p, '.porta')), 'e si dice che è solo a Milano');
+    await p.click('[data-a="porta-no"]'); await attendi(p);
+    vero(/solo per maggiorenni/.test(await T(p, '.porta h1')) && !(await p.$('#modulo-accesso')), 'chi dice no non entra');
+    await p.click('.porta a[href="#privacy"]'); await attendi(p, 400);
+    vero(/Informativa privacy/.test(await T(p, 'h1')), 'la privacy si legge comunque');
+    await vai(p, '#scopri'); await attendi(p);
+    vero(!!(await p.$('.porta')), 'senza conferma non si passa');
+    await p.click('[data-a="porta-si"]'); await attendi(p, 500);
+    vero(!(await p.$('.porta')) && !!(await p.$('#modulo-accesso')), 'con «Sì» si arriva all\'accesso');
+    await p.reload(); await p.waitForSelector('#modulo-accesso'); await attendi(p, 300);
+    vero(!(await p.$('.porta')), 'la conferma resta: la volta dopo non si richiede');
+    senzaErrori(p, 'porta');
     await p.context().close();
   });
 
@@ -283,6 +305,43 @@ async function parteA(b) {
     await p.context().close();
   });
 
+  await scena('Chiedi di chattare: subito sotto le foto, in fondo al profilo e da Scopri', async () => {
+    const p = await nuova(b);
+    await entra(p, 'Giulia');
+    const libero = await p.evaluate(async () => {
+      for (const u of A2B.Dati.prova.persone()) {
+        if (!u.completo || u.nome === 'Giulia') continue;
+        const v = await A2B.Dati.chiama('vedi_profilo', { p_id: u.id }).catch(() => null);
+        if (v && !v.chat && !v.bloccato_da_me && !v.e_me) return u.id;
+      }
+      return null;
+    });
+    await vai(p, '#persona-' + libero); await attendi(p, 500);
+    const sotto = await p.evaluate(() => {
+      const g = document.querySelector('.galleria-blocco').getBoundingClientRect(), b = document.querySelector('.barra-chat [data-a="persona-chiedi"]').getBoundingClientRect();
+      return b.top - g.bottom;
+    });
+    vero(sotto >= 0 && sotto < 24, 'il tasto «Chiedi di chattare» è subito sotto le foto (' + Math.round(sotto) + 'px)');
+    vero(await p.evaluate(() => { const x = document.querySelectorAll('.persona-dx > section'); return x[x.length - 1].id === 'blocco-chat' && !!x[x.length - 1].querySelector('#modulo-richiesta button[type=submit]'); }),
+      'e la richiesta di chat c\'è anche in fondo a tutto');
+    await p.click('[data-a="persona-chiedi"]'); await attendi(p, 600);
+    vero(await p.evaluate(() => document.activeElement && document.activeElement.closest('#modulo-richiesta') !== null), 'toccandolo si va al messaggio, pronto da scrivere');
+    // dai preferiti: lo stesso
+    await p.evaluate((id) => A2B.Dati.chiama('scegli', { p_id: id, p_tipo: 'preferito' }), libero);
+    await vai(p, '#preferiti'); await p.click('.mini-scheda[href="#persona-' + libero + '"]'); await attendi(p, 600);
+    vero(!!(await p.$('.persona-sx .barra-chat [data-a="persona-chiedi"]')) && !!(await p.$('#blocco-chat #modulo-richiesta')), 'aprendo un profilo dai preferiti: tasto sotto le foto e richiesta in fondo');
+    // da Scopri, direttamente dalla scheda
+    await vai(p, '#scopri');
+    if (await p.$('[data-a="scopri-cerca"]')) await p.click('[data-a="scopri-cerca"]');
+    await p.waitForSelector('[data-a="scopri-chat"]', { timeout: 4000 }).catch(() => {}); await attendi(p, 300);
+    if (await p.$('[data-a="scopri-chat"]')) {
+      await p.click('[data-a="scopri-chat"]'); await attendi(p, 800);
+      vero((await hash(p)).startsWith('#persona-') && await p.evaluate(() => document.activeElement && document.activeElement.closest('#modulo-richiesta') !== null), 'da Scopri il tasto chat apre il profilo pronto per scrivere');
+    } else vero(false, 'in Scopri c\'è il tasto per chattare');
+    senzaErrori(p, 'chiedi di chattare');
+    await p.context().close();
+  });
+
   await scena('Chat: richieste con il voto di chi scrive, rispondi, aspetta, blocca, scrivi', async () => {
     const p = await nuova(b);
     await entra(p, 'Giulia');
@@ -412,15 +471,33 @@ async function parteA(b) {
 
   await scena('Nuovo profilo: controlli, foto, genere obbligatorio, poi gli altri lo trovano', async () => {
     const p = await nuova(b);
-    await p.click('[data-a="prova-nuovo"]'); await attendi(p, 600);
-    vero((await hash(p)) === '#benvenuto', 'si apre «benvenuto»');
+    await p.click('[data-a="accesso-modo"][data-modo="registrati"]'); await attendi(p);
+    vero(/nome d.arte/i.test(await T(p, '.avviso-anonimo')), 'all\'iscrizione si dice chiaro: nessuno usa il proprio nome');
+    await p.fill('#modulo-accesso input[name=nome]', 'Giulia'); await p.fill('#modulo-accesso input[name=password]', 'segreta123');
+    let t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/nome d.arte/.test(t), 'senza promettere il nome d\'arte: «' + t + '»');
+    await p.check('input[name=anonimo]');
+    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/accettare i termini/.test(t), 'senza accettare termini e privacy: «' + t + '»');
+    await p.check('input[name=termini]');
+    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/già preso/.test(t), 'un nome d\'arte già usato non si può prendere: «' + t + '»');
+    await p.fill('#modulo-accesso input[name=nome]', 'Prova');
+    await p.fill('#modulo-accesso input[name=password]', 'corta');
+    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/almeno 8 caratteri/.test(t), 'password corta: «' + t + '»');
+    await p.fill('#modulo-accesso input[name=password]', 'segreta123');
+    await p.click('#modulo-accesso [type=submit]'); await attendi(p, 700);
+    vero((await hash(p)) === '#benvenuto', 'iscritta con nome d\'arte e password: si apre «benvenuto»');
     await foto(p, 'a14-benvenuto');
-    let t = await conToast(p, () => p.click('#modulo-profilo [type=submit]'));
-    vero(/nome/i.test(t), 'senza nome: «' + t + '»');
-    await p.fill('input[name=nome]', 'Prova');
-    const minimo = await p.getAttribute('input[name=nascita]', 'max');
-    vero(!!minimo && Number(minimo.slice(0, 4)) <= new Date().getFullYear() - 18, 'la data di nascita si ferma a 18 anni fa (' + minimo + ')');
-    await p.fill('input[name=nascita]', '1994-06-02');
+    vero((await p.inputValue('input[name=nome]')) === 'Prova' && (await p.getAttribute('input[name=nome]', 'readonly')) !== null, 'il nome d\'arte è già scritto e non si cambia');
+    t = await conToast(p, () => p.click('#modulo-profilo [type=submit]'));
+    vero(/anno di nascita/i.test(t), 'senza anno: «' + t + '»');
+    vero(Number(await p.getAttribute('input[name=anno]', 'max')) === new Date().getFullYear() - 18, 'si chiede solo l\'anno, al massimo di 18 anni fa');
+    await p.fill('input[name=anno]', String(new Date().getFullYear() - 17));
+    t = await conToast(p, () => p.click('#modulo-profilo [type=submit]'));
+    vero(/18 anni/.test(t), 'minorenne: «' + t + '»');
+    await p.fill('input[name=anno]', '1994');
     t = await conToast(p, () => p.click('#modulo-profilo [type=submit]'));
     vero(/Genere/.test(t), 'senza genere: «' + t + '»');
     vero(/nome d.arte/i.test(await T(p, '.avviso-anonimo')) && /Nome d.arte/.test(await T(p, 'label.campo:has(input[name=nome]) > span')), 'si chiede solo un nome d\'arte, con l\'avviso «nessun nome vero»');
@@ -448,6 +525,15 @@ async function parteA(b) {
     await p.fill('textarea[name=descrizione]', 'Profilo creato dalla prova automatica.');
     await p.click('#modulo-profilo [type=submit]'); await attendi(p, 800);
     vero((await hash(p)) === '#scopri', 'salvato: si va in Scopri');
+    vero((await api(p, 'io_profilo')).eta === new Date().getFullYear() - 1994, 'età dall\'anno di nascita');
+    // si esce e si rientra con nome d'arte e password
+    await p.evaluate(() => A2B.Dati.esci()); await p.waitForSelector('#modulo-accesso');
+    await p.fill('#modulo-accesso input[name=nome]', 'prova'); await p.fill('#modulo-accesso input[name=password]', 'sbagliata99');
+    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/sbagliati/.test(t), 'password sbagliata: «' + t + '»');
+    await p.fill('#modulo-accesso input[name=password]', 'segreta123');
+    await p.click('#modulo-accesso [type=submit]'); await attendi(p, 700);
+    vero((await hash(p)) === '#scopri' && (await api(p, 'io_profilo')).nome === 'Prova', 'rientra con nome d\'arte (maiuscole o minuscole) e password');
     await entra(p, 'Giulia');
     vero((await api(p, 'cerca_profili', { p_valori: [3], p_limite: 50 })).some((x) => x.nome === 'Prova'), 'Giulia, cercando «Andrea», trova il nuovo profilo');
     senzaErrori(p, 'nuovo profilo');
@@ -545,6 +631,7 @@ async function parteA(b) {
 
   await scena('Due schede insieme: i messaggi arrivano senza ricaricare', async () => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('a2b_maggiorenne', 'si'); } catch (e) { /* niente */ } });
     const apri = async () => { const p = await ctx.newPage(); p.errori = []; p.on('pageerror', (e) => p.errori.push(e.message)); await p.goto(BASE + 'index.html'); await p.waitForSelector('.persona-prova'); return p; };
     const A = await apri();
     await A.click('.persona-prova.consigliata'); await attendi(A, 500);
@@ -576,9 +663,10 @@ async function parteB(b) {
     const p = await nuova(b, { vera: true });
     vero(!!(await p.$('#modulo-accesso')), 'si apre la pagina di accesso');
     await foto(p, 'b01-accesso');
-    await p.fill('input[name=email]', 'giulia@a2b.prova'); await p.fill('input[name=password]', 'sbagliata99');
+    vero(!(await p.$('input[name=email]')) && !(await p.$('[data-modo="recupera"]')), 'niente email, nemmeno nella versione vera');
+    await p.fill('input[name=nome]', 'Giulia'); await p.fill('input[name=password]', 'sbagliata99');
     let t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
-    vero(/Email o password non corrette/.test(t), 'password sbagliata: «' + t + '»');
+    vero(/Nome d.arte o password sbagliati/.test(t), 'password sbagliata: «' + t + '»');
     await p.fill('input[name=password]', 'corta');
     t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
     vero(/almeno 8 caratteri/.test(t), 'password corta: «' + t + '»');
@@ -607,7 +695,7 @@ async function parteB(b) {
     await p.context().close();
   });
 
-  await scena('Versione vera: iscrizione, conferma email, profilo con foto caricata', async () => {
+  await scena('Versione vera: iscrizione con nome d\'arte, profilo con foto caricata', async () => {
     const p = await nuova(b, { vera: true });
     await p.click('[data-a="accesso-modo"][data-modo="registrati"]'); await attendi(p);
     await foto(p, 'b03-registrati');
@@ -617,28 +705,14 @@ async function parteB(b) {
     vero(/Informativa privacy/.test(await T(p, 'h1')) && /03606720831/.test(await T(p, '.legale')), 'e l\'informativa privacy, con il titolare');
     await p.evaluate(() => { location.hash = ''; }); await attendi(p, 400);
     await p.click('[data-a="accesso-modo"][data-modo="registrati"]'); await attendi(p);
-    await p.fill('input[name=email]', 'nuova@prova.it'); await p.fill('input[name=password]', 'segreta123');
-    let t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
-    vero(/18 anni/.test(t), 'senza la casella dei 18 anni: «' + t + '»');
-    await p.check('input[name=maggiorenne]');
-    vero(/nome d.arte/i.test(await T(p, '.avviso-anonimo')), 'all\'iscrizione si dice chiaro: nessuno usa il proprio nome');
-    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
-    vero(/nome d.arte/.test(t), 'senza promettere il nome d\'arte: «' + t + '»');
-    await p.check('input[name=anonimo]');
-    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
-    vero(/accettare i termini/.test(t), 'senza accettare termini e privacy: «' + t + '»');
-    await p.check('input[name=termini]');
-    await p.click('#modulo-accesso [type=submit]'); await attendi(p, 600);
-    vero(/Ti abbiamo mandato un.email/.test(await T(p, '#esito-accesso')), 'iscritta: «controlla l\'email»');
-    await p.click('[data-a="accesso-modo"][data-modo="accedi"]'); await attendi(p);
-    await p.fill('input[name=email]', 'nuova@prova.it'); await p.fill('input[name=password]', 'segreta123');
-    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
-    vero(/conferma l.email/.test(t), 'prima della conferma: «' + t + '»');
-    await p.evaluate(() => { window.__finto.conferme = []; });
+    await p.fill('input[name=nome]', 'Nuova'); await p.fill('input[name=password]', 'segreta123');
+    await p.check('input[name=anonimo]'); await p.check('input[name=termini]');
     await p.click('#modulo-accesso [type=submit]');
     await p.waitForFunction(() => location.hash === '#benvenuto', null, { timeout: 5000 }).catch(() => {});
-    vero((await hash(p)) === '#benvenuto', 'dopo la conferma: si completa il profilo');
-    await p.fill('input[name=nome]', 'Nuova'); await p.fill('input[name=nascita]', '1990-01-01');
+    vero((await hash(p)) === '#benvenuto', 'iscritta senza email: si completa il profilo');
+    vero(await p.evaluate(() => Object.keys(window.__finto.password).includes('nuova@nomi.a2b.invalid')), 'sul server l\'account è legato al nome d\'arte, non a un\'email');
+    vero((await p.inputValue('input[name=nome]')) === 'Nuova', 'il nome d\'arte è già scritto');
+    await p.fill('input[name=anno]', '1990');
     await p.setInputFiles('#scegli-arte', path.join(RADICE, 'icone', 'icona-512.png')); await attendi(p, 1200);
     await p.click('[data-a="foto-scatta"]'); await p.waitForSelector('.fotocamera .scatto:not([disabled])', { timeout: 8000 });
     await p.click('.fotocamera .scatto'); await attendi(p, 1200);
@@ -653,29 +727,9 @@ async function parteB(b) {
     await p.context().close();
   });
 
-  await scena('Versione vera: password dimenticata e nuova password', async () => {
-    const p = await nuova(b, { vera: true });
-    await p.click('[data-a="accesso-modo"][data-modo="recupera"]'); await attendi(p);
-    await p.fill('input[name=email]', 'sara@a2b.prova');
-    await p.click('#modulo-accesso [type=submit]'); await attendi(p, 500);
-    vero(/ti arriva un link/.test(await T(p, '#esito-accesso')), 'messaggio del link');
-    vero(await p.evaluate(() => window.__finto.recuperi.includes('sara@a2b.prova')), 'il link è stato chiesto');
-    // arriva dal link: Supabase avvisa «PASSWORD_RECOVERY»
-    await p.click('[data-a="accesso-modo"][data-modo="accedi"]'); await attendi(p);
-    await p.fill('input[name=email]', 'sara@a2b.prova'); await p.fill('input[name=password]', 'password123');
-    await p.click('#modulo-accesso [type=submit]'); await attendi(p, 800);
-    await p.evaluate(() => window.__finto.evento('PASSWORD_RECOVERY')); await attendi(p, 500);
-    vero(/nuova password/i.test(await T(p, '.finestra')), 'si apre «Scegli una nuova password»');
-    await p.fill('#nuova-pw', 'nuovissima123');
-    const t = await conToast(p, () => p.click('.finestra [data-f="si"]'));
-    vero(/Password cambiata/.test(t) && await p.evaluate(() => window.__finto.password['sara@a2b.prova'] === 'nuovissima123'), 'password cambiata');
-    senzaErrori(p, 'password');
-    await p.context().close();
-  });
-
   await scena('Versione vera: amministratore e libreria che non si carica', async () => {
     const p = await nuova(b, { vera: true });
-    await p.fill('input[name=email]', 'admin@a2b.prova'); await p.fill('input[name=password]', 'password123');
+    await p.fill('input[name=nome]', 'admin'); await p.fill('input[name=password]', 'password123');
     await p.click('#modulo-accesso [type=submit]');
     await p.waitForFunction(() => location.hash === '#admin', null, { timeout: 5000 }).catch(() => {});
     vero((await hash(p)) === '#admin', 'l\'amministratore entra nel pannello');

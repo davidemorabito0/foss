@@ -12,6 +12,11 @@
   const SPAZI = /^[ \t\r\n]+|[ \t\r\n]+$/g;
 
   function Errore(msg) { const e = new Error(msg); e.a2b = true; return e; }
+  // il nome d'arte come chiave d'accesso: minuscole, senza accenti, solo lettere e numeri («Lupo Blu» = «lupo-blu»)
+  function chiaveNome(n) {
+    return String(n == null ? '' : n).trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
   const trim = (s) => (s == null ? '' : String(s)).replace(SPAZI, '');
   const lung = (s) => Array.from(s).length;
   const perOrdine = (x, y) => x.ordine - y.ordine || x.id - y.id;
@@ -37,7 +42,7 @@
   // i 10 filtri di partenza, con nomi provvisori (come in sql/a2b.sql)
   const FILTRI_BASE = [
     ['Genere', 'Tu sei', 'singolo', true, ['Antonio|maschio', 'Silvia|femmina', 'Andrea|altro']],
-    ['Città', 'Dove vivi', 'singolo', false, ['Milano', 'Roma', 'Napoli', 'Torino', 'Bologna', 'Bari']],
+    ['Zona', 'In che zona di Milano vivi?', 'singolo', false, ['Centro', 'Navigli e Porta Genova', 'Isola e Garibaldi', 'Città Studi e Lambrate', 'Porta Romana e Corvetto', 'San Siro e De Angeli', 'Bicocca e Niguarda', 'Fuori Milano']],
     ['Altezza', 'Quanto sei alto', 'singolo', false, ['Meno di 160 cm', '160–169 cm', '170–179 cm', '180–189 cm', '190 cm e più']],
     ['Peso', 'Quanto pesi', 'singolo', false, ['Meno di 55 kg', '55–69 kg', '70–84 kg', '85–99 kg', '100 kg e più']],
     ['Occhi', 'Colore degli occhi', 'singolo', false, ['Castani', 'Azzurri', 'Verdi', 'Grigi']],
@@ -109,30 +114,8 @@
     const valoriDi = (p) => db.pf.filter((x) => x[0] === p).map((x) => x[1]).sort((a, b) => a - b);
     const max = (a, b) => (a > b ? a : b);
 
-    function eta(d) {
-      if (!d) return null;
-      const x = d.split('-').map(Number);
-      const o = new Date();
-      let a = o.getFullYear() - x[0];
-      if (o.getMonth() + 1 < x[1] || (o.getMonth() + 1 === x[1] && o.getDate() < x[2])) a--;
-      return a;
-    }
-    function oggi() {
-      const o = new Date();
-      return o.getFullYear() + '-' + String(o.getMonth() + 1).padStart(2, '0') + '-' + String(o.getDate()).padStart(2, '0');
-    }
-    function menoAnni(giorno, anni) {
-      const x = giorno.split('-').map(Number);
-      const d = new Date(Date.UTC(x[0] - anni, x[1] - 1, x[2]));
-      if (d.getUTCMonth() !== x[1] - 1) d.setUTCDate(0); // 29 febbraio
-      return d.toISOString().slice(0, 10);
-    }
-    function dataValida(s) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-      const x = s.split('-').map(Number);
-      const d = new Date(Date.UTC(x[0], x[1] - 1, x[2]));
-      return d.getUTCFullYear() === x[0] && d.getUTCMonth() === x[1] - 1 && d.getUTCDate() === x[2];
-    }
+    // solo l'anno di nascita: l'età è l'anno in corso meno quello di nascita
+    function eta(a) { return a == null ? null : new Date().getFullYear() - a; }
     const menoMinuti = (iso, m) => new Date(new Date(iso).getTime() - m * 60000).toISOString();
     // foto: «arte-» davanti (o «<utente>/arte-…» nell'archivio) = l'unica foto d'arte caricata come allegato;
     // tutte le altre sono scatti fatti con la fotocamera del telefono. Solo immagini, mai video.
@@ -180,7 +163,7 @@
       const r = profilo(p);
       if (!r) return null;
       return {
-        id: r.id, nome: r.nome, eta: eta(r.nascita), foto: r.foto.slice(), descrizione: r.descrizione,
+        id: r.id, nome: r.nome, eta: eta(r.anno), foto: r.foto.slice(), descrizione: r.descrizione,
         valori: valoriDi(r.id), valutazione: r.id === viewer ? null : valutazione(r.id)
       };
     }
@@ -284,10 +267,10 @@
       const r = profilo(u);
       if (p.p_come == null && r && r.ultimo_accesso < menoMinuti(T, 2)) r.ultimo_accesso = T;
       if (!r) {
-        return { id: u, completo: false, admin: eAdmin(u), nome: '', nascita: null, eta: null, descrizione: '', foto: [], valori: [], ricerca: [], visibile: true };
+        return { id: u, completo: false, admin: eAdmin(u), nome: '', anno: null, eta: null, descrizione: '', foto: [], valori: [], ricerca: [], visibile: true };
       }
       return {
-        id: r.id, completo: r.completo, admin: eAdmin(u), nome: r.nome, nascita: r.nascita, eta: eta(r.nascita),
+        id: r.id, completo: r.completo, admin: eAdmin(u), nome: r.nome, anno: r.anno, eta: eta(r.anno),
         descrizione: r.descrizione, foto: r.foto.slice(), valori: valoriDi(u), ricerca: r.ricerca.slice(), visibile: r.visibile
       };
     };
@@ -307,8 +290,10 @@
       const foto = p.p_foto == null ? [] : p.p_foto;
       const valori = p.p_valori == null ? [] : p.p_valori;
       if (lung(nome) < 1 || lung(nome) > 40) throw Errore('Il nome d’arte deve avere da 1 a 40 caratteri');
-      if (!p.p_nascita || !dataValida(p.p_nascita) || p.p_nascita < '1900-01-01') throw Errore('Scrivi una data di nascita valida');
-      if (p.p_nascita > menoAnni(oggi(), 18)) throw Errore('Devi avere almeno 18 anni');
+      if (Object.keys(db.profili).some((k) => k !== u && db.profili[k].nome.toLowerCase() === nome.toLowerCase())) throw Errore('Questo nome d’arte è già usato da un’altra persona');
+      const anno = Number(p.p_anno);
+      if (p.p_anno == null || p.p_anno === '' || !Number.isInteger(anno) || anno < 1900) throw Errore('Scrivi un anno di nascita valido');
+      if (anno > new Date().getFullYear() - 18) throw Errore('Devi avere almeno 18 anni');
       if (lung(descr) > 1000) throw Errore('La descrizione può avere al massimo 1000 caratteri');
       if (foto.length > 6) throw Errore('Puoi mettere al massimo 6 foto');
       if (foto.some((x) => !fotoValida(x, u))) throw Errore('Foto non valida');
@@ -321,9 +306,9 @@
       }
       let r = profilo(u);
       if (!r) {
-        r = db.profili[u] = { id: u, nome: '', nascita: null, descrizione: '', foto: [], ricerca: [], visibile: true, sospeso: false, completo: false, creato_il: T, aggiornato_il: T, ultimo_accesso: T };
+        r = db.profili[u] = { id: u, nome: '', anno: null, descrizione: '', foto: [], ricerca: [], visibile: true, sospeso: false, completo: false, creato_il: T, aggiornato_il: T, ultimo_accesso: T };
       }
-      r.nome = nome; r.nascita = p.p_nascita; r.descrizione = descr; r.foto = foto.slice();
+      r.nome = nome; r.anno = anno; r.descrizione = descr; r.foto = foto.slice();
       r.visibile = p.p_visibile == null ? true : !!p.p_visibile; r.completo = true; r.aggiornato_il = T;
       db.pf = db.pf.filter((x) => x[0] !== u || valori.indexOf(x[1]) >= 0);
       valori.forEach((x) => { if (!db.pf.some((y) => y[0] === u && y[1] === x)) db.pf.push([u, x]); });
@@ -626,7 +611,7 @@
         elenco: tutti.slice(da, da + limita(p.p_limite, 50, 200)).map((au) => {
           const r = profilo(au.id);
           return {
-            id: au.id, email: au.email, nome: r ? r.nome : '', eta: r ? eta(r.nascita) : null, foto: r ? r.foto.slice() : [],
+            id: au.id, email: au.email, nome: r ? r.nome : '', eta: r ? eta(r.anno) : null, foto: r ? r.foto.slice() : [],
             completo: r ? r.completo : false, visibile: r ? r.visibile : true, sospeso: r ? r.sospeso : false, admin: eAdmin(au.id),
             valori: valoriDi(au.id), valutazione: valutazione(au.id), creato_il: au.created_at, ultimo_accesso: r ? r.ultimo_accesso : null
           };
@@ -644,7 +629,7 @@
       return {
         id: p.p_id, email: au.email, admin: eAdmin(p.p_id),
         profilo: r ? {
-          nome: r.nome, nascita: r.nascita, eta: eta(r.nascita), descrizione: r.descrizione, foto: r.foto.slice(), valori: valoriDi(r.id),
+          nome: r.nome, anno: r.anno, eta: eta(r.anno), descrizione: r.descrizione, foto: r.foto.slice(), valori: valoriDi(r.id),
           visibile: r.visibile, sospeso: r.sospeso, completo: r.completo, creato_il: r.creato_il, ultimo_accesso: r.ultimo_accesso
         } : null,
         valutazione: riepilogo(p.p_id, null),
@@ -825,6 +810,29 @@
       }
     }
 
+    // accesso senza email: nome d'arte + password (l'impronta della password, mai la password in chiaro)
+    function nomePreso(k, tranne) {
+      return db.utenti.some((x) => x.chiave === k && x.id !== tranne) ||
+        Object.keys(db.profili).some((id) => id !== tranne && chiaveNome(db.profili[id].nome) === k);
+    }
+    function registra(nome, impronta) {
+      const n = String(nome == null ? '' : nome).trim().replace(/\s+/g, ' ');
+      const k = chiaveNome(n);
+      if (lung(n) < 2 || lung(n) > 40 || !k) throw Errore('Il nome d’arte deve avere da 2 a 40 caratteri, con almeno una lettera o un numero');
+      if (!impronta) throw Errore('Scegli una password');
+      if (nomePreso(k, null)) throw Errore('Questo nome d’arte è già preso: scegline un altro');
+      const id = uuid();
+      db.utenti.push({ id: id, email: null, nome_arte: n, chiave: k, impronta: impronta, created_at: orologio() });
+      salva();
+      return id;
+    }
+    function accedi(nome, impronta) {
+      const k = chiaveNome(nome);
+      const u = db.utenti.find((x) => x.chiave && x.chiave === k && x.impronta === impronta);
+      if (!u) throw Errore('Nome d’arte o password sbagliati');
+      return u.id;
+    }
+
     function nuovoUtente(email) {
       const id = uuid();
       db.utenti.push({ id: id, email: email || null, created_at: orologio() });
@@ -839,13 +847,15 @@
     return {
       chiama: chiama,
       nuovoUtente: nuovoUtente,
+      registra: registra,
+      accedi: accedi,
       rendiAdmin: function (id) { if (!eAdmin(id)) db.admin.push(id); salva(); },
       // solo per le prove automatiche: due persone che si sono già conosciute in chat
       conosci: function (x, y) { const k = x < y ? [x, y] : [y, x]; if (!db.contatti.some((c) => c.a === k[0] && c.b === k[1])) db.contatti.push({ a: k[0], b: k[1], creato_il: orologio() }); salva(); },
       utenti: function () {
         return db.utenti.map((u) => {
           const r = profilo(u.id);
-          return { id: u.id, email: u.email, nome: r ? r.nome : '', foto: r ? r.foto.slice() : [], valori: valoriDi(u.id), admin: eAdmin(u.id), completo: !!(r && r.completo) };
+          return { id: u.id, email: u.email, nome_arte: u.nome_arte || null, nome: r ? r.nome : '', foto: r ? r.foto.slice() : [], valori: valoriDi(u.id), admin: eAdmin(u.id), completo: !!(r && r.completo) };
         });
       },
       ricomincia: function () { db = nuovoDb(); salva(); },
@@ -854,7 +864,7 @@
     };
   }
 
-  const Motore = { crea: crea, CHIAVE: CHIAVE, semina: null };
+  const Motore = { crea: crea, CHIAVE: CHIAVE, chiaveNome: chiaveNome, semina: null };
   if (typeof module !== 'undefined' && module.exports) module.exports = Motore;
   else radice.A2BMotore = Motore;
 })(typeof window !== 'undefined' ? window : globalThis);

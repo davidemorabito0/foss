@@ -115,10 +115,35 @@
   };
 
   /* ---------- mostra la schermata giusta ---------- */
+  // all'apertura del sito: prima di tutto si conferma di essere maggiorenni (privacy e termini si leggono comunque)
+  const MAGGIORENNE = 'a2b_maggiorenne';
+  function maggiorenne() { try { return localStorage.getItem(MAGGIORENNE) === 'si' || sessionStorage.getItem(MAGGIORENNE) === 'si'; } catch (e) { return app.maggiorenne === true; } }
+  function porta(no) {
+    document.body.classList.remove('in-conversazione');
+    disegnaGuscio(false);
+    vista().innerHTML = '<div class="porta"><div class="porta-scheda" role="dialog" aria-modal="true" aria-labelledby="porta-titolo">' +
+      '<div class="logo porta-logo" aria-hidden="true">A<i>2</i>B</div><span class="etichetta milano">' + A.icona('luogo') + 'Solo a Milano</span>' +
+      (no ? '<h1 id="porta-titolo">A2B è solo per maggiorenni</h1><p class="tenue">Torna a trovarci quando avrai 18 anni.</p>' +
+        '<button type="button" class="bottone secondario piccolo" data-a="porta-indietro">Ho sbagliato, torna indietro</button>' :
+        '<h1 id="porta-titolo">Hai almeno 18 anni?</h1><p class="tenue">A2B è solo per persone maggiorenni. Per entrare devi confermarlo.</p>' +
+        '<div class="fila centro"><button type="button" class="bottone primario" data-a="porta-si">Sì, ho almeno 18 anni</button>' +
+        '<button type="button" class="bottone secondario" data-a="porta-no">No</button></div>') +
+      A.linkLegali() + '</div></div>';
+    const b = vista().querySelector('.porta .bottone'); if (b) b.focus();
+  }
+  app.azioni['porta-si'] = function () {
+    app.maggiorenne = true;
+    try { localStorage.setItem(MAGGIORENNE, 'si'); } catch (e) { try { sessionStorage.setItem(MAGGIORENNE, 'si'); } catch (e2) { /* resta in memoria */ } }
+    app.mostra();
+  };
+  app.azioni['porta-no'] = function () { porta(true); };
+  app.azioni['porta-indietro'] = function () { porta(false); };
+
   app.mostra = function () {
     const giro = ++app.giro;
     let r = analizza(hashOra());
     app.rotta = r;
+    if (!maggiorenne() && app.maggiorenne !== true && r.nome !== 'legale') { porta(false); return; }
     if (!D.utente()) {
       document.body.classList.remove('in-conversazione');
       disegnaGuscio(false);

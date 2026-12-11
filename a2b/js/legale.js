@@ -12,8 +12,8 @@
   const PRIVACY = [
     ['Chi tratta i tuoi dati', '<p>Il titolare del trattamento è <b>' + TITOLARE + '</b>. Per qualsiasi domanda o richiesta sui tuoi dati scrivi a ' + CONTATTO + '.</p>'],
     ['Quali dati raccogliamo', '<ul>' +
-      '<li><b>Account</b>: email e password (la password è conservata cifrata e nessuno può leggerla). L’email serve solo per entrare: nessuno la vede e puoi usarne una creata apposta.</li>' +
-      '<li><b>Profilo</b>: un <b>nome d’arte</b> inventato (non chiediamo mai nome e cognome veri), data di nascita (solo per verificare la maggiore età), foto, descrizione e le caratteristiche che scegli nei filtri (per esempio città, altezza, peso).</li>' +
+      '<li><b>Account</b>: nome d’arte e password (della password si conserva solo un’impronta cifrata: nessuno può leggerla). Non chiediamo l’email.</li>' +
+      '<li><b>Profilo</b>: un <b>nome d’arte</b> inventato (non chiediamo mai nome e cognome veri), solo l’anno di nascita (per l’età e per verificare che tu sia maggiorenne), foto, descrizione e le caratteristiche che scegli nei filtri (per esempio città, altezza, peso).</li>' +
       '<li><b>Attività</b>: le persone che metti tra i preferiti o scarti, le richieste di chat, i messaggi, i blocchi.</li>' +
       '<li><b>Valutazioni</b>: i voti e i commenti che dai e che ricevi, con l’indicazione se vi siete solo scritti o anche visti dal vivo.</li>' +
       '<li><b>Dati tecnici</b>: data di iscrizione e dell’ultimo accesso.</li></ul>' +
@@ -25,11 +25,11 @@
       '<li>Per rispettare la legge, se un’autorità lo chiede (obbligo legale).</li></ul>' +
       '<p>Non vendiamo i tuoi dati, non li usiamo per pubblicità e non facciamo profilazione commerciale.</p>'],
     ['Chi li vede', '<ul>' +
-      '<li><b>Le altre persone iscritte</b> vedono il tuo profilo (non la tua email) e le valutazioni che hai ricevuto, sempre anonime.</li>' +
+      '<li><b>Le altre persone iscritte</b> vedono il tuo profilo e le valutazioni che hai ricevuto, sempre anonime.</li>' +
       '<li><b>Tu</b> non vedi le valutazioni che ricevi: è una regola di A2B, uguale per tutti.</li>' +
       '<li><b>Chi ti blocca</b> non vede più i tuoi messaggi; tu non vieni avvisato.</li>' +
       '<li><b>L’amministratore</b> può vedere tutti i dati per controllare che le regole siano rispettate.</li>' +
-      '<li><b>I fornitori tecnici</b>: i dati sono conservati da Supabase (database, accesso e foto), che li tratta per nostro conto come responsabile del trattamento, su server nell’Unione Europea.</li></ul>'],
+      '<li><b>Dove stanno i dati</b>: per ora, nella versione di prova, restano solo nel tuo browser. Quando A2B sarà online saranno conservati da un fornitore tecnico (database, accesso e foto) che li tratta per nostro conto, su server nell’Unione Europea.</li></ul>'],
     ['Per quanto tempo', '<p>Finché il tuo account esiste. Se lo elimini (Profilo › Elimina l’account) cancelliamo subito profilo, foto, messaggi, valutazioni date e ricevute. Le copie di sicurezza tecniche si cancellano da sole entro 30 giorni.</p>'],
     ['I tuoi diritti', '<p>Puoi chiedere in ogni momento di accedere ai tuoi dati, correggerli, cancellarli, limitarne l’uso, opporti al trattamento e riceverne una copia in un formato leggibile (portabilità). Profilo e foto li correggi da solo in «Modifica profilo»; l’account lo elimini da solo. Per il resto scrivi a ' + CONTATTO + ': rispondiamo entro 30 giorni.</p>' +
       '<p>Se pensi che i tuoi dati siano trattati in modo scorretto puoi fare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it).</p>'],
@@ -40,7 +40,7 @@
   ];
 
   const TERMINI = [
-    ['Cos’è A2B', '<p>A2B serve a trovare persone con le caratteristiche che cerchi, attraverso i filtri, e a parlarci solo dentro l’app. Il servizio è offerto da <b>' + TITOLARE + '</b>. Iscrivendoti accetti questi termini e l’<a href="#privacy">informativa privacy</a>.</p>'],
+    ['Cos’è A2B', '<p>A2B serve a trovare persone con le caratteristiche che cerchi, attraverso i filtri, e a parlarci solo dentro l’app. <b>Per ora A2B è attivo solo a Milano.</b> Il servizio è offerto da <b>' + TITOLARE + '</b>. Iscrivendoti accetti questi termini e l’<a href="#privacy">informativa privacy</a>.</p>'],
     ['Chi può iscriversi', '<ul><li>Solo maggiorenni (almeno 18 anni).</li><li>Una persona, un account. Le foto e le caratteristiche devono corrispondere a te.</li>' +
       '<li><b>Solo nome d’arte</b>: è vietato usare il proprio nome vero o quello di altri, e scrivere nel profilo o nelle chat cognome, telefono, indirizzo, social o altri dati che riconoscono una persona.</li>' +
       '<li><b>Foto</b>: solo foto, niente video. Puoi allegare una sola «foto d’arte»; tutte le altre vanno scattate con la fotocamera dentro l’app, devono ritrarre te e non altre persone.</li>' +

@@ -29,7 +29,7 @@ revoke all on schema interno from public;
 create table if not exists interno.profili (
   id uuid primary key references auth.users(id) on delete cascade,
   nome text not null default '',
-  nascita date,
+  anno smallint, -- solo l'anno di nascita: basta per l'età e per i 18 anni
   descrizione text not null default '',
   foto text[] not null default '{}',
   ricerca bigint[] not null default '{}',          -- gli ultimi filtri usati in «Scopri»
@@ -41,6 +41,7 @@ create table if not exists interno.profili (
   ultimo_accesso timestamptz not null default now()
 );
 create index if not exists profili_attivi on interno.profili (ultimo_accesso desc) where completo and visibile and not sospeso;
+create index if not exists profili_nome on interno.profili (lower(nome));
 
 create table if not exists interno.amministratori (
   utente_id uuid primary key references auth.users(id) on delete cascade,
@@ -202,7 +203,7 @@ begin
   if not exists (select 1 from interno.filtri) then
     for g in select * from (values
       (0, 'Genere', 'Tu sei', 'singolo', true, array['Antonio|maschio', 'Silvia|femmina', 'Andrea|altro']),
-      (1, 'Città', 'Dove vivi', 'singolo', false, array['Milano', 'Roma', 'Napoli', 'Torino', 'Bologna', 'Bari']),
+      (1, 'Zona', 'In che zona di Milano vivi?', 'singolo', false, array['Centro', 'Navigli e Porta Genova', 'Isola e Garibaldi', 'Città Studi e Lambrate', 'Porta Romana e Corvetto', 'San Siro e De Angeli', 'Bicocca e Niguarda', 'Fuori Milano']),
       (2, 'Altezza', 'Quanto sei alto', 'singolo', false, array['Meno di 160 cm', '160–169 cm', '170–179 cm', '180–189 cm', '190 cm e più']),
       (3, 'Peso', 'Quanto pesi', 'singolo', false, array['Meno di 55 kg', '55–69 kg', '70–84 kg', '85–99 kg', '100 kg e più']),
       (4, 'Occhi', 'Colore degli occhi', 'singolo', false, array['Castani', 'Azzurri', 'Verdi', 'Grigi']),
@@ -275,9 +276,10 @@ begin
   return u;
 end $$;
 
-create or replace function interno.eta(d date) returns int
+drop function if exists interno.eta(date);
+create or replace function interno.eta(a int) returns int
 language sql stable set search_path = '' as $$
-  select case when d is null then null else extract(year from age(current_date, d))::int end
+  select case when a is null then null else extract(year from current_date)::int - a end
 $$;
 
 create or replace function interno.valutazione(p uuid) returns jsonb
@@ -314,7 +316,7 @@ $$;
 create or replace function interno.scheda(p uuid, viewer uuid) returns jsonb
 language sql stable set search_path = '' as $$
   select jsonb_build_object(
-    'id', r.id, 'nome', r.nome, 'eta', interno.eta(r.nascita), 'foto', to_jsonb(r.foto),
+    'id', r.id, 'nome', r.nome, 'eta', interno.eta(r.anno), 'foto', to_jsonb(r.foto),
     'descrizione', r.descrizione, 'valori', interno.valori_di(r.id),
     'valutazione', case when r.id = viewer then null else interno.valutazione(r.id) end)
   from interno.profili r where r.id = p
@@ -428,11 +430,11 @@ begin
   end if;
   select * into r from interno.profili where id = u;
   if not found then
-    return jsonb_build_object('id', u, 'completo', false, 'admin', interno.e_admin(u), 'nome', '', 'nascita', null,
+    return jsonb_build_object('id', u, 'completo', false, 'admin', interno.e_admin(u), 'nome', '', 'anno', null,
       'eta', null, 'descrizione', '', 'foto', '[]'::jsonb, 'valori', '[]'::jsonb, 'ricerca', '[]'::jsonb, 'visibile', true);
   end if;
   return jsonb_build_object('id', r.id, 'completo', r.completo, 'admin', interno.e_admin(u), 'nome', r.nome,
-    'nascita', r.nascita, 'eta', interno.eta(r.nascita), 'descrizione', r.descrizione, 'foto', to_jsonb(r.foto),
+    'anno', r.anno, 'eta', interno.eta(r.anno), 'descrizione', r.descrizione, 'foto', to_jsonb(r.foto),
     'valori', interno.valori_di(u), 'ricerca', to_jsonb(r.ricerca), 'visibile', r.visibile);
 end $$;
 
@@ -450,7 +452,8 @@ begin
     from interno.filtri f where f.attivo), '[]'::jsonb);
 end $$;
 
-create or replace function public.salva_profilo(p_nome text, p_nascita date, p_descrizione text default '',
+drop function if exists public.salva_profilo(text, date, text, text[], bigint[], boolean);
+create or replace function public.salva_profilo(p_nome text, p_anno int, p_descrizione text default '',
   p_foto text[] default '{}', p_valori bigint[] default '{}', p_visibile boolean default true)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -465,10 +468,13 @@ begin
   if char_length(p_nome) < 1 or char_length(p_nome) > 40 then
     raise exception 'Il nome d’arte deve avere da 1 a 40 caratteri';
   end if;
-  if p_nascita is null or p_nascita < date '1900-01-01' then
-    raise exception 'Scrivi una data di nascita valida';
+  if exists (select 1 from interno.profili x where x.id <> u and lower(x.nome) = lower(p_nome)) then
+    raise exception 'Questo nome d’arte è già usato da un’altra persona';
   end if;
-  if p_nascita > (current_date - interval '18 years')::date then
+  if p_anno is null or p_anno < 1900 then
+    raise exception 'Scrivi un anno di nascita valido';
+  end if;
+  if p_anno > extract(year from current_date)::int - 18 then
     raise exception 'Devi avere almeno 18 anni';
   end if;
   if char_length(p_descrizione) > 1000 then
@@ -499,9 +505,9 @@ begin
       raise exception 'Scegli una voce per «%»', f.nome;
     end if;
   end loop;
-  insert into interno.profili (id, nome, nascita, descrizione, foto, visibile, completo, aggiornato_il)
-  values (u, p_nome, p_nascita, p_descrizione, p_foto, coalesce(p_visibile, true), true, now())
-  on conflict (id) do update set nome = excluded.nome, nascita = excluded.nascita, descrizione = excluded.descrizione,
+  insert into interno.profili (id, nome, anno, descrizione, foto, visibile, completo, aggiornato_il)
+  values (u, p_nome, p_anno, p_descrizione, p_foto, coalesce(p_visibile, true), true, now())
+  on conflict (id) do update set nome = excluded.nome, anno = excluded.anno, descrizione = excluded.descrizione,
     foto = excluded.foto, visibile = excluded.visibile, completo = true, aggiornato_il = now();
   delete from interno.profili_filtri where profilo_id = u and not (valore_id = any (p_valori));
   insert into interno.profili_filtri (profilo_id, valore_id)
@@ -977,7 +983,7 @@ begin
       select jsonb_agg(x.j order by x.creato desc, x.id)
       from (
         select au.id, au.created_at as creato, jsonb_build_object(
-          'id', au.id, 'email', au.email, 'nome', coalesce(p.nome, ''), 'eta', interno.eta(p.nascita),
+          'id', au.id, 'email', au.email, 'nome', coalesce(p.nome, ''), 'eta', interno.eta(p.anno),
           'foto', coalesce(to_jsonb(p.foto), '[]'::jsonb), 'completo', coalesce(p.completo, false),
           'visibile', coalesce(p.visibile, true), 'sospeso', coalesce(p.sospeso, false), 'admin', interno.e_admin(au.id),
           'valori', interno.valori_di(au.id), 'valutazione', interno.valutazione(au.id),
@@ -1003,7 +1009,7 @@ begin
   return jsonb_build_object(
     'id', p_id, 'email', e, 'admin', interno.e_admin(p_id),
     'profilo', case when r.id is null then null else jsonb_build_object(
-      'nome', r.nome, 'nascita', r.nascita, 'eta', interno.eta(r.nascita), 'descrizione', r.descrizione,
+      'nome', r.nome, 'anno', r.anno, 'eta', interno.eta(r.anno), 'descrizione', r.descrizione,
       'foto', to_jsonb(r.foto), 'valori', interno.valori_di(r.id), 'visibile', r.visibile, 'sospeso', r.sospeso,
       'completo', r.completo, 'creato_il', r.creato_il, 'ultimo_accesso', r.ultimo_accesso) end,
     'valutazione', interno.riepilogo(p_id, null),
@@ -1302,7 +1308,7 @@ begin
   end if;
 end $$;
 
--- Per rendere amministratore chi si è già registrato (cambia l'email):
+-- Per rendere amministratore chi si è già registrato (metti il suo nome d'arte in minuscolo, spazi = trattini):
 --   insert into interno.amministratori (utente_id)
---   select id from auth.users where email = 'la-tua-email@esempio.it'
+--   select id from auth.users where email = 'il-tuo-nome-d-arte@nomi.a2b.invalid'
 --   on conflict do nothing;

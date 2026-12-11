@@ -32,6 +32,7 @@
     pausa: '<path d="M9 5.5v13M15 5.5v13"/>',
     ricomincia: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.5H15"/>',
     lucchetto: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>',
+    luogo: '<path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/>',
     immagine: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4 17.5l4.6-4.4 3.4 3 3-2.6 5.5 4.6"/>',
     scambia: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>',
     messaggio: '<path d="M4 5h16v11H9l-5 4z"/>'

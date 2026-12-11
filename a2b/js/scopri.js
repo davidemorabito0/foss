@@ -17,7 +17,7 @@
     const gruppi = A.filtri.filter((f) => f.valori.length);
     app.vista().innerHTML =
       '<div class="pagina scopri-filtri">' +
-      '<header class="testata"><div><span class="occhiello">Scopri</span><h1>Chi vuoi trovare?</h1></div></header>' +
+      '<header class="testata"><div><span class="occhiello">Scopri · Milano</span><h1>Chi vuoi trovare a Milano?</h1></div></header>' +
       '<p class="tenue">Scegli i filtri: ti mostriamo le persone che li hanno attivi nel loro profilo. Dentro lo stesso gruppo puoi sceglierne più di uno.</p>' +
       gruppi.map(function (f) {
         return '<fieldset class="gruppo-filtro"><legend>' + A.esc(f.nome) + '</legend><div class="tessere' + (f.valori.some((v) => v.descrizione) ? '' : ' compatte') + '">' +
@@ -87,13 +87,14 @@
   function disegnaMazzoPagina() {
     app.vista().innerHTML =
       '<div class="pagina scopri">' +
-      '<header class="testata compatta"><h1 class="titolo-scopri">Scopri</h1>' +
+      '<header class="testata compatta"><h1 class="titolo-scopri">Scopri <small class="sotto-titolo">Milano</small></h1>' +
       '<button type="button" class="chip-filtri" data-a="scopri-filtri" aria-label="Cambia i filtri: ' + A.esc(riassuntoFiltri()) + '">' + A.icona('filtri') + '<span>' + A.esc(riassuntoFiltri()) + '</span></button></header>' +
       '<div class="mazzo" id="mazzo"></div>' +
       '<div class="comandi-mazzo" id="comandi-mazzo">' +
       '<button type="button" class="tondo grande no" data-a="scopri-no" aria-label="Non mi interessa (freccia sinistra)">' + A.icona('chiudi') + '</button>' +
       '<button type="button" class="tondo annulla" data-a="scopri-annulla" aria-label="Annulla l’ultima scelta">' + A.icona('annulla') + '</button>' +
       '<button type="button" class="tondo info" data-a="scopri-info" aria-label="Apri il profilo completo">' + A.icona('info') + '</button>' +
+      '<button type="button" class="tondo chat" data-a="scopri-chat" aria-label="Chiedi di chattare">' + A.icona('chat') + '</button>' +
       '<button type="button" class="tondo grande si" data-a="scopri-si" aria-label="Aggiungi ai preferiti (freccia destra)">' + A.icona('cuore') + '</button>' +
       '</div>' +
       '<p class="suggerimento-tasti">Usa le frecce ← → della tastiera, oppure trascina la scheda</p>' +
@@ -204,6 +205,7 @@
   app.azioni['scopri-si'] = function () { premi('preferito'); };
   app.azioni['scopri-no'] = function () { premi('scartato'); };
   app.azioni['scopri-info'] = function () { const p = S.mazzo[0]; if (p) app.vai('persona-' + p.id); };
+  app.azioni['scopri-chat'] = function () { const p = S.mazzo[0]; if (p) { A.apriChat = p.id; app.vai('persona-' + p.id); } };
   app.azioni['scopri-annulla'] = function (b) {
     const ult = S.storia.pop();
     if (!ult) return;

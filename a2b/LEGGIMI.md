@@ -7,6 +7,8 @@ sulla schermata Home).
 
 La regola che la rende diversa: **ognuno vede i voti degli altri, mai i propri**.
 
+**Per ora è tutto su Milano**: lo dice l'entrata, Scopri e i termini; il filtro «Zona» divide la città.
+
 Nome provvisorio. La cartella `a2b/` è indipendente da FOSS: non tocca foss.team e si può spostare in un
 repository tutto suo quando vuoi.
 
@@ -14,8 +16,14 @@ repository tutto suo quando vuoi.
 
 ## 1. Provarla subito
 
-Apri `index.html` (o il link della prova). Finché non c'è un database collegato parte la **modalità prova**:
-22 persone inventate, tutto resta solo in quel browser.
+Apri `index.html` (o il link della prova). Prima di tutto si conferma di avere **almeno 18 anni**
+(una volta sola per browser). Finché non c'è un database collegato parte la **modalità prova**: tutto resta
+solo in quel browser (per ora niente Supabase).
+
+- **Registrati** con un **nome d'arte e una password**: niente email. Per rientrare basta lo stesso nome
+  d'arte (maiuscole e minuscole non contano) e la stessa password. Il nome d'arte è unico e non si cambia.
+  Senza email la password, per ora, non si può recuperare.
+- Oppure entra come una delle 22 persone inventate:
 
 - Entra come **Giulia** per usarla come una persona normale (ha già richieste, una chat e dei preferiti).
 - Entra come **Amministratore** per vedere e controllare tutto.
@@ -36,7 +44,7 @@ interessano e trovi solo chi le ha. Si parte con 10 filtri, tutti con nomi provv
 | Filtro | Voci |
 |---|---|
 | Genere (obbligatorio) | **Antonio** = maschio, **Silvia** = femmina, **Andrea** = altro |
-| Città | Milano, Roma, Napoli, Torino, Bologna, Bari |
+| Zona (di Milano) | Centro, Navigli e Porta Genova, Isola e Garibaldi, Città Studi e Lambrate, Porta Romana e Corvetto, San Siro e De Angeli, Bicocca e Niguarda, Fuori Milano |
 | Altezza | meno di 160 cm … 190 cm e più (5 fasce) |
 | Peso | meno di 55 kg … 100 kg e più (5 fasce) |
 | Occhi | castani, azzurri, verdi, grigi |
@@ -52,7 +60,12 @@ filtri nuovi si cambiano da **Admin › Filtri**, senza toccare il codice.
 **Nessun nome vero.** All'iscrizione e nel profilo c'è scritto chiaro: qui nessuno usa il proprio nome.
 C'è solo il campo **nome d'arte** (un soprannome inventato), niente nome e cognome; chi si iscrive spunta
 anche «userò solo un nome d'arte». Nel profilo e nelle chat non vanno scritti telefono, indirizzo, social
-o altri dati che riconoscono una persona. L'email serve solo per entrare e non la vede nessuno.
+o altri dati che riconoscono una persona. Non si chiede l'email. Dell'età si chiede **solo l'anno di
+nascita** (deve dare almeno 18 anni).
+
+**Chiedere di chattare.** Nel profilo di una persona il tasto «Chiedi di chattare» è subito sotto le foto
+(porta al messaggio) e il modulo della richiesta è anche in fondo a tutto, pure quando il profilo si apre
+dai preferiti. In Scopri c'è il tasto chat accanto al cuore.
 
 **Foto.** Solo foto, niente video, al massimo 6, in una piccola galleria con le miniature sotto.
 - **Una sola «foto d'arte»** si può allegare dal telefono o dal computer.
@@ -122,11 +135,12 @@ anche perché l'informativa privacy dice che i dati stanno nell'Unione Europea.
    segreta (*service_role* o *secret*).
 5. Pubblica la cartella `a2b/` (Cloudflare Pages, GitHub Pages, Netlify: va bene qualsiasi hosting di pagine).
 6. Iscriviti dall'app, poi rendi amministratore il tuo account con le righe in fondo a `sql/a2b.sql`
-   (cambia l'email e eseguile nello SQL Editor).
+   (metti il tuo nome d'arte ed eseguile nello SQL Editor).
 
-Quando c'è il database l'app passa da sola alla versione vera: iscrizione con email e password (con
-conferma via email e casella «ho almeno 18 anni»), foto caricate nel cloud, messaggi e richieste in tempo
-reale.
+Quando c'è il database l'app passa da sola alla versione vera: iscrizione con nome d'arte e password (il
+nome diventa un indirizzo interno `nome@nomi.a2b.invalid` che non riceve posta), foto caricate nel cloud,
+messaggi e richieste in tempo reale. Su Supabase va **spenta la conferma via email**
+(Authentication › Sign In / Providers › Email › *Confirm email*), altrimenti l'iscrizione non si completa.
 
 Quando avrà un indirizzo definitivo, l'hosting deve aggiungere le intestazioni di sicurezza (come fa il
 file `_headers` di FOSS).

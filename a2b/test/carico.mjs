@@ -15,8 +15,8 @@ await passo('persone', `
   create table gente as select n, gen_random_uuid() as id from generate_series(1, ${N}) n;
   create unique index on gente (n);
   insert into auth.users (id, email) select id, 'persona' || n || '@prova.it' from gente;
-  insert into interno.profili (id, nome, nascita, descrizione, foto, completo, visibile, ultimo_accesso)
-    select id, 'Persona ' || n, date '1975-01-01' + (n % 9000), 'Descrizione della persona ' || n, array['gen:ritratto:' || n],
+  insert into interno.profili (id, nome, anno, descrizione, foto, completo, visibile, ultimo_accesso)
+    select id, 'Persona ' || n, 1975 + (n % 30), 'Descrizione della persona ' || n, array['gen:ritratto:' || n],
            true, n % 50 <> 0, now() - (n || ' minutes')::interval from gente;
   insert into interno.profili_filtri (profilo_id, valore_id) select id, 1 + (n % 3) from gente;`);
 await passo(VOTI.toLocaleString('it') + ' valutazioni', `

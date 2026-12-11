@@ -15,7 +15,7 @@
     const F = window.__finto = Object.assign({ password: {}, conferme: [], recuperi: [], caricate: [], tolte: [], rpc: [], rompi: null }, leggi('finto-stato', {}));
     m.utenti().forEach(function (u) { if (u.email && !F.password[u.email]) F.password[u.email] = 'password123'; });
     let sessione = leggi('finto-sessione', null);
-    const ricorda = () => { scrivi('finto-sessione', sessione); scrivi('finto-stato', { password: F.password, conferme: F.conferme }); };
+    const ricorda = () => { scrivi('finto-sessione', sessione); scrivi('finto-stato', { password: F.password, conferme: F.conferme, nomi: F.nomi }); };
     const ascoltatori = [];
     const avvisa = function (ev) { ascoltatori.forEach(function (f) { f(ev, sessione); }); };
     F.evento = avvisa;
@@ -32,18 +32,23 @@
         },
         getSession: function () { return ok({ session: sessione }); },
         signInWithPassword: function (x) {
-          const u = m.utenti().find(function (y) { return y.email === x.email; });
-          if (!u || F.password[x.email] !== x.password) return ko('Invalid login credentials');
-          if (F.conferme.indexOf(x.email) >= 0) return ko('Email not confirmed');
-          sessione = { access_token: 'finto', user: { id: u.id, email: u.email } };
+          // le persone inventate (giulia@a2b.prova…) entrano anche con il nome d'arte (giulia@nomi.a2b.invalid)
+          const u = m.utenti().find(function (y) { return y.email === x.email || (y.email && y.email.split('@')[0] + '@nomi.a2b.invalid' === x.email); });
+          if (!u || F.password[u.email] !== x.password) return ko('Invalid login credentials');
+          if (F.conferme.indexOf(u.email) >= 0) return ko('Email not confirmed');
+          sessione = { access_token: 'finto', user: { id: u.id, email: u.email, user_metadata: { nome_arte: (F.nomi || {})[u.email] || null } } };
           ricorda(); avvisa('SIGNED_IN');
           return ok({ session: sessione, user: sessione.user });
         },
         signUp: function (x) {
           if (m.utenti().some(function (y) { return y.email === x.email; })) return ko('User already registered');
           const id = m.nuovoUtente(x.email);
-          F.password[x.email] = x.password; F.conferme.push(x.email); ricorda();
-          return ok({ user: { id: id, email: x.email }, session: null });
+          // come Supabase con la conferma via email spenta: si entra subito
+          F.password[x.email] = x.password;
+          F.nomi = F.nomi || {}; F.nomi[x.email] = x.options && x.options.data ? x.options.data.nome_arte : null;
+          sessione = { access_token: 'finto', user: { id: id, email: x.email, user_metadata: { nome_arte: F.nomi[x.email] } } };
+          ricorda(); avvisa('SIGNED_IN');
+          return ok({ user: sessione.user, session: sessione });
         },
         resetPasswordForEmail: function (email) { F.recuperi.push(email); return ok({}); },
         updateUser: function (x) {

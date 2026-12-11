@@ -70,7 +70,12 @@
   A.avvisoAnonimo = function () {
     return '<div class="avviso-anonimo">' + A.icona('lucchetto') + '<div><b>Qui nessuno usa il proprio nome.</b> ' +
       'Usa solo un <b>nome d’arte</b>: mai nome vero, cognome, telefono, indirizzo, social o altro che ti riconosce. ' +
-      'L’email serve solo per entrare e nessuno la vede.</div></div>';
+      'Non ti chiediamo nemmeno l’email.</div></div>';
+  };
+  // senza email: chi si iscrive con il nome d'arte ha un indirizzo interno che non riceve posta
+  A.accessoDi = function (email) {
+    if (!email) return 'senza email';
+    return /@nomi\.a2b\.invalid$/.test(email) ? 'entra come «' + email.split('@')[0] + '»' : email;
   };
   A.fotoArte = function (rif) { return /^arte-|\/arte-/.test(rif || ''); };
   A.avatar = function (persona, classe) {
@@ -88,12 +93,12 @@
     A.filtri.forEach((f) => f.valori.forEach((v) => { A.voce[v.id] = { id: v.id, nome: v.nome, descrizione: v.descrizione, filtro: f }; }));
   };
   A.nomiVoci = (ids) => (ids || []).filter((id) => A.voce[id]).map((id) => A.voce[id].nome);
-  // le prime voci come etichette (di solito genere e città); tutte con «quante» assente
+  // le prime voci come etichette (di solito genere e zona); tutte con «quante» assente
   A.etichette = function (ids, classe, quante) {
     const nomi = A.nomiVoci(ids);
     return nomi.slice(0, quante || nomi.length).map((n) => '<span class="etichetta ' + (classe || '') + '">' + A.esc(n) + '</span>').join('');
   };
-  // tutte le caratteristiche, gruppo per gruppo (Città: Milano · Lingue: Italiano, Inglese…)
+  // tutte le caratteristiche, gruppo per gruppo (Zona: Centro · Lingue: Italiano, Inglese…)
   A.caratteristiche = function (ids) {
     const righe = A.filtri.map(function (f) {
       const voci = f.valori.filter((v) => (ids || []).indexOf(v.id) >= 0).map((v) => v.nome);
