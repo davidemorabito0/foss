@@ -130,7 +130,9 @@
         : A.esc(p.nome) + ' è una A: anche lei cerca. Su Hey U! si scrive solo alle B.') + '</span></p>';
     } else {
       chat = '<form id="modulo-richiesta" class="modulo-richiesta" novalidate>' +
-        '<label class="campo"><span>Scrivi a ' + A.esc(p.nome) + '</span><textarea name="testo" maxlength="2000" rows="3" placeholder="Presentati in poche righe…"></textarea></label>' +
+        '<p class="avviso-primo" id="avviso-primo">' + A.icona('info') + '<span><b>Hai un solo messaggio:</b> ' + A.esc(p.nome) + ' deve prima accettare la richiesta. ' +
+        'Finché non accetta non potrai mandarne altri, quindi non sprecarlo: presentati bene.</span></p>' +
+        '<label class="campo"><span>Il tuo primo messaggio a ' + A.esc(p.nome) + '</span><textarea name="testo" maxlength="2000" rows="3" aria-describedby="avviso-primo" placeholder="Presentati in poche righe: è l’unico messaggio finché non accetta"></textarea></label>' +
         '<button type="submit" class="bottone primario largo"' + (p.richieste_rimaste === 0 ? ' disabled' : '') + '>' + A.icona('invia') + 'Chiedi di chattare</button>' +
         '<p class="nota">' + A.esc(p.nome) + ' vedrà la tua valutazione prima di decidere se risponderti.</p>' +
         (p.richieste_rimaste == null ? '' : '<p class="nota" id="richieste-rimaste">' + (p.richieste_rimaste > 0

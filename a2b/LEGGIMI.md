@@ -64,7 +64,7 @@ interessano e trovi solo chi le ha. Si parte con 10 filtri, tutti con nomi provv
 
 | Filtro | Voci |
 |---|---|
-| Genere (obbligatorio) | **Antonio** = maschio, **Silvia** = femmina, **Andrea** = altro |
+| Genere (obbligatorio) | Maschio, Femmina, Altro |
 | Zona (di Milano) | Centro, Navigli e Porta Genova, Isola e Garibaldi, Città Studi e Lambrate, Porta Romana e Corvetto, San Siro e De Angeli, Bicocca e Niguarda, Fuori Milano |
 | Altezza | meno di 160 cm … 190 cm e più (5 fasce) |
 | Peso | meno di 55 kg … 100 kg e più (5 fasce) |

@@ -17,7 +17,7 @@
     };
   }
 
-  // nome, età, genere (m = Antonio, f = Silvia, a = Andrea), voto medio che riceve, ultimo accesso (minuti fa), descrizione, foto
+  // nome, età, genere (m = maschio, f = femmina, a = altro), voto medio che riceve, ultimo accesso (minuti fa), descrizione, foto
   const GENTE = [
     ['Giulia', 27, 'f', 7.8, 1, 'Fotografa per lavoro, curiosa per scelta. Matrimoni, concerti e ogni tanto qualche ritratto. Cerco persone con cui parlare di viaggi, libri e cibo buono.', ['ritratto:41', 'mare:7', 'caffe:3']],
     ['Marco', 30, 'm', 6.9, 55, 'Ingegnere di giorno, chitarrista la sera. Mi piacciono le conversazioni lunghe e il caffè corto.', ['ritratto:12', 'citta:4']],
@@ -103,7 +103,7 @@
     const ADESSO = Date.now();
     const fa = (min) => new Date(ADESSO - Math.round(min * 60000)).toISOString();
     const menoGiorni = (iso, g) => new Date(new Date(iso).getTime() - g * 86400000).toISOString();
-    const valore = (descr) => (db.valori.find((v) => v.descrizione === descr) || {}).id;
+    const valore = (nome) => (db.valori.find((v) => v.nome.toLowerCase() === nome) || {}).id;
     const GEN = { m: valore('maschio'), f: valore('femmina'), a: valore('altro') };
     const voce = function (gruppo, nome) {
       const f = db.filtri.find((x) => x.nome === gruppo);

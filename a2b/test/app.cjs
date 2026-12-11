@@ -184,12 +184,12 @@ async function parteA(b) {
     const n0 = await api(p, 'conta_profili', { p_valori: [] });
     vero((await T(p, '#conteggio')).includes(String(n0)), 'conteggio senza filtri: ' + n0);
     await foto(p, 'a02-filtri');
-    await p.click('[data-a="scopri-voce"]:has-text("Silvia")'); await attendi(p);
+    await p.click('[data-a="scopri-voce"]:has-text("Femmina")'); await attendi(p);
     const n2 = await api(p, 'conta_profili', { p_valori: [2] });
-    vero((await T(p, '#conteggio')).includes(String(n2)) && n2 < n0, 'con «Silvia»: ' + n2);
-    await p.click('[data-a="scopri-voce"]:has-text("Andrea")'); await attendi(p);
+    vero((await T(p, '#conteggio')).includes(String(n2)) && n2 < n0, 'con «Femmina»: ' + n2);
+    await p.click('[data-a="scopri-voce"]:has-text("Altro")'); await attendi(p);
     const n23 = await api(p, 'conta_profili', { p_valori: [2, 3] });
-    vero((await T(p, '#conteggio')).includes(String(n23)) && n23 > n2, 'con «Silvia» o «Andrea»: ' + n23);
+    vero((await T(p, '#conteggio')).includes(String(n23)) && n23 > n2, 'con «Femmina» o «Altro»: ' + n23);
     await p.click('[data-a="scopri-cerca"]'); await attendi(p, 700);
     await foto(p, 'a03-mazzo');
     const attesi = (await api(p, 'cerca_profili', { p_valori: [2, 3], p_limite: 50 })).map((x) => x.nome);
@@ -327,6 +327,7 @@ async function parteA(b) {
     // richiesta di chat, poi ritirata
     await p.locator('#modulo-richiesta textarea').scrollIntoViewIfNeeded();
     vero(/vedrà la tua valutazione/i.test(await T(p, '#modulo-richiesta')), 'avvisa che la B vedrà la mia valutazione');
+    vero(/solo messaggio/.test(await T(p, '#avviso-primo')) && /non potrai mandarne altri/.test(await T(p, '#avviso-primo')), 'avvisa che il primo messaggio è l\'unico finché non accetta');
     vero(/ancora \d+ richieste/.test(await T(p, '#richieste-rimaste')), 'e quante richieste restano oggi: «' + (await T(p, '#richieste-rimaste')) + '»');
     await p.fill('#modulo-richiesta textarea', 'Ciao! Prova automatica.');
     await p.click('#modulo-richiesta [type=submit]'); await attendi(p, 800);
@@ -690,7 +691,7 @@ async function parteA(b) {
     vero((await c(p, '.foto-casella.piena')) === 2, 'una foto tolta');
     const mie = await p.$$eval('.foto-casella.piena .foto-tipo', (x) => x.map((e) => e.classList.contains('arte')));
     vero(mie.filter(Boolean).length === 1, 'resta una sola foto d\'arte');
-    await p.click('[data-a="profilo-voce"]:has-text("Andrea")');
+    await p.click('[data-a="profilo-voce"]:has-text("Altro")');
     await p.fill('textarea[name=descrizione]', 'Profilo creato dalla prova automatica.');
     await p.click('#modulo-profilo [type=submit]'); await attendi(p, 800);
     vero((await hash(p)) === '#vetrina', 'salvato: una B va nella sua vetrina');
@@ -708,7 +709,7 @@ async function parteA(b) {
     await vai(p, '#modifica');
     vero(!(await p.$('input[name=ruolo]')) && /Sono una B/.test(await T(p, '.ruolo-fisso')), 'A o B non si cambia più');
     await entra(p, 'Marco');
-    vero((await api(p, 'cerca_profili', { p_valori: [3], p_limite: 50 })).some((x) => x.nome === 'Prova'), 'Marco (una A), cercando «Andrea», trova la nuova B');
+    vero((await api(p, 'cerca_profili', { p_valori: [3], p_limite: 50 })).some((x) => x.nome === 'Prova'), 'Marco (una A), cercando «Altro», trova la nuova B');
     senzaErrori(p, 'nuovo profilo');
     await p.context().close();
   });
@@ -774,7 +775,7 @@ async function parteA(b) {
     // filtri: rinomina, nuovo filtro con voci, poi eliminato
     await vai(p, '#admin-filtri');
     await foto(p, 'a24-admin-filtri');
-    await p.click('.voci-admin li:has-text("Antonio") [data-a="voce-modifica"]'); await attendi(p, 300);
+    await p.click('.voci-admin li:has-text("Maschio") [data-a="voce-modifica"]'); await attendi(p, 300);
     await p.fill('#v-nome', 'Toni'); await conferma(p);
     vero(/Toni/.test(await T(p, '.voci-admin')), 'voce rinominata');
     await p.click('[data-a="filtro-nuovo"]'); await attendi(p, 300);
@@ -796,8 +797,8 @@ async function parteA(b) {
     await vai(p, '#admin-filtri');
     await p.click('.filtro-admin:has-text("Animali") [data-a="filtro-elimina"]'); await conferma(p);
     await p.click('.voci-admin li:has-text("Toni") [data-a="voce-modifica"]'); await attendi(p, 300);
-    await p.fill('#v-nome', 'Antonio'); await conferma(p);
-    vero((await c(p, '.filtro-admin')) === 10 && /Antonio/.test(await T(p, '.voci-admin')), 'tutto rimesso com\'era');
+    await p.fill('#v-nome', 'Maschio'); await conferma(p);
+    vero((await c(p, '.filtro-admin')) === 10 && /Maschio/.test(await T(p, '.voci-admin')), 'tutto rimesso com\'era');
     senzaErrori(p, 'amministratore');
     await p.context().close();
   });
@@ -896,7 +897,7 @@ async function parteB(b) {
     vero(caricate.length === 2 && /^[0-9a-f-]{36}\/arte-[0-9a-f-]+\.jpg$/.test(caricate[0]) && /^[0-9a-f-]{36}\/scatto-[0-9a-f-]+\.jpg$/.test(caricate[1]),
       'le foto vanno nella cartella della persona, segnate arte/scatto: ' + caricate.join(' '));
     vero(/finto\.supabase\.co\/storage\/v1\/object\/public\/foto\//.test(await p.getAttribute('.foto-casella.piena img', 'src')), 'e si vede dal cloud');
-    await p.click('[data-a="profilo-voce"]:has-text("Silvia")');
+    await p.click('[data-a="profilo-voce"]:has-text("Femmina")');
     await p.click('#modulo-profilo [type=submit]'); await attendi(p, 800);
     vero((await hash(p)) === '#vetrina', 'profilo salvato: la nuova B è nella sua vetrina');
     senzaErrori(p, 'iscrizione');

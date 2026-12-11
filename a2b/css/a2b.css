@@ -973,3 +973,7 @@ body.con-fotocamera { overflow: hidden; }
 .marchio .logo { white-space: nowrap; }
 @media (min-width: 820px) { .marchio .logo { font-size: 28px; } }
 .logo.enorme, .porta-logo { white-space: nowrap; }
+
+/* la richiesta di chat: il primo messaggio è l'unico finché l'altra persona non accetta */
+.avviso-primo { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--giallo-tenue); font-size: 13px; line-height: 1.4; }
+.avviso-primo .icona { width: 16px; height: 16px; color: var(--giallo); flex-shrink: 0; margin-top: 1px; }

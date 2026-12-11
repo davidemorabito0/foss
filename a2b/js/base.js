@@ -104,7 +104,7 @@
     return '<img class="avatar ' + (classe || '') + '" src="' + A.esc(src) + '" alt="" loading="lazy" decoding="async">';
   };
 
-  /* ---------- filtri (Antonio, Silvia, Andrea…) ---------- */
+  /* ---------- filtri (Maschio, Femmina, Altro…) ---------- */
   A.filtri = [];
   A.voce = {};
   A.impostaFiltri = function (elenco) {

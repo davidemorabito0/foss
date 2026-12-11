@@ -31,7 +31,7 @@
 
   function vuoto() {
     return {
-      versione: 4,
+      versione: 5,
       seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0 },
       utenti: [], admin: [], profili: {}, filtri: [], valori: [], pf: [],
       scelte: [], valutazioni: [], blocchi: [], chat: [], messaggi: [], letture: [], avvisi: [],
@@ -42,7 +42,7 @@
 
   // i 10 filtri di partenza, con nomi provvisori (come in sql/a2b.sql)
   const FILTRI_BASE = [
-    ['Genere', 'Tu sei', 'singolo', true, ['Antonio|maschio', 'Silvia|femmina', 'Andrea|altro']],
+    ['Genere', 'Tu sei', 'singolo', true, ['Maschio', 'Femmina', 'Altro']],
     ['Zona', 'In che zona di Milano vivi?', 'singolo', false, ['Centro', 'Navigli e Porta Genova', 'Isola e Garibaldi', 'Città Studi e Lambrate', 'Porta Romana e Corvetto', 'San Siro e De Angeli', 'Bicocca e Niguarda', 'Fuori Milano']],
     ['Altezza', 'Quanto sei alto', 'singolo', false, ['Meno di 160 cm', '160–169 cm', '170–179 cm', '180–189 cm', '190 cm e più']],
     ['Peso', 'Quanto pesi', 'singolo', false, ['Meno di 55 kg', '55–69 kg', '70–84 kg', '85–99 kg', '100 kg e più']],
@@ -88,7 +88,7 @@
       if (archivio) {
         try {
           const s = archivio.leggi(CHIAVE);
-          if (s) { const d = JSON.parse(s); if (d && d.versione === 4) return d; }
+          if (s) { const d = JSON.parse(s); if (d && d.versione === 5) return d; }
         } catch (e) { /* archivio illeggibile: si riparte */ }
       }
       // niente di salvato: si crea il mondo di prova e lo si salva SUBITO,

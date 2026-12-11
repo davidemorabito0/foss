@@ -26,8 +26,8 @@ export async function copione(X, vero) {
   vero(filtri[0].nome === 'Genere' && filtri[0].tipo === 'singolo' && filtri[0].obbligatorio === true && filtri.slice(1).every((x) => !x.obbligatorio),
     'il Genere è a scelta singola e obbligatorio, gli altri facoltativi');
   vero(filtri[6].tipo === 'multiplo' && filtri[6].valori.length === 5, 'le lingue si possono scegliere insieme');
-  vero(filtri[0].valori.map((v) => v.nome).join() === 'Antonio,Silvia,Andrea', 'le voci si chiamano Antonio, Silvia, Andrea');
-  vero(filtri[0].valori.map((v) => v.descrizione).join() === 'maschio,femmina,altro', 'con il significato accanto');
+  vero(filtri[0].valori.map((v) => v.nome).join() === 'Maschio,Femmina,Altro', 'il genere è Maschio, Femmina o Altro');
+  vero(filtri[0].valori.every((v) => v.descrizione === ''), 'senza nomi di persona accanto');
   const [ANT, SIL, AND] = filtri[0].valori.map((v) => v.id);
 
   // ---------- profilo ----------
@@ -63,13 +63,13 @@ export async function copione(X, vero) {
 
   // ---------- ricerca: le A cercano, si trovano solo le B ----------
   let r = await m('cerca_profili', { p_valori: [SIL] });
-  vero(ids(r) === id.giulia, 'Marco cerca «Silvia» e trova Giulia');
+  vero(ids(r) === id.giulia, 'Marco cerca «Femmina» e trova Giulia');
   r = await m('cerca_profili', { p_valori: [] });
   vero(ids(r) === id.giulia, 'senza filtri: solo le B, non le altre A (Fede, Luca), non sé stessi e non chi è in pausa (Sam)');
-  vero(await m('conta_profili', { p_valori: [AND] }) === 0, 'conta: nessuna «Andrea» visibile (Sam è in pausa)');
+  vero(await m('conta_profili', { p_valori: [AND] }) === 0, 'conta: nessuna «Altro» visibile (Sam è in pausa)');
   await s('salva_profilo', { p_nome: 'Sam', p_anno: 2000, p_valori: [AND], p_visibile: true });
   r = await m('cerca_profili', { p_valori: [SIL, AND] });
-  vero(ids(r) === [id.giulia, id.sam].sort().join(), 'Silvia oppure Andrea: Giulia e Sam');
+  vero(ids(r) === [id.giulia, id.sam].sort().join(), 'Femmina oppure Altro: Giulia e Sam');
   vero(r.every((x) => x.ruolo === 'b' && x.valutazione && x.valutazione.numero === 0 && x.valutazione.media === null), 'le schede dicono che sono B e portano la valutazione (ancora nessuna)');
   vero((await g('cerca_profili', { p_valori: [] })).length === 0 && (await g('conta_profili', { p_valori: [] })) === 0, 'le B non cercano: per loro Scopri è vuoto');
   r = await m('cerca_profili', { p_valori: [], p_escludi: [id.giulia] });
@@ -151,7 +151,7 @@ export async function copione(X, vero) {
   const vt = await g('la_mia_vetrina');
   vero(vt.preferiti === 1 && vt.richieste === 0, 'nella vetrina Giulia vede che una A l\'ha messa tra i preferiti (senza sapere chi)');
   vero(vt.cercano === 2 && vt.piu_cercate.map((x) => x.id + ':' + x.volte + ':' + x.mio).join() === [SIL + ':2:true', AND + ':1:false'].join(),
-    'e cosa cercano le A: «Silvia» ce l\'ha, «Andrea» no');
+    'e cosa cercano le A: «Femmina» ce l\'ha, «Altro» no');
   vero(stabile(vt).indexOf(id.marco) < 0, 'senza sapere chi cerca');
 
   // ---------- richiesta di chat: chi riceve vede la valutazione di chi scrive ----------
@@ -276,10 +276,10 @@ export async function copione(X, vero) {
   await errore(() => g('admin_salva_filtro', { p_nome: 'X' }), /Non autorizzato/, 'solo l\'amministratore crea filtri');
   filtri = await g('elenco_filtri');
   vero(filtri.length === 11 && filtri[10].nome === 'Sport' && filtri[10].valori.length === 2, 'il nuovo filtro arriva a tutti');
-  await a('admin_salva_valore', { p_id: ANT, p_nome: 'Antonio', p_descrizione: 'uomo' });
+  await a('admin_salva_valore', { p_id: ANT, p_nome: 'Maschio', p_descrizione: 'uomo' });
   await g('salva_profilo', { ...base, p_foto: [id.giulia + '/scatto-a1.jpg'], p_valori: [SIL, NO] });
-  vero(ids(await l('cerca_profili', { p_valori: [SIL, NO] })) === id.giulia, 'Silvia e niente sport: Giulia');
-  vero((await l('cerca_profili', { p_valori: [SIL, SI] })).length === 0, 'Silvia e sport: nessuno');
+  vero(ids(await l('cerca_profili', { p_valori: [SIL, NO] })) === id.giulia, 'Femmina e niente sport: Giulia');
+  vero((await l('cerca_profili', { p_valori: [SIL, SI] })).length === 0, 'Femmina e sport: nessuno');
   vero((await l('conta_profili', { p_valori: [NO, SI] })) === 1, 'nello stesso filtro basta una voce');
   await a('admin_ordina_filtri', { p_ids: [fid, filtri[0].id] });
   vero((await g('elenco_filtri'))[0].nome === 'Sport', 'i filtri si riordinano');

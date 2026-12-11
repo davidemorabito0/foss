@@ -73,8 +73,8 @@ const misura = async (cosa, u, nome, p, limite) => {
 
 console.log('— tempi (mediana di 5 prove)');
 await misura('Scopri, senza filtri (20 schede)', QUALUNQUE, 'cerca_profili', {}, 300);
-await misura('Scopri, solo «Silvia» (20 schede)', QUALUNQUE, 'cerca_profili', { p_valori: [2] }, 300);
-await misura('Scopri, «Antonio» o «Andrea» (50 schede)', QUALUNQUE, 'cerca_profili', { p_valori: [1, 3], p_limite: 50 }, 300);
+await misura('Scopri, solo «Femmina» (20 schede)', QUALUNQUE, 'cerca_profili', { p_valori: [2] }, 300);
+await misura('Scopri, «Maschio» o «Altro» (50 schede)', QUALUNQUE, 'cerca_profili', { p_valori: [1, 3], p_limite: 50 }, 300);
 await misura('Conta le persone trovate', QUALUNQUE, 'conta_profili', { p_valori: [2] }, 300);
 await misura('Profilo di chi ha 5.000 voti', QUALUNQUE, 'vedi_profilo', { p_id: POPOLARE }, 150);
 await misura('Commenti di chi ha 5.000 voti (pagina 3)', QUALUNQUE, 'commenti_profilo', { p_id: POPOLARE, p_offset: 40 }, 150);

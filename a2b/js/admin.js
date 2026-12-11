@@ -276,7 +276,7 @@
   /* ---------- filtri ---------- */
   let FILTRI = [];
   function filtri(giro) {
-    app.vista().innerHTML = pagina(testata('filtri', 'Filtri', 'Le voci che le persone scelgono nel profilo e usano per cercare. Puoi rinominarle (per esempio Antonio, Silvia, Andrea), aggiungerne, cambiare l\u2019ordine o spegnerle.') +
+    app.vista().innerHTML = pagina(testata('filtri', 'Filtri', 'Le voci che le persone scelgono nel profilo e usano per cercare. Puoi rinominarle (per esempio Maschio, Femmina, Altro), aggiungerne, cambiare l\u2019ordine o spegnerle.') +
       '<div id="elenco-filtri">' + A.caricamento() + '</div>');
     return caricaFiltri(giro);
   }

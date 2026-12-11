@@ -129,7 +129,7 @@
       passa: function (secondi) { motore.passa(secondi); }, // solo per le prove: il tempo passa
       codiceChat: function (k) { motore.codiceChat(k); }, // solo per le prove: codice per tutte le chat acceso/spento
       ricomincia: function () { motore.ricomincia(); Dati.anteprima = null; utente = null; scrivi(sessione, CHI, null); emetti('utente', null); },
-      filtri: function () { // i filtri sono uguali per tutti: servono per scrivere «Silvia», «Antonio»… anche prima di entrare
+      filtri: function () { // i filtri sono uguali per tutti: servono per scrivere «Maschio», «Femmina»… anche prima di entrare
         const u = motore.utenti().find((x) => x.admin) || motore.utenti()[0];
         return u ? motore.chiama('elenco_filtri', {}, u.id) : [];
       },
