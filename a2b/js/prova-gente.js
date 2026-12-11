@@ -216,7 +216,9 @@
       const c = { id: ++db.seq.chat, da: P[da].id, a: P[a].id, stato: stato, creata_il: fa(messaggi[0][2]), accettata_il: null };
       db.chat.push(c);
       messaggi.forEach(function (m) {
-        db.messaggi.push({ id: ++db.seq.messaggio, chat_id: c.id, autore: P[m[0]].id, testo: m[1], nascosto: false, creato_il: fa(m[2]) });
+        // [chi, testo, minuti fa, tipo (testo · gif · effimero), secondi]
+        db.messaggi.push({ id: ++db.seq.messaggio, chat_id: c.id, autore: P[m[0]].id, testo: m[1], nascosto: false,
+          tipo: m[3] || 'testo', secondi: m[3] === 'effimero' ? m[4] : null, visto_il: null, svanito: false, creato_il: fa(m[2]) });
       });
       if (stato === 'attiva') {
         const risposta = messaggi.find((m) => m[0] === a);
@@ -233,8 +235,10 @@
       ['Giulia', 'Ti capisco benissimo. Che fai di bello nella vita?', 1500],
       ['Luca', 'Faccio il cuoco in un piccolo ristorante sui Navigli. E tu fotografi per lavoro, giusto?', 1490],
       ['Giulia', 'Sì! Matrimoni, eventi e ogni tanto qualche ritratto.', 1480],
-      ['Luca', 'Allora prima o poi mi devi fare una foto decente: le mie sono tutte storte 😅', 35]
-    ], { Luca: 35, Giulia: 1480 });
+      ['Giulia', 'gen:gif:risata', 1479, 'gif'],
+      ['Luca', 'Allora prima o poi mi devi fare una foto decente: le mie sono tutte storte 😅', 35],
+      ['Luca', 'Te lo dico in segreto: il tiramisù del ristorante lo compriamo in pasticceria 🤫', 34, 'effimero', 10]
+    ], { Luca: 34, Giulia: 1479 });
     chat('Marco', 'Giulia', 'in_attesa', [
       ['Marco', 'Ciao Giulia! Ho visto che fotografi: io ho una vecchia reflex che non so usare 😄 Mi dai qualche consiglio?', 1300]
     ], { Marco: 1300 });

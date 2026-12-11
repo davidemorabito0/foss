@@ -34,7 +34,8 @@
     ['I tuoi diritti', '<p>Puoi chiedere in ogni momento di accedere ai tuoi dati, correggerli, cancellarli, limitarne l’uso, opporti al trattamento e riceverne una copia in un formato leggibile (portabilità). Profilo e foto li correggi da solo in «Modifica profilo»; l’account lo elimini da solo. Per il resto scrivi a ' + CONTATTO + ': rispondiamo entro 30 giorni.</p>' +
       '<p>Se pensi che i tuoi dati siano trattati in modo scorretto puoi fare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it).</p>'],
     ['Età minima', '<p>A2B è solo per maggiorenni: per iscriverti devi avere almeno 18 anni. Se scopriamo un account di un minore lo eliminiamo.</p>'],
-    ['Cookie e memoria del browser', '<p>A2B non usa cookie di profilazione né strumenti di pubblicità o statistica. Salva nel tuo browser solo ciò che serve a farlo funzionare (per esempio restare collegato). I caratteri tipografici sono dentro l’app: aprendola non contatti server di terzi.</p>'],
+    ['Cookie e memoria del browser', '<p>A2B non usa cookie di profilazione né strumenti di pubblicità o statistica. Salva nel tuo browser solo ciò che serve a farlo funzionare (per esempio restare collegato). I caratteri tipografici sono dentro l’app: aprendola non contatti server di terzi. Solo se cerchi una GIF in chat, la ricerca passa da <b>GIPHY</b> (servizio esterno), che riceve le parole cercate e il tuo indirizzo di rete.</p>'],
+    ['Messaggi a tempo e codici', '<p>I messaggi a tempo vengono cancellati dal sistema pochi secondi dopo che chi li riceve li ha aperti: da quel momento non li vede più nessuno, nemmeno l’amministratore. Ricorda però che chi li legge potrebbe fotografare lo schermo. Il codice di 4 numeri delle chat protette non è salvato in chiaro: teniamo solo un’impronta cifrata.</p>'],
     ['Sicurezza', '<p>I collegamenti sono cifrati. Nessuno può leggere i dati direttamente: l’app passa da controlli che verificano chi sei, e le tue valutazioni non arrivano mai al tuo telefono.</p>'],
     ['Modifiche', '<p>Se cambiamo questa informativa lo diremo nell’app. Ultimo aggiornamento: ' + AGGIORNATO + '.</p>']
   ];
@@ -47,7 +48,7 @@
       '<li>Sei responsabile della tua password e di quello che succede con il tuo account.</li></ul>'],
     ['Le regole della comunità', '<ul>' +
       '<li>Rispetto sempre: niente insulti, minacce, molestie, discriminazioni, contenuti sessuali espliciti o illegali.</li>' +
-      '<li>Niente spam, pubblicità o richieste di denaro. Puoi mandare al massimo <b>10 richieste di chat al giorno</b>.</li>' +
+      '<li>Niente spam, pubblicità o richieste di denaro. Puoi mandare al massimo <b>10 richieste di chat al giorno</b> e <b>2 GIF ogni 5 minuti</b>.</li>' +
       '<li>Non pubblicare dati o foto di altre persone senza il loro permesso.</li>' +
       '<li>Chi riceve una richiesta può non rispondere o bloccare, senza dare spiegazioni.</li></ul>'],
     ['Le valutazioni', '<ul>' +

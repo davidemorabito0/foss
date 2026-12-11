@@ -196,7 +196,10 @@
         giorno = g;
         const daChi = m.autore === c.da.id ? c.da : c.a;
         return sep + '<div class="bolla ' + (m.autore === c.da.id ? 'sua' : 'mia') + (m.nascosto ? ' nascosta' : '') + '">' +
-          '<span class="bolla-autore">' + A.esc(nome(daChi)) + '</span><p>' + A.testoLungo(m.testo) + '</p>' +
+          '<span class="bolla-autore">' + A.esc(nome(daChi)) + '</span>' +
+          (m.tipo === 'gif' ? '<img class="gif" src="' + A.esc(A.gifUrl(m.testo)) + '" alt="GIF" loading="lazy">'
+            : m.svanito ? '<p class="sparito">⏱️ Messaggio a tempo, sparito</p>'
+              : '<p>' + (m.tipo === 'effimero' ? '⏱️ ' : '') + A.testoLungo(m.testo) + '</p>') +
           '<span class="bolla-meta">' + A.ora(m.creato_il) + (m.nascosto ? ' · nascosto: inviato dopo il blocco, l\u2019altra persona non l\u2019ha mai visto' : '') + '</span></div>';
       }).join('');
       app.vista().innerHTML = pagina(

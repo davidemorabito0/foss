@@ -902,3 +902,67 @@ body.con-fotocamera { overflow: hidden; }
   .riga-admin { padding: 8px 10px; border-radius: 12px; gap: 10px; }
   .voto-admin { padding: 8px 10px; border-radius: 12px; }
 }
+
+/* la pagina dei filtri di Scopri: scritte un po' più grandi, si legge meglio */
+.scopri-filtri > .tenue { font-size: 15px; }
+.scopri-filtri .gruppo-filtro legend { font-size: 16px; margin-bottom: 8px; }
+.scopri-filtri .tessere .tessera b { font-size: 17px; }
+.scopri-filtri .tessere .tessera small { font-size: 12px; }
+.scopri-filtri .tessere.compatte .tessera { min-height: 38px; padding: 6px 13px; }
+.scopri-filtri .tessere.compatte .tessera b { font-size: 15px; }
+.scopri-filtri .conteggio { font-size: 15px; }
+
+/* =====================================================================
+   CHAT COME SU WHATSAPP: elenco con foto e ricerca, emoji, GIF, messaggi a tempo, codice
+   ===================================================================== */
+.cerca-chat { display: flex; align-items: center; gap: 8px; margin: 0 6px 6px; padding: 0 12px; height: 40px; border-radius: 999px; background: var(--superficie-2); color: var(--tenue); }
+.cerca-chat input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; outline: none; color: var(--inchiostro); }
+.cerca-chat:focus-within { outline: 3px solid rgba(255, 79, 94, .55); outline-offset: 2px; }
+.riga-chat .avatar { width: 52px; height: 52px; }
+.riga-chat b { font-size: 16px; }
+.riga-testo .icona { width: 14px; height: 14px; vertical-align: -2px; }
+.scrivi-zona { background: var(--superficie); border-top: 1px solid var(--linea); }
+.scrivi-zona .piede-chat { border-top: 0; align-items: flex-end; gap: 6px; }
+.tondo.strumento { width: 36px; height: 36px; border: 0; background: transparent; font-size: 20px; color: var(--tenue); flex-shrink: 0; }
+.tondo.strumento.gif-tasto { font-size: 11px; font-weight: 900; letter-spacing: .02em; border: 1.5px solid currentColor; width: 34px; height: 24px; border-radius: 6px; margin: 6px 1px; }
+.tondo.strumento.on { color: var(--marca-testo); background: var(--marca-tenue); }
+.tondo.strumento.tempo b { font-size: 12px; }
+.pannello-chat { max-height: 260px; overflow: auto; padding: 8px 10px; border-bottom: 1px solid var(--linea); }
+.emoji-categorie { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; position: sticky; top: -8px; background: var(--superficie); padding: 2px 0 6px; }
+.emoji-categorie button { flex: 0 0 auto; width: 36px; height: 32px; border: 0; border-radius: 8px; background: transparent; font-size: 18px; cursor: pointer; }
+.emoji-categorie button[aria-selected="true"] { background: var(--superficie-2); }
+.emoji-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; }
+.emoji-griglia button { height: 40px; border: 0; border-radius: 8px; background: transparent; font-size: 24px; cursor: pointer; }
+.emoji-griglia button:hover { background: var(--superficie-2); }
+.gif-cerca { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.gif-cerca input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--linea); background: var(--sfondo); font-size: 16px; }
+.gif-cerca small { color: var(--tenue); font-size: 11px; white-space: nowrap; }
+.gif-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.gif-griglia button { padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--superficie-2); aspect-ratio: 5 / 4; cursor: pointer; }
+.gif-griglia img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gif-giphy { text-align: center; font-size: 11px; color: var(--tenue); margin: 6px 0 0; }
+.bolla.gif { padding: 4px 4px 2px; background: transparent; border-color: transparent; }
+.bolla img.gif { display: block; width: 180px; max-width: 100%; border-radius: 14px; }
+.bolla .a-tempo { margin-right: 6px; }
+.bolla.effimero { border-style: dashed; }
+.bolla.mia.effimero { border: 1.5px dashed rgba(255, 255, 255, .7); }
+.stato-tempo { display: block; font-size: 11px; opacity: .85; margin-top: 2px; }
+.sparito { font-style: italic; opacity: .75; display: flex; align-items: center; gap: 6px; margin: 0; }
+.sparito .icona { width: 14px; height: 14px; }
+.apri-tempo { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: inherit; padding: 2px 0; text-align: left; cursor: pointer; font: inherit; }
+.apri-tempo small { display: block; color: var(--tenue); font-size: 12px; }
+.blocco-codice { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 20px; }
+.blocco-codice > .icona { width: 36px; height: 36px; color: var(--marca-testo); }
+.blocco-codice h2 { margin: 0; }
+.tastiera-codice { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 8px auto; }
+.tastiera-codice .pallini { display: flex; gap: 14px; }
+.tastiera-codice .pallini i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--tenue); }
+.tastiera-codice .pallini i.pieno { background: var(--marca); border-color: var(--marca); }
+.tastiera-codice.sbagliato .pallini { animation: trema .35s; }
+@keyframes trema { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+.tastiera-codice .tasti { display: grid; grid-template-columns: repeat(3, 56px); gap: 10px; }
+.tastiera-codice .tasti button { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--linea); background: var(--superficie); font-family: var(--titoli); font-size: 22px; font-weight: 700; cursor: pointer; color: var(--inchiostro); }
+.tastiera-codice .tasti button:active { background: var(--marca-tenue); }
+@media (prefers-reduced-motion: reduce) { .tastiera-codice.sbagliato .pallini { animation: none; } }
+.bolla.gif .bolla-meta { color: var(--tenue); opacity: 1; }
+.bolla.gif .spunte { color: inherit; }

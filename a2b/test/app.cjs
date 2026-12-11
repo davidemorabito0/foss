@@ -61,11 +61,19 @@ async function nuova(browser, opz) {
       return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, 'finto-supabase.js'), 'utf8') });
     }
     if (opz.vera && /finto\.supabase\.co/.test(u)) return r.fulfill({ contentType: 'image/png', body: PNG });
+    // GIPHY finto: le ricerche e le immagini delle GIF
+    if (opz.vera && /api\.giphy\.com/.test(u)) {
+      (global.giphyChieste = global.giphyChieste || []).push(u);
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: [
+        { id: 'abc123XYZ', title: 'Ciao GIF', images: { fixed_height_small: { url: 'https://media.giphy.com/media/abc123XYZ/100.gif' } } },
+        { id: 'def456', title: 'Ok GIF', images: { fixed_height_small: { url: 'https://media.giphy.com/media/def456/100.gif' } } }] }) });
+    }
+    if (opz.vera && /media\.giphy\.com/.test(u)) return r.fulfill({ contentType: 'image/png', body: PNG });
     return r.abort();
   });
   if (opz.vera) {
     await ctx.route(/\/js\/config\.js$/, (r) => r.fulfill({ contentType: 'text/javascript',
-      body: "window.A2B_CONFIG = { nome: 'A2B', versione: 'prova', supabaseUrl: 'https://finto.supabase.co', supabaseChiave: 'chiave-pubblica-finta' };" }));
+      body: "window.A2B_CONFIG = { nome: 'A2B', versione: 'prova', supabaseUrl: 'https://finto.supabase.co', supabaseChiave: 'chiave-pubblica-finta', ordineFiltri: 'alfabetico', giphyChiave: 'chiave-giphy-finta' };" }));
   }
   if (!opz.porta) await ctx.addInitScript(() => { try { localStorage.setItem('a2b_maggiorenne', 'si'); } catch (e) { /* niente */ } });
   const p = await ctx.newPage();
@@ -407,6 +415,73 @@ async function parteA(b) {
     await foto(p, 'a08-conversazione');
     vero((await api(p, 'le_mie_chat')).every((x) => !x.non_lette || x.altro.nome !== 'Luca'), 'aperta la chat, i messaggi di Luca sono letti');
     senzaErrori(p, 'chat');
+    await p.context().close();
+  });
+
+  await scena('Chat come WhatsApp: contatti, emoji, GIF (2 ogni 5 minuti), messaggi a tempo, codice', async () => {
+    const p = await nuova(b);
+    await entra(p, 'Giulia');
+    await vai(p, '#chat');
+    vero((await c(p, '.riga-chat .avatar')) === (await c(p, '.riga-chat')) && (await c(p, '.riga-chat')) >= 3, 'ogni contatto ha la sua foto');
+    await p.fill('#cerca-chat', 'luc'); await attendi(p, 200);
+    vero((await tutti(p, '.riga-chat .riga-alto > b')).join() === 'Luca', 'la ricerca trova il contatto: Luca');
+    await p.fill('#cerca-chat', ''); await attendi(p, 200);
+    vero(/Messaggio a tempo/.test(await T(p, '.riga-chat:has-text("Luca")')), 'nell\'elenco, l\'ultimo messaggio di Luca è «a tempo»: niente testo');
+    await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 700);
+    vero((await c(p, '.bolla.gif img.gif')) >= 1, 'le GIF si vedono nella chat');
+    // messaggio a tempo ricevuto: si apre con un tocco e sparisce
+    vero(!(await T(p, '#messaggi')).includes('tiramisù') && !!(await p.$('[data-a="chat-effimero"]')), 'il messaggio a tempo resta chiuso finché non lo apri');
+    await p.click('[data-a="chat-effimero"]'); await attendi(p, 600);
+    vero((await T(p, '#messaggi')).includes('tiramisù') && /Sparisce tra \d+ s/.test(await T(p, '.bolla.effimero')), 'aperto: si legge, con il conto alla rovescia');
+    await p.evaluate(() => A2B.Dati.prova.passa && A2B.Dati.prova.passa(11));
+    await p.waitForFunction(() => !document.querySelector('#messaggi').textContent.includes('tiramisù'), null, { timeout: 15000 }).catch(() => {});
+    vero(!(await T(p, '#messaggi')).includes('tiramisù') && /Messaggio sparito/.test(await T(p, '#messaggi')), 'finito il tempo, sparisce');
+    // emoji
+    await p.click('[data-a="chat-pannello"][data-p="emoji"]'); await attendi(p, 300);
+    vero((await c(p, '.emoji-griglia button')) >= 10 && (await c(p, '.emoji-categorie button')) >= 9, 'le emoji: recenti e categorie');
+    await p.click('.emoji-griglia button[data-e="😂"]');
+    vero((await p.inputValue('#modulo-chat textarea')).includes('😂'), 'un\'emoji entra nel messaggio');
+    await p.fill('#modulo-chat textarea', 'Che ridere 😂'); await p.click('#modulo-chat [type=submit]'); await attendi(p, 500);
+    vero((await tutti(p, '.bolla.mia p')).pop() === 'Che ridere 😂', 'e parte');
+    // GIF di prova: al massimo 2 ogni 5 minuti
+    await p.click('[data-a="chat-pannello"][data-p="gif"]'); await attendi(p, 300);
+    vero((await c(p, '.gif-griglia button')) >= 6 && /2 GIF ogni 5 minuti/.test(await T(p, '.pannello-chat')), 'le GIF di prova, con il limite scritto');
+    const gifPrima = await c(p, '.bolla.mia.gif');
+    await p.click('.gif-griglia button[data-rif="gen:gif:festa"]'); await attendi(p, 500);
+    await p.click('[data-a="chat-pannello"][data-p="gif"]'); await attendi(p, 300);
+    await p.click('.gif-griglia button[data-rif="gen:gif:ok"]'); await attendi(p, 500);
+    vero((await c(p, '.bolla.mia.gif')) === gifPrima + 2, 'due GIF mandate');
+    await p.click('[data-a="chat-pannello"][data-p="gif"]'); await attendi(p, 300);
+    let t = await conToast(p, () => p.click('.gif-griglia button[data-rif="gen:gif:wow"]'));
+    vero(/2 GIF ogni 5 minuti/.test(t), 'la terza no: «' + t + '»');
+    await p.click('[data-a="chat-pannello"][data-p="gif"]');
+    // messaggio a tempo mandato
+    await p.click('[data-a="chat-tempo"]'); await p.click('[data-a="chat-tempo"]'); await attendi(p, 200);
+    vero(/10 s/.test(await p.getAttribute('#modulo-chat textarea', 'placeholder')), 'il tasto ⏱️ accende i messaggi a tempo (10 secondi)');
+    await p.fill('#modulo-chat textarea', 'Questo sparirà'); await p.click('#modulo-chat [type=submit]'); await attendi(p, 500);
+    const ultimo = (await api(p, 'apri_chat', { p_chat: 1 })).messaggi.pop();
+    vero(ultimo.tipo === 'effimero' && ultimo.secondi === 10 && /sparisce 10 secondi dopo/i.test(await T(p, '.bolla.mia.effimero:last-of-type')), 'parte a tempo, e lo dice');
+    // codice di 4 numeri
+    const cifre = async (k) => { for (const n of k) await p.click('.finestra-fondo:not(.via) .tastiera-codice [data-n="' + n + '"]'); await attendi(p, 400); };
+    await p.click('[data-a="chat-menu"]'); await attendi(p, 300);
+    await p.click('.finestra [data-f="codice"]'); await attendi(p, 400);
+    await cifre('2580'); await cifre('2580');
+    vero((await api(p, 'le_mie_chat')).find((x) => x.id === 1).protetta === true, 'chat protetta con il codice');
+    await vai(p, '#chat');
+    vero(/Chat protetta/.test(await T(p, '.riga-chat:has-text("Luca")')) && !/Questo sparirà/.test(await T(p, '#elenco-chat')), 'nell\'elenco non si legge niente');
+    await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 600);
+    vero(!!(await p.$('.blocco-codice')) && !(await p.$('.bolla')), 'per entrare serve il codice');
+    for (const n of '1111') await p.click('#codice-chat [data-n="' + n + '"]'); await attendi(p, 500);
+    vero(/Codice sbagliato/.test(await T(p, '#codice-esito')) && !(await p.$('.bolla')), 'codice sbagliato: si resta fuori');
+    for (const n of '2580') await p.click('#codice-chat [data-n="' + n + '"]'); await attendi(p, 700);
+    vero((await c(p, '.bolla')) > 0, 'codice giusto: si entra');
+    await vai(p, '#chat'); await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 600);
+    vero(!!(await p.$('.blocco-codice')), 'uscendo e rientrando, il codice si richiede');
+    for (const n of '2580') await p.click('#codice-chat [data-n="' + n + '"]'); await attendi(p, 700);
+    await p.click('[data-a="chat-menu"]'); await attendi(p, 300);
+    await p.click('.finestra [data-f="togli-codice"]'); await attendi(p, 600);
+    vero((await api(p, 'le_mie_chat')).find((x) => x.id === 1).protetta === false, 'codice tolto');
+    senzaErrori(p, 'chat come WhatsApp');
     await p.context().close();
   });
 
@@ -773,6 +848,24 @@ async function parteB(b) {
     await p.click('#modulo-profilo [type=submit]'); await attendi(p, 800);
     vero((await hash(p)) === '#vetrina', 'profilo salvato: la nuova B è nella sua vetrina');
     senzaErrori(p, 'iscrizione');
+    await p.context().close();
+  });
+
+  await scena('Versione vera: GIF cercate su GIPHY', async () => {
+    const p = await nuova(b, { vera: true });
+    await p.fill('input[name=nome]', 'Luca'); await p.fill('input[name=password]', 'password123');
+    await p.click('#modulo-accesso [type=submit]');
+    await p.waitForFunction(() => location.hash === '#scopri', null, { timeout: 5000 }).catch(() => {});
+    await vai(p, '#chat'); await p.click('.riga-chat:has-text("Giulia")'); await attendi(p, 700);
+    global.giphyChieste = [];
+    await p.click('[data-a="chat-pannello"][data-p="gif"]'); await attendi(p, 700);
+    vero(global.giphyChieste.some((u) => /\/v1\/gifs\/trending\?api_key=chiave-giphy-finta/.test(u)), 'aprendo le GIF si chiedono quelle di tendenza a GIPHY, con la chiave');
+    vero((await c(p, '.gif-griglia button')) === 2 && /Powered by GIPHY/.test(await T(p, '.pannello-chat')), 'si vedono, con «Powered by GIPHY»');
+    await p.fill('#gif-q', 'ciao'); await attendi(p, 900);
+    vero(global.giphyChieste.some((u) => /\/v1\/gifs\/search\?.*&q=ciao/.test(u)), 'la ricerca va a GIPHY');
+    await p.click('.gif-griglia button'); await attendi(p, 700);
+    vero((await p.getAttribute('.bolla.mia.gif:last-of-type img', 'src')) === 'https://media.giphy.com/media/abc123XYZ/200.gif', 'la GIF parte con l\'indirizzo pulito di GIPHY');
+    senzaErrori(p, 'giphy');
     await p.context().close();
   });
 

@@ -31,11 +31,11 @@
 
   function vuoto() {
     return {
-      versione: 2,
+      versione: 3,
       seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0 },
       utenti: [], admin: [], profili: {}, filtri: [], valori: [], pf: [],
       scelte: [], valutazioni: [], blocchi: [], chat: [], messaggi: [], letture: [], avvisi: [],
-      contatti: [], richieste: []
+      contatti: [], richieste: [], uso_filtri: [], codici_chat: []
     };
   }
 
@@ -87,7 +87,7 @@
       if (archivio) {
         try {
           const s = archivio.leggi(CHIAVE);
-          if (s) { const d = JSON.parse(s); if (d && d.versione === 2) return d; }
+          if (s) { const d = JSON.parse(s); if (d && d.versione === 3) return d; }
         } catch (e) { /* archivio illeggibile: si riparte */ }
       }
       // niente di salvato: si crea il mondo di prova e lo si salva SUBITO,
@@ -117,6 +117,36 @@
     // solo l'anno di nascita: l'età è l'anno in corso meno quello di nascita
     function eta(a) { return a == null ? null : new Date().getFullYear() - a; }
     const menoMinuti = (iso, m) => new Date(new Date(iso).getTime() - m * 60000).toISOString();
+    const piuSecondi = (iso, n) => new Date(new Date(iso).getTime() + n * 1000).toISOString();
+    const uso = (id) => { const k = db.uso_filtri.find((y) => y.valore_id === id); return k ? k.volte : 0; };
+    // messaggi: testo, GIF o a tempo (sparisce N secondi dopo che chi lo riceve l'ha aperto)
+    const tipoDi = (m) => m.tipo || 'testo';
+    const svanito = (m) => tipoDi(m) === 'effimero' && (!!m.svanito || (m.visto_il != null && piuSecondi(m.visto_il, m.secondi) <= T));
+    function messaggioJson(m, u) {
+      const sv = svanito(m);
+      return {
+        id: m.id, mio: m.autore === u, tipo: tipoDi(m),
+        testo: sv ? null : (tipoDi(m) === 'effimero' && m.autore !== u && m.visto_il == null ? null : m.testo),
+        secondi: m.secondi == null ? null : m.secondi, visto: m.visto_il != null, svanito: sv,
+        scade_il: tipoDi(m) === 'effimero' && m.visto_il != null ? piuSecondi(m.visto_il, m.secondi) : null, creato_il: m.creato_il
+      };
+    }
+    function pulisciATempo() { db.messaggi.forEach(function (m) { if (tipoDi(m) === 'effimero' && !m.svanito && m.visto_il != null && svanito(m)) { m.testo = ''; m.svanito = true; } }); }
+    const GIF_OK = /^https:\/\/media\.giphy\.com\/media\/[A-Za-z0-9]{1,40}\/200\.gif$/;
+    const GIF_PROVA = /^gen:gif:[a-z]{1,20}$/;
+    // il codice delle chat: si tiene solo un'impronta (qui basta una semplice, il database usa sha256)
+    function impronta(c, u, k) { let h = 2166136261; const t = 'a2b|' + c + '|' + u + '|' + k; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); }
+    function provaCodice(u, c, k) {
+      const r = db.codici_chat.find((x) => x.utente === u && x.chat_id === c);
+      if (!r) return 'nessuno';
+      if (r.attesa_fino != null && r.attesa_fino > T) return 'attendi';
+      if (k == null) return 'serve';
+      if (/^[0-9]{4}$/.test(k) && r.impronta === impronta(c, u, k)) { r.errori = 0; r.attesa_fino = null; return 'ok'; }
+      if (r.errori + 1 >= 5) { r.errori = 0; r.attesa_fino = new Date(new Date(T).getTime() + 5 * 60000).toISOString(); return 'attendi'; }
+      r.errori++;
+      return 'sbagliato';
+    }
+    const protetta = (u, c) => db.codici_chat.some((k) => k.utente === u && k.chat_id === c);
     // foto: «arte-» davanti (o «<utente>/arte-…» nell'archivio) = l'unica foto d'arte caricata come allegato;
     // tutte le altre sono scatti fatti con la fotocamera del telefono. Solo immagini, mai video.
     function fotoValida(x, u) {
@@ -226,6 +256,7 @@
       db.messaggi = db.messaggi.filter((m) => m.chat_id !== id);
       db.letture = db.letture.filter((l) => l.chat_id !== id);
       db.avvisi = db.avvisi.filter((a) => a.chat_id !== id);
+      db.codici_chat = db.codici_chat.filter((k) => k.chat_id !== id);
     }
     function togliProfilo(u) {
       db.chat.filter((c) => c.da === u || c.a === u).forEach((c) => togliChat(c.id));
@@ -238,6 +269,7 @@
       db.letture = db.letture.filter((l) => l.utente !== u);
       db.contatti = db.contatti.filter((c) => c.a !== u && c.b !== u);
       db.richieste = db.richieste.filter((r) => r.autore !== u && r.destinatario !== u);
+      db.codici_chat = db.codici_chat.filter((k) => k.utente !== u);
     }
     function adminChatRiga(c) {
       const msg = db.messaggi.filter((m) => m.chat_id === c.id);
@@ -280,8 +312,9 @@
       io(null);
       return db.filtri.filter((f) => f.attivo).sort(perOrdine).map((f) => ({
         id: f.id, nome: f.nome, domanda: f.domanda, tipo: f.tipo, obbligatorio: f.obbligatorio,
+        uso: db.valori.filter((v) => v.filtro_id === f.id && v.attivo).reduce((a, v) => a + uso(v.id), 0),
         valori: db.valori.filter((v) => v.filtro_id === f.id && v.attivo).sort(perOrdine)
-          .map((v) => ({ id: v.id, nome: v.nome, descrizione: v.descrizione }))
+          .map((v) => ({ id: v.id, nome: v.nome, descrizione: v.descrizione, uso: uso(v.id) }))
       }));
     };
 
@@ -324,6 +357,11 @@
       const u = io(null);
       const r = profilo(u);
       if (r) r.ricerca = Array.from(new Set((p.p_valori || []).filter((x) => x != null))).sort((a, b) => a - b);
+      // ogni voce usata in una ricerca conta una volta
+      Array.from(new Set((p.p_valori || []).filter((x) => x != null && valore(x)))).forEach(function (x) {
+        const k = db.uso_filtri.find((y) => y.valore_id === x);
+        if (k) { k.volte++; k.ultimo_il = T; } else db.uso_filtri.push({ valore_id: x, volte: 1, ultimo_il: T });
+      });
       return null;
     };
 
@@ -472,7 +510,7 @@
       const muto = haBloccato(p.p_id, u);
       c = { id: ++db.seq.chat, da: u, a: p.p_id, stato: 'in_attesa', creata_il: T, accettata_il: null };
       db.chat.push(c);
-      if (t !== '') db.messaggi.push({ id: ++db.seq.messaggio, chat_id: c.id, autore: u, testo: t, nascosto: muto, creato_il: T });
+      if (t !== '') db.messaggi.push({ id: ++db.seq.messaggio, chat_id: c.id, autore: u, testo: t, nascosto: muto, tipo: 'testo', secondi: null, visto_il: null, svanito: false, creato_il: T });
       db.letture.push({ chat_id: c.id, utente: u, letto_fino: T });
       if (!muto) avvisa(p.p_id, 'richiesta', c.id);
       return { chat_id: c.id };
@@ -494,8 +532,12 @@
     F.scrivi = function (p) {
       const u = ioCompleto();
       const t = trim(p.p_testo);
+      const tipo = p.p_tipo == null ? 'testo' : p.p_tipo;
+      if (['testo', 'gif', 'effimero'].indexOf(tipo) < 0) throw Errore('Tipo di messaggio non valido');
       if (t === '') throw Errore('Il messaggio è vuoto');
       if (lung(t) > 2000) throw Errore('Il messaggio può avere al massimo 2000 caratteri');
+      if (tipo === 'gif' && !GIF_OK.test(t) && !GIF_PROVA.test(t)) throw Errore('GIF non valida');
+      if (tipo === 'effimero' && [5, 10, 30, 60].indexOf(p.p_secondi) < 0) throw Errore('Scegli dopo quanti secondi sparisce: 5, 10, 30 o 60');
       const c = db.chat.find((x) => x.id === p.p_chat && (x.da === u || x.a === u));
       if (!c) throw Errore('Chat non trovata');
       const o = altro(c, u);
@@ -506,12 +548,39 @@
         c.stato = 'attiva'; c.accettata_il = T;
         segnaContatto(c.da, c.a);
       }
+      if (tipo === 'gif' && db.messaggi.filter((g) => g.autore === u && tipoDi(g) === 'gif' && g.creato_il > menoMinuti(T, 5)).length >= 2) {
+        throw Errore('Puoi mandare al massimo 2 GIF ogni 5 minuti: usale con calma');
+      }
+      pulisciATempo();
       const muto = haBloccato(o, u);
-      const m = { id: ++db.seq.messaggio, chat_id: c.id, autore: u, testo: t, nascosto: muto, creato_il: T };
+      const m = { id: ++db.seq.messaggio, chat_id: c.id, autore: u, testo: t, nascosto: muto, tipo: tipo,
+        secondi: tipo === 'effimero' ? p.p_secondi : null, visto_il: null, svanito: false, creato_il: T };
       db.messaggi.push(m);
       leggiFino(c.id, u, T);
       if (!muto) avvisa(o, 'messaggio', c.id);
-      return { id: m.id, mio: true, testo: m.testo, creato_il: m.creato_il, letto: false };
+      return Object.assign(messaggioJson(m, u), { letto: false });
+    };
+
+    F.vedi_effimero = function (p) {
+      const u = ioCompleto();
+      const m = db.messaggi.find((x) => x.id === p.p_messaggio && x.autore !== u && !x.nascosto && tipoDi(x) === 'effimero' &&
+        db.chat.some((c) => c.id === x.chat_id && (c.da === u || c.a === u)) && !(profilo(x.autore) && profilo(x.autore).sospeso));
+      if (!m) throw Errore('Messaggio non trovato');
+      if (svanito(m)) throw Errore('Il messaggio è sparito');
+      if (m.visto_il == null) m.visto_il = T;
+      return messaggioJson(m, u);
+    };
+
+    F.imposta_codice_chat = function (p) {
+      const u = ioCompleto();
+      if (!db.chat.some((c) => c.id === p.p_chat && (c.da === u || c.a === u))) throw Errore('Chat non trovata');
+      const nuovo = p.p_codice == null ? null : p.p_codice;
+      if (nuovo != null && !/^[0-9]{4}$/.test(nuovo)) throw Errore('Il codice è fatto di 4 numeri');
+      const e = provaCodice(u, p.p_chat, p.p_vecchio == null ? null : p.p_vecchio);
+      if (e !== 'nessuno' && e !== 'ok') return { esito: e, protetta: true };
+      db.codici_chat = db.codici_chat.filter((k) => !(k.utente === u && k.chat_id === p.p_chat));
+      if (nuovo != null) db.codici_chat.push({ utente: u, chat_id: p.p_chat, impronta: impronta(p.p_chat, u, nuovo), errori: 0, attesa_fino: null });
+      return { esito: 'ok', protetta: nuovo != null };
     };
 
     F.segna_letta = function (p) {
@@ -546,7 +615,8 @@
         const fino = l ? l.letto_fino : '';
         const j = chatVista(c, u);
         j.altro = scheda(altro(c, u), u);
-        j.ultimo = m ? { testo: m.testo, mio: m.autore === u, creato_il: m.creato_il } : null;
+        j.protetta = protetta(u, c.id);
+        j.ultimo = m && !j.protetta ? { testo: tipoDi(m) === 'testo' ? m.testo : null, tipo: tipoDi(m), mio: m.autore === u, creato_il: m.creato_il } : null;
         j.non_letti = db.messaggi.filter((n) => n.chat_id === c.id && n.autore !== u && !n.nascosto && n.creato_il > fino).length;
         j.aggiornata_il = m ? m.creato_il : c.creata_il;
         return j;
@@ -559,15 +629,21 @@
       if (!c) throw Errore('Chat non trovata');
       const o = altro(c, u);
       if (profilo(o) && profilo(o).sospeso) throw Errore('Chat non trovata');
+      // chat protetta dal codice: senza il codice giusto non si vede niente (l'amministratore in anteprima sì)
+      let e;
+      if (p.p_come == null) {
+        e = provaCodice(u, c.id, p.p_codice == null ? null : p.p_codice);
+        if (e !== 'nessuno' && e !== 'ok') return { id: c.id, protetta: true, esito: e, altro: scheda(o, u) };
+      } else e = protetta(u, c.id) ? 'ok' : 'nessuno';
       const l = db.letture.find((x) => x.chat_id === c.id && x.utente === o);
       const lettoAltro = l ? l.letto_fino : null;
       const prima = visibili(c, u).filter((m) => p.p_prima_di == null || m.id < p.p_prima_di);
       const pagina = prima.slice(Math.max(prima.length - 60, 0));
       const j = chatVista(c, u);
       j.altro = scheda(o, u);
+      j.protetta = e === 'ok'; j.esito = 'ok';
       j.altri_prima = prima.length > 60;
-      j.messaggi = pagina.map((m) => ({
-        id: m.id, mio: m.autore === u, testo: m.testo, creato_il: m.creato_il,
+      j.messaggi = pagina.map((m) => Object.assign(messaggioJson(m, u), {
         letto: m.autore === u && c.stato === 'attiva' && !m.nascosto && lettoAltro != null && lettoAltro >= m.creato_il
       }));
       return j;
@@ -696,7 +772,7 @@
       if (!c) throw Errore('Chat non trovata');
       const j = adminChatRiga(c);
       j.messaggi = db.messaggi.filter((m) => m.chat_id === c.id).sort((x, y) => x.id - y.id)
-        .map((m) => ({ id: m.id, autore: m.autore, testo: m.testo, creato_il: m.creato_il, nascosto: m.nascosto }));
+        .map((m) => ({ id: m.id, autore: m.autore, tipo: tipoDi(m), testo: svanito(m) ? null : m.testo, svanito: svanito(m), creato_il: m.creato_il, nascosto: m.nascosto }));
       return j;
     };
 
@@ -746,7 +822,7 @@
         id: f.id, nome: f.nome, domanda: f.domanda, tipo: f.tipo, obbligatorio: f.obbligatorio, attivo: f.attivo, ordine: f.ordine,
         valori: db.valori.filter((v) => v.filtro_id === f.id).sort(perOrdine).map((v) => ({
           id: v.id, nome: v.nome, descrizione: v.descrizione, attivo: v.attivo, ordine: v.ordine,
-          persone: db.pf.filter((x) => x[1] === v.id).length
+          persone: db.pf.filter((x) => x[1] === v.id).length, uso: uso(v.id)
         }))
       }));
     };
@@ -809,6 +885,7 @@
       db.filtri = db.filtri.filter((f) => f.id !== p.p_id);
       db.valori = db.valori.filter((v) => v.filtro_id !== p.p_id);
       db.pf = db.pf.filter((x) => ids.indexOf(x[1]) < 0);
+      db.uso_filtri = db.uso_filtri.filter((x) => ids.indexOf(x.valore_id) < 0);
       return null;
     };
 
@@ -816,6 +893,7 @@
       soloAdmin();
       db.valori = db.valori.filter((v) => v.id !== p.p_id);
       db.pf = db.pf.filter((x) => x[1] !== p.p_id);
+      db.uso_filtri = db.uso_filtri.filter((x) => x.valore_id !== p.p_id);
       return null;
     };
 
@@ -881,6 +959,13 @@
       accedi: accedi,
       rendiAdmin: function (id) { if (!eAdmin(id)) db.admin.push(id); salva(); },
       // solo per le prove automatiche: due persone che si sono già conosciute in chat
+      // solo per le prove automatiche: il tempo passa (messaggi e attese dei codici vanno indietro)
+      passa: function (secondi) {
+        const indietro = (iso) => (iso == null ? iso : new Date(new Date(iso).getTime() - secondi * 1000).toISOString());
+        db.messaggi.forEach(function (m) { m.creato_il = indietro(m.creato_il); m.visto_il = indietro(m.visto_il); });
+        db.codici_chat.forEach(function (k) { k.attesa_fino = indietro(k.attesa_fino); });
+        salva();
+      },
       conosci: function (x, y) { const k = x < y ? [x, y] : [y, x]; if (!db.contatti.some((c) => c.a === k[0] && c.b === k[1])) db.contatti.push({ a: k[0], b: k[1], creato_il: orologio() }); salva(); },
       utenti: function () {
         return db.utenti.map((u) => {

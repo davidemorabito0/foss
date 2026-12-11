@@ -22,6 +22,7 @@ function motoreProva() {
     nuovo: async (email) => m.nuovoUtente(email),
     rendiAdmin: async (id) => m.rendiAdmin(id),
     conosci: async (x, y) => m.conosci(x, y),
+    passa: async (secondi) => m.passa(secondi),
     chiama: async (u, nome, p) => m.chiama(nome, p, u),
     motore: m
   };

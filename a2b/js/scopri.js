@@ -14,7 +14,7 @@
 
   /* ---------- filtri ---------- */
   function disegnaFiltri() {
-    const gruppi = A.filtri.filter((f) => f.valori.length);
+    const gruppi = A.inOrdine(A.filtri).filter((f) => f.valori.length);
     app.vista().innerHTML =
       '<div class="pagina scopri-filtri">' +
       '<header class="testata"><div><span class="occhiello">Scopri · Milano</span><h1>Chi vuoi trovare a Milano?</h1></div></header>' +

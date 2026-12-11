@@ -112,6 +112,13 @@
     A.voce = {};
     A.filtri.forEach((f) => f.valori.forEach((v) => { A.voce[v.id] = { id: v.id, nome: v.nome, descrizione: v.descrizione, filtro: f }; }));
   };
+  // l'ordine dei filtri: alfabetico (ora) oppure dal più usato nelle ricerche (basta cambiare «ordineFiltri» in config.js)
+  const confronta = new Intl.Collator('it', { numeric: true, sensitivity: 'base' }).compare;
+  A.inOrdine = function (filtri) {
+    const perUso = (window.A2B_CONFIG || {}).ordineFiltri === 'uso';
+    const ord = (x, y) => (perUso ? (y.uso || 0) - (x.uso || 0) : 0) || confronta(x.nome, y.nome);
+    return (filtri || []).slice().sort(ord).map((f) => Object.assign({}, f, { valori: f.valori.slice().sort(ord) }));
+  };
   A.nomiVoci = (ids) => (ids || []).filter((id) => A.voce[id]).map((id) => A.voce[id].nome);
   // le prime voci come etichette (di solito genere e zona); tutte con «quante» assente
   A.etichette = function (ids, classe, quante) {
@@ -175,7 +182,7 @@
       }
       fondo.addEventListener('click', function (e) {
         const b = e.target.closest('[data-f]');
-        if (b) chiudi(b.dataset.f === 'si' ? (opz.valore ? opz.valore(fondo) : true) : false);
+        if (b) chiudi(b.dataset.f === 'si' ? (opz.valore ? opz.valore(fondo) : true) : b.dataset.f === 'no' ? false : b.dataset.f);
         else if (e.target === fondo) chiudi(false);
       });
       document.addEventListener('keydown', tasti, true);
@@ -184,6 +191,62 @@
     });
   };
   A.conferma = (opz) => A.finestra(opz);
+  // il tastierino del codice di 4 numeri (come nel clone di WhatsApp): quattro pallini e i tasti da 0 a 9
+  A.tastiera = function (id) {
+    return '<div class="tastiera-codice" id="' + id + '"><div class="pallini" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
+      '<div class="tasti">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button type="button" data-n="' + n + '">' + n + '</button>').join('') +
+      '<span></span><button type="button" data-n="0">0</button><button type="button" data-c="1" aria-label="Cancella">⌫</button></div></div>';
+  };
+  // prova(codice) → Promise<true se va bene>; se no i pallini tremano e si ricomincia
+  A.preparaTastiera = function (id, prova) {
+    const t = document.getElementById(id);
+    if (!t) return;
+    let k = '', occupato = false;
+    const pallini = A.$$('.pallini i', t);
+    const ridisegna = () => pallini.forEach((x, i) => x.classList.toggle('pieno', i < k.length));
+    function premi(c) {
+      if (occupato) return;
+      if (c === 'x') k = k.slice(0, -1); else if (k.length < 4) k += c;
+      ridisegna();
+      if (k.length === 4) {
+        occupato = true;
+        Promise.resolve(prova(k)).then(function (ok) {
+          occupato = false;
+          if (ok) return;
+          t.classList.remove('sbagliato'); void t.offsetWidth; t.classList.add('sbagliato');
+          k = ''; ridisegna();
+        }, function (e) { occupato = false; k = ''; ridisegna(); A.errore(e); });
+      }
+    }
+    t.addEventListener('click', function (e) {
+      const b = e.target.closest('button');
+      if (!b) return;
+      premi(b.dataset.c ? 'x' : b.dataset.n);
+    });
+    t.addEventListener('keydown', function (e) {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); premi(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); premi('x'); }
+    });
+    const primo = A.$('button[data-n="1"]', t);
+    if (primo) primo.focus({ preventScroll: true });
+  };
+  // chiede un codice nuovo in una finestra: Promise<'1234' | null>
+  let giriCodice = 0;
+  A.chiediCodice = function (titolo) {
+    return new Promise(function (fine) {
+      let preso = null;
+      const id = 'codice-nuovo-' + (++giriCodice); // ogni finestra il suo tastierino (la precedente sta ancora sparendo)
+      const p = A.finestra({ titolo: titolo, html: A.tastiera(id) + '<p class="nota">4 numeri da ricordare: senza, la chat non si apre.</p>', si: 'Annulla', no: false });
+      setTimeout(function () {
+        A.preparaTastiera(id, function (k) {
+          preso = k;
+          const b = A.$('.finestra [data-f="si"]');
+          if (b) b.click();
+          return true;
+        });
+      }, 40);
+      p.then(function () { fine(preso); });
+    });
+  };
 
   /* ---------- voto con le stelle (da 1 a 10, cioè mezze stelle) ---------- */
   // «dal vivo» o «in chat»: come si sono conosciuti chi vota e chi è votato

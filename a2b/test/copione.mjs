@@ -75,6 +75,11 @@ export async function copione(X, vero) {
   vero(r.length === 1, 'si caricano a blocchi');
   await m('salva_ricerca', { p_valori: [SIL, AND, SIL] });
   vero((await m('io_profilo')).ricerca.join() === [SIL, AND].sort((x, y) => x - y).join(), 'i filtri di ricerca restano salvati');
+  await f('salva_ricerca', { p_valori: [SIL] });
+  const genere = (await g('elenco_filtri'))[0];
+  vero(genere.valori.find((v) => v.id === SIL).uso === 2 && genere.valori.find((v) => v.id === AND).uso === 1 && genere.valori.find((v) => v.id === ANT).uso === 0 && genere.uso === 3,
+    'si conta quante volte ogni voce viene usata nelle ricerche (per poter ordinare i filtri dal più usato)');
+  vero((await a('admin_filtri'))[0].valori.find((v) => v.id === SIL).uso === 2, 'e l\'amministratore lo vede');
 
   // ---------- valutazioni: solo dopo un contatto ----------
   await errore(() => m('valuta', { p_id: id.giulia, p_voto: 8, p_contatto: 'chat' }), /solo chi hai conosciuto/, 'senza un contatto non si vota');
@@ -142,7 +147,7 @@ export async function copione(X, vero) {
   await errore(() => m('la_mia_vetrina'), /vetrina è per le B/, 'la vetrina è delle B');
   const vt = await g('la_mia_vetrina');
   vero(vt.preferiti === 1 && vt.richieste === 0, 'nella vetrina Giulia vede che una A l\'ha messa tra i preferiti (senza sapere chi)');
-  vero(vt.cercano === 1 && vt.piu_cercate.map((x) => x.id + ':' + x.volte + ':' + x.mio).join() === [SIL + ':1:true', AND + ':1:false'].join(),
+  vero(vt.cercano === 2 && vt.piu_cercate.map((x) => x.id + ':' + x.volte + ':' + x.mio).join() === [SIL + ':2:true', AND + ':1:false'].join(),
     'e cosa cercano le A: «Silvia» ce l\'ha, «Andrea» no');
   vero(stabile(vt).indexOf(id.marco) < 0, 'senza sapere chi cerca');
 
@@ -316,6 +321,64 @@ export async function copione(X, vero) {
   await errore(() => X.chiama(tanti[10], 'richiedi_chat', { p_id: sp, p_testo: 'Ciao!' }), /Scrivono per prime solo le A/, 'e la B non può scriverle per prima');
   const risposta = await X.chiama(tanti[1], 'richiedi_chat', { p_id: sp, p_testo: 'Ti rispondo' });
   vero(risposta.chat_id > 0 && (await X.chiama(tanti[1], 'apri_chat', { p_chat: risposta.chat_id })).stato === 'attiva', 'la B risponde a chi le ha scritto: la chat si apre');
+
+  // ---------- GIF (al massimo 2 ogni 5 minuti) ----------
+  const ch = risposta.chat_id, bb = (fn, p) => X.chiama(tanti[1], fn, p || {});
+  const GIF = 'https://media.giphy.com/media/abc123XYZ/200.gif';
+  await errore(() => q('scrivi', { p_chat: ch, p_testo: 'https://esempio.it/x.gif', p_tipo: 'gif' }), /GIF non valida/, 'si mandano solo GIF di GIPHY');
+  await errore(() => q('scrivi', { p_chat: ch, p_testo: 'ciao', p_tipo: 'video' }), /Tipo di messaggio/, 'niente video o altro');
+  const g1 = await q('scrivi', { p_chat: ch, p_testo: GIF, p_tipo: 'gif' });
+  vero(g1.tipo === 'gif' && g1.testo === GIF, 'una GIF di GIPHY parte');
+  await q('scrivi', { p_chat: ch, p_testo: 'gen:gif:festa', p_tipo: 'gif' });
+  await errore(() => q('scrivi', { p_chat: ch, p_testo: GIF, p_tipo: 'gif' }), /2 GIF ogni 5 minuti/, 'la terza GIF in 5 minuti è rifiutata');
+  vero((await q('scrivi', { p_chat: ch, p_testo: 'Allora scrivo' })).tipo === 'testo', 'il testo invece si manda sempre');
+  vero((await bb('scrivi', { p_chat: ch, p_testo: GIF, p_tipo: 'gif' })).tipo === 'gif', 'il limite è per persona: l\'altra può mandarne');
+  await X.passa(301);
+  vero((await q('scrivi', { p_chat: ch, p_testo: GIF, p_tipo: 'gif' })).tipo === 'gif', 'passati 5 minuti se ne può mandare un\'altra');
+
+  // ---------- messaggi a tempo: spariscono N secondi dopo che chi li riceve li ha aperti ----------
+  await errore(() => q('scrivi', { p_chat: ch, p_testo: 'segreto', p_tipo: 'effimero', p_secondi: 7 }), /5, 10, 30 o 60/, 'i secondi si scelgono tra 5, 10, 30 e 60');
+  const e1 = await q('scrivi', { p_chat: ch, p_testo: 'Il mio segreto', p_tipo: 'effimero', p_secondi: 10 });
+  vero(e1.tipo === 'effimero' && e1.testo === 'Il mio segreto' && e1.secondi === 10 && e1.visto === false, 'chi scrive un messaggio a tempo lo vede, non ancora aperto');
+  let vb = (await bb('apri_chat', { p_chat: ch })).messaggi.find((x) => x.id === e1.id);
+  vero(vb.testo === null && vb.visto === false && vb.svanito === false, 'chi lo riceve non ha il testo finché non lo apre');
+  const ub = (await bb('le_mie_chat')).find((x) => x.id === ch).ultimo;
+  vero(ub.tipo === 'effimero' && ub.testo === null, 'neanche nell\'elenco delle chat');
+  await errore(() => q('vedi_effimero', { p_messaggio: e1.id }), /non trovato/, 'chi l\'ha scritto non lo «apre»');
+  const ap = await bb('vedi_effimero', { p_messaggio: e1.id });
+  const resta = new Date(ap.scade_il) - Date.now();
+  vero(ap.testo === 'Il mio segreto' && ap.visto === true && resta > 0 && resta <= 10500, 'aperto: si legge, e parte il conto alla rovescia di 10 secondi');
+  vero((await q('apri_chat', { p_chat: ch })).messaggi.find((x) => x.id === e1.id).visto === true, 'chi l\'ha scritto vede che è stato aperto');
+  await X.passa(11);
+  vb = (await bb('apri_chat', { p_chat: ch })).messaggi.find((x) => x.id === e1.id);
+  const va = (await q('apri_chat', { p_chat: ch })).messaggi.find((x) => x.id === e1.id);
+  vero(vb.svanito && vb.testo === null && va.svanito && va.testo === null, 'passati i secondi sparisce per tutti e due');
+  await errore(() => bb('vedi_effimero', { p_messaggio: e1.id }), /sparito/, 'e non si riapre');
+  await q('scrivi', { p_chat: ch, p_testo: 'Ok' });
+  vero(!JSON.stringify(await a('admin_chat', { p_chat: ch })).includes('Il mio segreto'), 'sparisce davvero: neanche l\'amministratore lo legge');
+
+  // ---------- chat protetta da un codice di 4 numeri ----------
+  await errore(() => q('imposta_codice_chat', { p_chat: ch, p_codice: '12a4' }), /4 numeri/, 'il codice è fatto di 4 numeri');
+  await errore(() => X.chiama(tanti[2], 'imposta_codice_chat', { p_chat: ch, p_codice: '1234' }), /Chat non trovata/, 'solo chi è nella chat la protegge');
+  vero((await q('imposta_codice_chat', { p_chat: ch, p_codice: '1234' })).esito === 'ok', 'chat protetta con un codice');
+  let pr = await q('apri_chat', { p_chat: ch });
+  vero(pr.protetta === true && pr.esito === 'serve' && !pr.messaggi, 'senza codice non si vede niente');
+  const lc = (await q('le_mie_chat')).find((x) => x.id === ch);
+  vero(lc.protetta === true && lc.ultimo === null, 'nell\'elenco: chat protetta, senza anteprima del messaggio');
+  vero((await q('apri_chat', { p_chat: ch, p_codice: '0000' })).esito === 'sbagliato', 'codice sbagliato: niente');
+  pr = await q('apri_chat', { p_chat: ch, p_codice: '1234' });
+  vero(pr.esito === 'ok' && pr.protetta === true && pr.messaggi.length > 0, 'con il codice giusto si entra');
+  vero((await bb('apri_chat', { p_chat: ch })).protetta === false, 'il codice vale solo per chi l\'ha messo');
+  vero((await a('apri_chat', { p_chat: ch, p_come: sp })).esito === 'ok', 'l\'amministratore in anteprima entra lo stesso');
+  for (let i = 0; i < 4; i++) await q('apri_chat', { p_chat: ch, p_codice: '9999' });
+  vero((await q('apri_chat', { p_chat: ch, p_codice: '9999' })).esito === 'attendi', 'al quinto errore di fila bisogna aspettare');
+  vero((await q('apri_chat', { p_chat: ch, p_codice: '1234' })).esito === 'attendi', 'anche con il codice giusto, per 5 minuti');
+  await X.passa(301);
+  vero((await q('apri_chat', { p_chat: ch, p_codice: '1234' })).esito === 'ok', 'passati 5 minuti si riprova');
+  vero((await q('imposta_codice_chat', { p_chat: ch, p_codice: null, p_vecchio: '0000' })).esito === 'sbagliato', 'per toglierlo serve il codice vecchio');
+  vero((await q('imposta_codice_chat', { p_chat: ch, p_codice: null, p_vecchio: '1234' })).protetta === false, 'tolto');
+  pr = await q('apri_chat', { p_chat: ch });
+  vero(pr.esito === 'ok' && pr.protetta === false, 'la chat torna libera');
   vero((await a('vedi_profilo', { p_id: tanti[1], p_come: sp })).richieste_rimaste === 0, 'l\'amministratore vede quante richieste restano');
   return id;
 }

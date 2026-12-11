@@ -37,6 +37,7 @@ export function registrato(X) {
     async nuovo(email) { const id = await X.nuovo(email); etichette.push([id, 'U' + (etichette.length + 1)]); return id; },
     rendiAdmin: (id) => X.rendiAdmin(id),
     conosci: (x, y) => X.conosci(x, y),
+    passa: (secondi) => X.passa(secondi),
     async chiama(u, nome, p) {
       const voce = { chi: norm(u), nome, parametri: norm(p) };
       registro.push(voce);
@@ -77,6 +78,11 @@ export async function databaseVero() {
     },
     async rendiAdmin(id) { await db.query('insert into interno.amministratori (utente_id) values ($1)', [id]); },
     async conosci(x, y) { await db.query('insert into interno.contatti (a, b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing', [x, y]); },
+    // il tempo passa: messaggi e attese dei codici vanno indietro di tot secondi
+    async passa(secondi) {
+      await db.query("update interno.messaggi set creato_il = creato_il - make_interval(secs => $1), visto_il = visto_il - make_interval(secs => $1)", [secondi]);
+      await db.query("update interno.codici_chat set attesa_fino = attesa_fino - make_interval(secs => $1) where attesa_fino is not null", [secondi]);
+    },
     async chiama(utente, nome, p) {
       const f = firme[nome];
       if (!f) throw new Error('funzione sconosciuta: ' + nome);

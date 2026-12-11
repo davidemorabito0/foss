@@ -64,6 +64,10 @@ interessano e trovi solo chi le ha. Si parte con 10 filtri, tutti con nomi provv
 | Lavoro | studente, dipendente, libero professionista, imprenditore, in cerca di lavoro |
 | Fumo | non fumo, ogni tanto, fumo |
 
+In Scopri e nel profilo i filtri (e le loro voci) sono **in ordine alfabetico**. Ogni volta che una voce
+viene usata in una ricerca, il database lo conta (tabella `uso_filtri`; l'amministratore vede i numeri in
+Admin › Filtri). Per ordinarli **dal più usato** basta scrivere `ordineFiltri: 'uso'` in `js/config.js`.
+
 Dentro lo stesso filtro basta una delle voci accese; tra filtri diversi devono valere tutti. Nomi, voci e
 filtri nuovi si cambiano da **Admin › Filtri**, senza toccare il codice.
 
@@ -93,6 +97,20 @@ ordinato: testi da 15px, tasti bassi, riquadri sottili, galleria a metà schermo
 - Sinistra (o ✕): **non la vedi più** (si può rimettere dal Profilo).
 - Tocco sulla scheda: tutte le foto, la descrizione e le valutazioni.
 - C'è il tasto per annullare l'ultima scelta. Da computer: frecce ← → ↑ e la barra spaziatrice.
+
+**Chat come su WhatsApp.** In «Chat» c'è l'elenco dei contatti con la foto e la ricerca per nome; dentro
+una chat si scrive e le risposte arrivano in tempo reale. In più:
+- **Emoji**: il tasto 😊 apre le emoji (recenti e per categoria, le stesse del clone di WhatsApp).
+- **GIF da GIPHY**: il tasto GIF cerca su GIPHY. **Al massimo 2 GIF ogni 5 minuti** a persona (lo controlla il
+  database). Serve una chiave gratuita di GIPHY (developers.giphy.com) in `giphyChiave` dentro `js/config.js`:
+  senza, nella prova ci sono 8 GIF di prova disegnate dentro l'app.
+- **Messaggi a tempo**: il tasto ⏱️ sceglie 5, 10, 30 o 60 secondi. Chi riceve vede «Messaggio a tempo»,
+  lo apre con un tocco, legge, e dopo quei secondi il testo sparisce per tutti e due e viene cancellato dal
+  database (nemmeno l'amministratore lo legge più). Chi lo legge potrebbe comunque fotografare lo schermo.
+- **Chat con codice**: dal menu ⋯ di una chat, «Proteggi con un codice» (4 numeri, facoltativo). Da quel
+  momento, per aprirla serve il codice, anche nell'elenco non si vede l'ultimo messaggio. Uscendo si richiude.
+  Dopo 5 codici sbagliati di fila bisogna aspettare 5 minuti. Del codice si salva solo un'impronta cifrata.
+  Se lo dimentichi, per ora non si recupera.
 
 **Valutazioni.** Si vota **solo chi si è conosciuto**: A e B possono votarsi a vicenda solo dopo che una
 richiesta di chat tra loro è stata accettata. Il contatto resta per sempre, anche se poi uno blocca l'altro.
@@ -169,7 +187,8 @@ file `_headers` di FOSS).
 | `js/scopri.js` | filtri e schede da scorrere (per le A) |
 | `js/vetrina.js` | la vetrina delle B: come farsi trovare |
 | `js/persona.js` | profilo di un'altra persona: foto, voti, il tuo voto, richiesta di chat, blocco |
-| `js/chat.js` | elenco chat, richieste, conversazione |
+| `js/chat.js` | elenco chat, richieste, conversazione, emoji, GIF, messaggi a tempo, codice |
+| `js/emoji.js` | emoji (dal clone di WhatsApp) e GIF di prova |
 | `js/profilo.js` | il tuo profilo, modifica, preferiti, bloccati |
 | `js/admin.js` | pannello amministratore |
 | `js/dati.js` | collegamento ai dati (prova o Supabase) e anteprima dell'amministratore |

@@ -37,7 +37,7 @@
     const io = app.io || {};
     const benvenuto = !io.completo;
     const fisso = !!(D.nomeArte && D.nomeArte());
-    const filtri = A.filtri.filter((f) => f.valori.length);
+    const filtri = A.inOrdine(A.filtri).filter((f) => f.valori.length);
     app.vista().innerHTML =
       '<div class="pagina modifica">' +
       '<header class="testata">' + (benvenuto ? '' : '<a class="tondo" href="#profilo" aria-label="Torna al profilo">' + A.icona('indietro') + '</a>') +

@@ -1,10 +1,10 @@
 /* A2B · lavoratore in background (solo quando l'app è online con Supabase).
  * Tiene in memoria i file dell'app per aprirla subito; i dati arrivano sempre freschi dal server. */
-const VERSIONE = 'a2b-0.5.0';
+const VERSIONE = 'a2b-0.6.0';
 const FILE = [
   './', './index.html', './manifest.json', './css/a2b.css',
   './js/config.js', './js/motore-prova.js', './js/prova-gente.js', './js/foto-finte.js', './js/icone.js', './js/base.js',
-  './js/dati.js', './js/fotocamera.js', './js/app.js', './js/accesso.js', './js/scopri.js', './js/vetrina.js', './js/persona.js', './js/chat.js', './js/profilo.js',
+  './js/dati.js', './js/fotocamera.js', './js/emoji.js', './js/app.js', './js/accesso.js', './js/scopri.js', './js/vetrina.js', './js/persona.js', './js/chat.js', './js/profilo.js',
   './js/admin.js', './js/legale.js', './js/avvio.js', './icone/icona-192.png', './icone/icona-512.png', './caratteri/figtree.woff2', './caratteri/outfit.woff2'
 ];
 self.addEventListener('install', (e) => {
