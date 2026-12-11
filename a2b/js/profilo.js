@@ -51,9 +51,8 @@
       '<label class="campo"><span>Anno di nascita</span><input name="anno" type="number" inputmode="numeric" required min="1900" max="' + annoMax() + '" placeholder="Es. ' + (annoMax() - 7) + '" aria-describedby="nota-anno" value="' + A.esc(M.anno == null ? '' : String(M.anno)) + '">' +
       '<small class="nota" id="nota-anno">Solo l’anno: su Hey U! sono tutti maggiorenni.</small></label>' +
       '</div>' +
-      (io.ruolo ? '<div class="ruolo-fisso">' + A.etichettaRuolo(io.ruolo) + '<div><b>' + A.RUOLI[io.ruolo].nome + '</b> <span class="tenue">· ' + A.RUOLI[io.ruolo].breve + '</span>' +
-        '<p class="nota">' + A.RUOLI[io.ruolo].frasi.join(' ') + '</p></div></div>' : A.sceltaRuolo(M.ruolo)) +
-      ((io.ruolo || M.ruolo) === 'b' ? '<p class="consiglio-b">' + A.icona('stella') + '<span><b>Fatti trovare:</b> compila tutte le caratteristiche qui sotto. Ogni voce che metti è un filtro in più con cui le A ti trovano.</span></p>' : '') +
+      (io.ruolo ? '<p class="ruolo-fisso">' + A.icona(io.ruolo === 'b' ? 'stella' : 'scopri') + '<span>' + A.motto(io.ruolo) + '</span></p>' : A.sceltaRuolo(M.ruolo)) +
+      ((io.ruolo || M.ruolo) === 'b' ? '<p class="consiglio-b">' + A.icona('stella') + '<span><b>Fatti trovare:</b> compila tutte le caratteristiche qui sotto. Ogni voce che metti è un filtro in più con cui ti trovano.</span></p>' : '') +
       filtri.map(function (f) {
         return '<fieldset class="gruppo-filtro"><legend>' + A.esc(f.domanda || f.nome) + (f.obbligatorio ? ' <small class="obbligo">obbligatorio</small>' : '') +
           (f.tipo === 'multiplo' ? ' <small class="tenue">· puoi sceglierne più di uno</small>' : '') + '</legend><div class="tessere' + (f.valori.some((v) => v.descrizione) ? '' : ' compatte') + '">' +
@@ -197,7 +196,7 @@
       html += '<div class="io-scheda">' +
         '<div class="io-foto">' + (io.foto.length ? '<img src="' + A.esc(A.foto(io.foto[0])) + '" alt="La tua foto principale">' : A.avatar(io, 'grande')) + '</div>' +
         '<div class="io-testo"><h2>' + A.esc(io.nome) + ' <span class="eta">' + (io.eta == null ? '' : io.eta) + '</span></h2>' +
-        (io.ruolo ? '<p class="io-ruolo">' + A.etichettaRuolo(io.ruolo) + '<span>' + A.RUOLI[io.ruolo].nome + ' · ' + A.RUOLI[io.ruolo].breve + '</span></p>' : '') +
+        (io.ruolo ? '<p class="io-ruolo">' + A.icona(io.ruolo === 'b' ? 'stella' : 'scopri') + '<span>' + A.motto(io.ruolo) + '</span></p>' : '') +
         '<div class="etichette">' + A.etichette(io.valori, '', 2) + (io.visibile ? '' : '<span class="etichetta pausa">In pausa</span>') + '</div>' +
         (io.descrizione ? '<p class="descrizione corta">' + A.esc(io.descrizione) + '</p>' : '<p class="tenue">Nessuna descrizione.</p>') + '</div></div>' +
         '<section class="riquadro mistero piccolo">' +

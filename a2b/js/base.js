@@ -96,6 +96,12 @@
         '<span class="carta-ruolo-frasi">' + R.frasi.join(' ') + '</span></label>';
     }).join('') + '</fieldset>';
   };
+  // nel proprio profilo niente lettere: solo cosa si fa
+  A.MOTTO = {
+    a: ['Cerca', 'scegli i filtri, trova le persone giuste e scrivi tu per primo.'],
+    b: ['Fatti trovare', 'più il profilo è completo, più richieste riceverai.']
+  };
+  A.motto = function (r) { return r && A.MOTTO[r] ? '<b>' + A.MOTTO[r][0] + ':</b> ' + A.MOTTO[r][1] : ''; };
   A.etichettaRuolo = function (r) { return r ? '<span class="etichetta ruolo ruolo-' + r + '">' + r.toUpperCase() + '</span>' : ''; };
   A.fotoArte = function (rif) { return /^arte-|\/arte-/.test(rif || ''); };
   A.avatar = function (persona, classe) {

@@ -126,8 +126,8 @@
         '<a class="bottone primario largo" href="#chat-' + c.id + '">' + (c.direzione === 'ricevuta' && c.stato === 'in_attesa' ? 'Vedi la richiesta' : 'Apri la chat') + '</a>';
     } else if (!possoScrivere(p)) {
       chat = '<p class="nota-ruolo">' + A.icona('info') + '<span>' + (app.io && app.io.ruolo === 'b'
-        ? 'Sei una B: non scrivi per prima. Se ' + A.esc(p.nome) + ' ti scrive, la richiesta arriva nelle tue chat e rispondi tu.'
-        : A.esc(p.nome) + ' è una A: anche lei cerca. Su Hey U! si scrive solo alle B.') + '</span></p>';
+        ? 'Qui non scrivi tu per primo: se ' + A.esc(p.nome) + ' ti scrive, la richiesta arriva nelle tue chat e rispondi tu.'
+        : A.esc(p.nome) + ' sta cercando come te: si scrive solo a chi si fa trovare.') + '</span></p>';
     } else {
       chat = '<form id="modulo-richiesta" class="modulo-richiesta" novalidate>' +
         '<p class="avviso-primo" id="avviso-primo">' + A.icona('info') + '<span><b>Hai un solo messaggio:</b> ' + A.esc(p.nome) + ' deve prima accettare la richiesta. ' +
@@ -162,7 +162,7 @@
       '<div class="persona-colonne"><div class="persona-sx">' + galleria(p) + barraChat(p) + '</div>' +
       '<div class="persona-dx">' +
       '<section class="persona-testa"><h1>' + A.esc(p.nome) + ' <span class="eta">' + (p.eta == null ? '' : p.eta) + '</span></h1>' +
-      '<div class="etichette">' + A.etichettaRuolo(p.ruolo) + A.etichette(p.valori, '', 2) + (p.e_me ? '<span class="etichetta">Sei tu</span>' : '') + '</div>' +
+      '<div class="etichette">' + A.etichette(p.valori, '', 2) + (p.e_me ? '<span class="etichetta">Sei tu</span>' : '') + '</div>' +
       (p.descrizione ? '<p class="descrizione">' + A.testoLungo(p.descrizione) + '</p>' : '') + '</section>' +
       (A.caratteristiche(p.valori) ? '<section class="riquadro"><h2>Caratteristiche</h2>' + A.caratteristiche(p.valori) + '</section>' : '') +
       blocchoVoti(p) + bloccoMioVoto(p) + bloccoAzioni(p) + bloccoChat(p) +

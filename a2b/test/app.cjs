@@ -385,7 +385,7 @@ async function parteA(b) {
       return null;
     });
     await vai(p, '#persona-' + unaA); await attendi(p, 500);
-    vero(!(await p.$('[data-a="persona-chiedi"]')) && !(await p.$('#modulo-richiesta')) && /non scrivi per prima/.test(await T(p, '#blocco-chat')),
+    vero(!(await p.$('[data-a="persona-chiedi"]')) && !(await p.$('#modulo-richiesta')) && /non scrivi tu per primo/.test(await T(p, '#blocco-chat')),
       'Giulia (una B) apre il profilo di una A: nessun tasto per scrivere, solo la spiegazione');
     vero(!(await p.$('[data-a="persona-preferito"]')), 'e niente preferiti: le B non scelgono');
     senzaErrori(p, 'chiedi di chattare');
@@ -596,7 +596,7 @@ async function parteA(b) {
     vero((await api(p, 'io_profilo')).visibile === false && /In pausa/.test(await T(p, '.io-scheda')), 'in pausa: non compare nelle ricerche');
     await p.click('[data-a="profilo-visibile"]'); await attendi(p, 600);
     vero((await api(p, 'io_profilo')).visibile === true, 'di nuovo visibile');
-    vero(/Sono una B/.test(await T(p, '.io-ruolo')) && !(await p.$('#lista-scartati')), 'il profilo dice «Sono una B»; niente «persone a cui hai detto no»');
+    vero(/Fatti trovare: più il profilo è completo, più richieste riceverai/.test(await T(p, '.io-ruolo')) && !/\b[AB]\b/.test(await T(p, '.io-ruolo')) && !(await p.$('#lista-scartati')), 'in alto nel profilo: «Fatti trovare…», senza A o B; niente «persone a cui hai detto no»');
     // la vetrina della B
     await vai(p, '#scopri'); await attendi(p, 500);
     vero((await hash(p)) === '#vetrina', 'una B che va in Scopri arriva alla sua vetrina');
@@ -605,7 +605,7 @@ async function parteA(b) {
     const vt = await api(p, 'la_mia_vetrina');
     vero((await c(p, '.piu-cercate li')) === vt.piu_cercate.length && vt.piu_cercate.length > 0 && (await c(p, '.piu-cercate li.mio')) === vt.piu_cercate.filter((x) => x.mio).length,
       'la vetrina mostra cosa cercano di più le A, segnando quello che Giulia ha già');
-    vero(new RegExp('^' + vt.preferiti + '\\s*A ti hanno tra i preferiti').test(await T(p, '.tessere-numeri .tessera-numero')), 'e quante A l\'hanno tra i preferiti: ' + vt.preferiti);
+    vero(new RegExp('^' + vt.preferiti + '\\s*persone ti hanno tra i preferiti').test(await T(p, '.tessere-numeri .tessera-numero')), 'e quante A l\'hanno tra i preferiti: ' + vt.preferiti);
     vero(/Il tuo profilo · \d+%/.test(await T(p, '.vetrina-completo h2')) && !!(await p.$('.vetrina-completo a[href="#modifica"]')), 'quanto è completo il profilo, con il tasto per completarlo');
     await foto(p, 'a12b-vetrina');
     // scartati e preferiti: sono cose delle A (Marco)
@@ -707,7 +707,7 @@ async function parteA(b) {
     await sblocca(p);
     vero((await hash(p)) === '#vetrina' && (await api(p, 'io_profilo')).nome === 'Prova', 'rientra con nome d\'arte (maiuscole o minuscole) e password');
     await vai(p, '#modifica');
-    vero(!(await p.$('input[name=ruolo]')) && /Sono una B/.test(await T(p, '.ruolo-fisso')), 'A o B non si cambia più');
+    vero(!(await p.$('input[name=ruolo]')) && /Fatti trovare/.test(await T(p, '.ruolo-fisso')), 'una volta scelto non si cambia più (e si legge solo «Fatti trovare…»)');
     await entra(p, 'Marco');
     vero((await api(p, 'cerca_profili', { p_valori: [3], p_limite: 50 })).some((x) => x.nome === 'Prova'), 'Marco (una A), cercando «Altro», trova la nuova B');
     senzaErrori(p, 'nuovo profilo');

@@ -56,7 +56,7 @@
     if (elenco.length && !tutte.length) return '<p class="nota centro">Nessun contatto si chiama «' + A.esc(cerca.trim()) + '».</p>';
     if (!elenco.length) {
       return app.io && app.io.ruolo === 'b'
-        ? A.vuoto('chat', 'Ancora nessuna chat', 'Quando una A ti scrive, la richiesta arriva qui. Intanto cura la tua vetrina: più è completa, più ti trovano.',
+        ? A.vuoto('chat', 'Ancora nessuna chat', 'Quando qualcuno ti scrive, la richiesta arriva qui. Intanto cura la tua vetrina: più è completa, più ti trovano.',
           '<a class="bottone primario" href="#vetrina">' + A.icona('stella') + 'Vai alla vetrina</a>')
         : A.vuoto('chat', 'Ancora nessuna chat', 'Apri un profilo in Scopri e chiedi di chattare. Quando qualcuno ti risponde, la chat arriva qui.',
           '<a class="bottone primario" href="#scopri">' + A.icona('scopri') + 'Vai a Scopri</a>');
