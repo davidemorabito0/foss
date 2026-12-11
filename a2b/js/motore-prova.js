@@ -1,0 +1,814 @@
+/* A2B · motore della modalità prova
+ *
+ * Fa nel browser, con dati finti, quello che il database fa su Supabase (sql/a2b.sql):
+ * stesse funzioni, stessi parametri, stesse risposte, stessi errori.
+ * Se cambi una regola qui, cambiala anche nel file SQL (e viceversa): le prove in test/
+ * fanno girare lo stesso copione sui due e confrontano ogni singola risposta.
+ */
+(function (radice) {
+  'use strict';
+
+  const CHIAVE = 'a2b_prova_v1';
+  const SPAZI = /^[ \t\r\n]+|[ \t\r\n]+$/g;
+
+  function Errore(msg) { const e = new Error(msg); e.a2b = true; return e; }
+  const trim = (s) => (s == null ? '' : String(s)).replace(SPAZI, '');
+  const lung = (s) => Array.from(s).length;
+  const perOrdine = (x, y) => x.ordine - y.ordine || x.id - y.id;
+  const copia = (x) => (x === undefined ? null : JSON.parse(JSON.stringify(x)));
+
+  function uuid() {
+    if (radice.crypto && radice.crypto.randomUUID) return radice.crypto.randomUUID();
+    let s = '';
+    for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);
+    return s.slice(0, 8) + '-' + s.slice(8, 12) + '-4' + s.slice(13, 16) + '-a' + s.slice(17, 20) + '-' + s.slice(20);
+  }
+
+  function vuoto() {
+    return {
+      versione: 1,
+      seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0 },
+      utenti: [], admin: [], profili: {}, filtri: [], valori: [], pf: [],
+      scelte: [], valutazioni: [], blocchi: [], chat: [], messaggi: [], letture: [], avvisi: []
+    };
+  }
+
+  function filtroBase(db) {
+    if (db.filtri.length) return;
+    const f = { id: ++db.seq.filtro, nome: 'Genere', domanda: 'Tu sei', tipo: 'singolo', obbligatorio: true, ordine: 0, attivo: true };
+    db.filtri.push(f);
+    [['Antonio', 'maschio'], ['Silvia', 'femmina'], ['Andrea', 'altro']].forEach(function (x, i) {
+      db.valori.push({ id: ++db.seq.valore, filtro_id: f.id, nome: x[0], descrizione: x[1], ordine: i, attivo: true });
+    });
+  }
+
+  function crea(opz) {
+    opz = opz || {};
+    let ultimo = 0;
+    const orologio = opz.ora || function () {
+      const t = Math.max(Date.now(), ultimo + 1);
+      ultimo = t;
+      return new Date(t).toISOString();
+    };
+    const archivio = opz.archivio || null;
+    let db = null;
+    let chi = null;   // auth.uid() della chiamata in corso
+    let T = null;     // now() della chiamata in corso
+
+    function nuovoDb() {
+      const d = vuoto();
+      filtroBase(d);
+      if (opz.semina && Motore.semina) Motore.semina(d, aiutiSemina());
+      return d;
+    }
+    function carica() {
+      if (archivio) {
+        try {
+          const s = archivio.leggi(CHIAVE);
+          if (s) { const d = JSON.parse(s); if (d && d.versione === 1) return d; }
+        } catch (e) { /* archivio illeggibile: si riparte */ }
+      }
+      // niente di salvato: si crea il mondo di prova e lo si salva SUBITO,
+      // così le altre schede aperte trovano le stesse persone
+      const d = nuovoDb();
+      if (archivio) { try { archivio.scrivi(CHIAVE, JSON.stringify(d)); } catch (e) { /* spazio esaurito */ } }
+      return d;
+    }
+    function salva(testo) {
+      if (!archivio) return true;
+      try { archivio.scrivi(CHIAVE, testo || JSON.stringify(db)); return true; } catch (e) { return false; }
+    }
+    db = carica();
+
+    /* ---------- piccoli aiuti ---------- */
+    const eAdmin = (u) => db.admin.indexOf(u) >= 0;
+    const profilo = (id) => (id && Object.prototype.hasOwnProperty.call(db.profili, id) ? db.profili[id] : null);
+    const valore = (id) => db.valori.find((v) => v.id === id) || null;
+    const filtro = (id) => db.filtri.find((f) => f.id === id) || null;
+    const valoreAttivo = (id) => { const v = valore(id); return !!(v && v.attivo && filtro(v.filtro_id) && filtro(v.filtro_id).attivo); };
+    const haBloccato = (a, b) => db.blocchi.some((x) => x.autore === a && x.bloccato === b);
+    const chatTra = (a, b) => db.chat.find((c) => (c.da === a && c.a === b) || (c.da === b && c.a === a)) || null;
+    const altro = (c, viewer) => (c.da === viewer ? c.a : c.da);
+    const valoriDi = (p) => db.pf.filter((x) => x[0] === p).map((x) => x[1]).sort((a, b) => a - b);
+    const max = (a, b) => (a > b ? a : b);
+
+    function eta(d) {
+      if (!d) return null;
+      const x = d.split('-').map(Number);
+      const o = new Date();
+      let a = o.getFullYear() - x[0];
+      if (o.getMonth() + 1 < x[1] || (o.getMonth() + 1 === x[1] && o.getDate() < x[2])) a--;
+      return a;
+    }
+    function oggi() {
+      const o = new Date();
+      return o.getFullYear() + '-' + String(o.getMonth() + 1).padStart(2, '0') + '-' + String(o.getDate()).padStart(2, '0');
+    }
+    function menoAnni(giorno, anni) {
+      const x = giorno.split('-').map(Number);
+      const d = new Date(Date.UTC(x[0] - anni, x[1] - 1, x[2]));
+      if (d.getUTCMonth() !== x[1] - 1) d.setUTCDate(0); // 29 febbraio
+      return d.toISOString().slice(0, 10);
+    }
+    function dataValida(s) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+      const x = s.split('-').map(Number);
+      const d = new Date(Date.UTC(x[0], x[1] - 1, x[2]));
+      return d.getUTCFullYear() === x[0] && d.getUTCMonth() === x[1] - 1 && d.getUTCDate() === x[2];
+    }
+    const menoMinuti = (iso, m) => new Date(new Date(iso).getTime() - m * 60000).toISOString();
+    function fotoValida(x, u) {
+      if (typeof x !== 'string') return false;
+      if (/^gen:[a-z]+:\d{1,9}$/.test(x)) return true;
+      if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)) return true;
+      return x.indexOf(u + '/') === 0 && /^[A-Za-z0-9_-]{1,80}\.(jpg|jpeg|png|webp)$/.test(x.slice(u.length + 1));
+    }
+    function arrotonda(s, n) { return Math.floor((20 * s + n) / (2 * n)) / 10; }
+
+    /* ---------- chi sta guardando (interno.io) ---------- */
+    function io(p_come) {
+      const u = chi;
+      if (!u) throw Errore('Devi accedere per continuare');
+      if (p_come != null && p_come !== u) {
+        if (!eAdmin(u)) throw Errore('Non autorizzato');
+        if (!profilo(p_come)) throw Errore('Profilo non trovato');
+        return p_come;
+      }
+      const r = profilo(u);
+      if (r && r.sospeso) throw Errore('Il tuo account è sospeso');
+      return u;
+    }
+    function ioCompleto() {
+      const u = io(null);
+      const r = profilo(u);
+      if (!r || !r.completo) throw Errore('Completa prima il tuo profilo');
+      return u;
+    }
+    function soloAdmin() {
+      if (!chi || !eAdmin(chi)) throw Errore('Non autorizzato');
+      return chi;
+    }
+
+    /* ---------- schede e valutazioni ---------- */
+    function valutazione(p) {
+      let s = 0, n = 0;
+      for (const v of db.valutazioni) if (v.destinatario === p) { s += v.voto; n++; }
+      return { media: n ? arrotonda(s, n) : null, numero: n };
+    }
+    function scheda(p, viewer) {
+      const r = profilo(p);
+      if (!r) return null;
+      return {
+        id: r.id, nome: r.nome, eta: eta(r.nascita), foto: r.foto.slice(), descrizione: r.descrizione,
+        valori: valoriDi(r.id), valutazione: r.id === viewer ? null : valutazione(r.id)
+      };
+    }
+    const piuRecenti = (x, y) => (x.aggiornato_il < y.aggiornato_il ? 1 : x.aggiornato_il > y.aggiornato_il ? -1 : y.id - x.id);
+    const commentoJson = (w, viewer) => ({ id: w.id, voto: w.voto, commento: w.commento, data: w.aggiornato_il, mio: viewer == null ? null : w.autore === viewer });
+    function riepilogo(p, viewer) {
+      const tutte = db.valutazioni.filter((v) => v.destinatario === p);
+      const s = tutte.reduce((a, v) => a + v.voto, 0), n = tutte.length;
+      const fasce = [0, 0, 0, 0, 0];
+      tutte.forEach((v) => { fasce[v.voto >= 9 ? 0 : v.voto >= 7 ? 1 : v.voto >= 5 ? 2 : v.voto >= 3 ? 3 : 4]++; });
+      const conTesto = tutte.filter((v) => v.commento !== '').sort(piuRecenti);
+      return {
+        media: n ? arrotonda(s, n) : null, numero: n, fasce: fasce, commenti: conTesto.length,
+        ultimi: conTesto.slice(0, 5).map((w) => commentoJson(w, viewer))
+      };
+    }
+    function chatVista(c, viewer) {
+      const bloccata = haBloccato(viewer, altro(c, viewer));
+      return {
+        id: c.id, direzione: c.da === viewer ? 'inviata' : 'ricevuta', stato: bloccata ? 'bloccata' : c.stato,
+        puo_scrivere: bloccata ? false : c.stato === 'attiva' ? true : c.da !== viewer, creata_il: c.creata_il
+      };
+    }
+    function candidati(u, valori) {
+      const gruppi = {};
+      for (const id of (valori || [])) {
+        if (id == null || !valoreAttivo(id)) continue;
+        const fid = valore(id).filtro_id;
+        (gruppi[fid] = gruppi[fid] || []).push(id);
+      }
+      const insiemi = Object.keys(gruppi).map((k) => gruppi[k]);
+      return Object.keys(db.profili).map((k) => db.profili[k]).filter((p) =>
+        p.id !== u && p.completo && p.visibile && !p.sospeso &&
+        !db.scelte.some((s) => s.autore === u && s.destinatario === p.id) &&
+        !haBloccato(u, p.id) && !chatTra(u, p.id) &&
+        insiemi.every((ids) => ids.some((id) => db.pf.some((x) => x[0] === p.id && x[1] === id)))
+      ).sort((x, y) => (x.ultimo_accesso < y.ultimo_accesso ? 1 : x.ultimo_accesso > y.ultimo_accesso ? -1 : (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)));
+    }
+    function avvisa(utente, tipo, chatId) {
+      const limite = menoMinuti(T, 2 * 24 * 60);
+      db.avvisi = db.avvisi.filter((a) => !(a.utente === utente && a.creato_il < limite));
+      db.avvisi.push({ id: ++db.seq.avviso, utente: utente, tipo: tipo, chat_id: chatId, creato_il: T });
+    }
+    function leggiFino(chatId, utente, quando) {
+      const l = db.letture.find((x) => x.chat_id === chatId && x.utente === utente);
+      if (l) l.letto_fino = max(l.letto_fino, quando);
+      else db.letture.push({ chat_id: chatId, utente: utente, letto_fino: quando });
+    }
+    function togliChat(id) {
+      db.chat = db.chat.filter((c) => c.id !== id);
+      db.messaggi = db.messaggi.filter((m) => m.chat_id !== id);
+      db.letture = db.letture.filter((l) => l.chat_id !== id);
+      db.avvisi = db.avvisi.filter((a) => a.chat_id !== id);
+    }
+    function togliProfilo(u) {
+      db.chat.filter((c) => c.da === u || c.a === u).forEach((c) => togliChat(c.id));
+      delete db.profili[u];
+      db.pf = db.pf.filter((x) => x[0] !== u);
+      db.scelte = db.scelte.filter((s) => s.autore !== u && s.destinatario !== u);
+      db.valutazioni = db.valutazioni.filter((v) => v.autore !== u && v.destinatario !== u);
+      db.blocchi = db.blocchi.filter((b) => b.autore !== u && b.bloccato !== u);
+      db.messaggi = db.messaggi.filter((m) => m.autore !== u);
+      db.letture = db.letture.filter((l) => l.utente !== u);
+    }
+    function adminChatRiga(c) {
+      const msg = db.messaggi.filter((m) => m.chat_id === c.id);
+      const bl = db.blocchi.filter((b) => (b.autore === c.da && b.bloccato === c.a) || (b.autore === c.a && b.bloccato === c.da))
+        .sort((x, y) => (x.creato_il < y.creato_il ? -1 : x.creato_il > y.creato_il ? 1 : 0));
+      return {
+        id: c.id,
+        da: { id: c.da, nome: profilo(c.da) ? profilo(c.da).nome : null },
+        a: { id: c.a, nome: profilo(c.a) ? profilo(c.a).nome : null },
+        stato: c.stato,
+        bloccata_da: bl.map((b) => b.autore),
+        creata_il: c.creata_il,
+        accettata_il: c.accettata_il,
+        messaggi: msg.length,
+        nascosti: msg.filter((m) => m.nascosto).length,
+        ultimo_il: msg.reduce((a, m) => max(a, m.creato_il), '') || c.creata_il
+      };
+    }
+    const bloccoTra = (c) => db.blocchi.some((b) => (b.autore === c.da && b.bloccato === c.a) || (b.autore === c.a && b.bloccato === c.da));
+    const limita = (x, def, alto) => Math.min(Math.max(x == null ? def : x, 1), alto);
+    const scosta = (x) => Math.max(x == null ? 0 : x, 0);
+
+    /* ---------- le funzioni (stessi nomi del database) ---------- */
+    const F = {};
+
+    F.io_profilo = function (p) {
+      const u = io(p.p_come);
+      const r = profilo(u);
+      if (p.p_come == null && r && r.ultimo_accesso < menoMinuti(T, 2)) r.ultimo_accesso = T;
+      if (!r) {
+        return { id: u, completo: false, admin: eAdmin(u), nome: '', nascita: null, eta: null, descrizione: '', foto: [], valori: [], ricerca: [], visibile: true };
+      }
+      return {
+        id: r.id, completo: r.completo, admin: eAdmin(u), nome: r.nome, nascita: r.nascita, eta: eta(r.nascita),
+        descrizione: r.descrizione, foto: r.foto.slice(), valori: valoriDi(u), ricerca: r.ricerca.slice(), visibile: r.visibile
+      };
+    };
+
+    F.elenco_filtri = function () {
+      io(null);
+      return db.filtri.filter((f) => f.attivo).sort(perOrdine).map((f) => ({
+        id: f.id, nome: f.nome, domanda: f.domanda, tipo: f.tipo, obbligatorio: f.obbligatorio,
+        valori: db.valori.filter((v) => v.filtro_id === f.id && v.attivo).sort(perOrdine)
+          .map((v) => ({ id: v.id, nome: v.nome, descrizione: v.descrizione }))
+      }));
+    };
+
+    F.salva_profilo = function (p) {
+      const u = io(null);
+      const nome = trim(p.p_nome), descr = trim(p.p_descrizione);
+      const foto = p.p_foto == null ? [] : p.p_foto;
+      const valori = p.p_valori == null ? [] : p.p_valori;
+      if (lung(nome) < 1 || lung(nome) > 40) throw Errore('Il nome deve avere da 1 a 40 caratteri');
+      if (!p.p_nascita || !dataValida(p.p_nascita) || p.p_nascita < '1900-01-01') throw Errore('Scrivi una data di nascita valida');
+      if (p.p_nascita > menoAnni(oggi(), 18)) throw Errore('Devi avere almeno 18 anni');
+      if (lung(descr) > 1000) throw Errore('La descrizione può avere al massimo 1000 caratteri');
+      if (foto.length > 6) throw Errore('Puoi mettere al massimo 6 foto');
+      if (foto.some((x) => !fotoValida(x, u))) throw Errore('Foto non valida');
+      if (valori.some((x) => x == null || !valoreAttivo(x))) throw Errore('Filtro non valido');
+      for (const f of db.filtri.filter((f) => f.attivo).sort(perOrdine)) {
+        const n = db.valori.filter((v) => v.filtro_id === f.id && valori.indexOf(v.id) >= 0).length;
+        if (f.tipo === 'singolo' && n > 1) throw Errore('Per «' + f.nome + '» puoi scegliere una sola voce');
+        if (f.obbligatorio && n === 0) throw Errore('Scegli una voce per «' + f.nome + '»');
+      }
+      let r = profilo(u);
+      if (!r) {
+        r = db.profili[u] = { id: u, nome: '', nascita: null, descrizione: '', foto: [], ricerca: [], visibile: true, sospeso: false, completo: false, creato_il: T, aggiornato_il: T, ultimo_accesso: T };
+      }
+      r.nome = nome; r.nascita = p.p_nascita; r.descrizione = descr; r.foto = foto.slice();
+      r.visibile = p.p_visibile == null ? true : !!p.p_visibile; r.completo = true; r.aggiornato_il = T;
+      db.pf = db.pf.filter((x) => x[0] !== u || valori.indexOf(x[1]) >= 0);
+      valori.forEach((x) => { if (!db.pf.some((y) => y[0] === u && y[1] === x)) db.pf.push([u, x]); });
+      return F.io_profilo({});
+    };
+
+    F.salva_ricerca = function (p) {
+      const u = io(null);
+      const r = profilo(u);
+      if (r) r.ricerca = Array.from(new Set((p.p_valori || []).filter((x) => x != null))).sort((a, b) => a - b);
+      return null;
+    };
+
+    F.cerca_profili = function (p) {
+      const u = io(p.p_come);
+      const escludi = p.p_escludi || [];
+      return candidati(u, p.p_valori).filter((x) => escludi.indexOf(x.id) < 0)
+        .slice(0, limita(p.p_limite, 20, 50)).map((x) => scheda(x.id, u));
+    };
+
+    F.conta_profili = function (p) {
+      const u = io(p.p_come);
+      return candidati(u, p.p_valori).length;
+    };
+
+    F.vedi_profilo = function (p) {
+      const u = io(p.p_come);
+      const r = profilo(p.p_id);
+      if (!r || !r.completo || (r.sospeso && p.p_id !== u && !(p.p_come == null && eAdmin(u)))) throw Errore('Profilo non trovato');
+      const res = scheda(p.p_id, u);
+      res.e_me = p.p_id === u;
+      if (p.p_id === u) {
+        res.valutazioni = null; res.mia_valutazione = null; res.scelta = null; res.bloccato_da_me = false; res.chat = null;
+        return res;
+      }
+      const c = chatTra(u, p.p_id);
+      const mia = db.valutazioni.find((v) => v.autore === u && v.destinatario === p.p_id);
+      const s = db.scelte.find((x) => x.autore === u && x.destinatario === p.p_id);
+      res.valutazioni = riepilogo(p.p_id, u);
+      res.mia_valutazione = mia ? { voto: mia.voto, commento: mia.commento, data: mia.aggiornato_il } : null;
+      res.scelta = s ? s.tipo : null;
+      res.bloccato_da_me = haBloccato(u, p.p_id);
+      res.chat = c ? chatVista(c, u) : null;
+      return res;
+    };
+
+    F.commenti_profilo = function (p) {
+      const u = io(p.p_come);
+      if (p.p_id === u) throw Errore('Le tue valutazioni le vedono solo gli altri');
+      const da = scosta(p.p_offset);
+      return db.valutazioni.filter((v) => v.destinatario === p.p_id && v.commento !== '').sort(piuRecenti)
+        .slice(da, da + limita(p.p_limite, 20, 100)).map((w) => commentoJson(w, u));
+    };
+
+    F.valuta = function (p) {
+      const u = ioCompleto();
+      if (p.p_id === u) throw Errore('Non puoi valutare il tuo profilo');
+      const voto = p.p_voto;
+      if (voto == null || !Number.isInteger(voto) || voto < 1 || voto > 10) throw Errore('Il voto va da 1 a 10');
+      const commento = trim(p.p_commento);
+      if (lung(commento) > 1000) throw Errore('Il commento può avere al massimo 1000 caratteri');
+      const d = profilo(p.p_id);
+      if (!d || !d.completo || d.sospeso) throw Errore('Profilo non trovato');
+      const nuovo = ++db.seq.valutazione; // come nel database: il numero si consuma anche quando si aggiorna
+      const v = db.valutazioni.find((x) => x.autore === u && x.destinatario === p.p_id);
+      if (v) { v.voto = voto; v.commento = commento; v.aggiornato_il = T; }
+      else db.valutazioni.push({ id: nuovo, autore: u, destinatario: p.p_id, voto: voto, commento: commento, creato_il: T, aggiornato_il: T });
+      return { voto: voto, commento: commento };
+    };
+
+    F.togli_valutazione = function (p) {
+      const u = io(null);
+      db.valutazioni = db.valutazioni.filter((v) => !(v.autore === u && v.destinatario === p.p_id));
+      return null;
+    };
+
+    F.scegli = function (p) {
+      const u = ioCompleto();
+      if (p.p_tipo !== 'preferito' && p.p_tipo !== 'scartato') throw Errore('Scelta non valida');
+      if (p.p_id === u) throw Errore('Non puoi scegliere il tuo profilo');
+      const d = profilo(p.p_id);
+      if (!d || !d.completo) throw Errore('Profilo non trovato');
+      const s = db.scelte.find((x) => x.autore === u && x.destinatario === p.p_id);
+      if (s) { s.tipo = p.p_tipo; s.creato_il = T; }
+      else db.scelte.push({ autore: u, destinatario: p.p_id, tipo: p.p_tipo, creato_il: T });
+      return null;
+    };
+
+    F.annulla_scelta = function (p) {
+      const u = io(null);
+      db.scelte = db.scelte.filter((s) => !(s.autore === u && s.destinatario === p.p_id));
+      return null;
+    };
+
+    function scelti(u, tipo) {
+      return db.scelte.filter((s) => s.autore === u && s.tipo === tipo && profilo(s.destinatario) && profilo(s.destinatario).completo && !profilo(s.destinatario).sospeso &&
+          !haBloccato(u, s.destinatario))
+        .sort((x, y) => (x.creato_il < y.creato_il ? 1 : x.creato_il > y.creato_il ? -1 : (x.destinatario < y.destinatario ? -1 : 1)))
+        .map((s) => Object.assign(scheda(s.destinatario, u), { scelto_il: s.creato_il }));
+    }
+    F.i_miei_preferiti = function (p) { return scelti(io(p.p_come), 'preferito'); };
+    F.i_miei_scartati = function (p) { return scelti(io(p.p_come), 'scartato'); };
+
+    F.richiedi_chat = function (p) {
+      const u = ioCompleto();
+      const t = trim(p.p_testo);
+      if (p.p_id === u) throw Errore('Non puoi scrivere al tuo profilo');
+      if (lung(t) > 2000) throw Errore('Il messaggio può avere al massimo 2000 caratteri');
+      const d = profilo(p.p_id);
+      if (!d || !d.completo || d.sospeso) throw Errore('Profilo non trovato');
+      if (haBloccato(u, p.p_id)) throw Errore('Hai bloccato questa persona: sbloccala per scriverle');
+      let c = chatTra(u, p.p_id);
+      if (c) {
+        if (c.stato === 'in_attesa' && c.da === p.p_id) {
+          F.accetta_chat({ p_chat: c.id });
+          if (t !== '') F.scrivi({ p_chat: c.id, p_testo: t });
+        } else if (c.stato === 'attiva' && t !== '') {
+          F.scrivi({ p_chat: c.id, p_testo: t });
+        }
+        return { chat_id: c.id };
+      }
+      const muto = haBloccato(p.p_id, u);
+      c = { id: ++db.seq.chat, da: u, a: p.p_id, stato: 'in_attesa', creata_il: T, accettata_il: null };
+      db.chat.push(c);
+      if (t !== '') db.messaggi.push({ id: ++db.seq.messaggio, chat_id: c.id, autore: u, testo: t, nascosto: muto, creato_il: T });
+      db.letture.push({ chat_id: c.id, utente: u, letto_fino: T });
+      if (!muto) avvisa(p.p_id, 'richiesta', c.id);
+      return { chat_id: c.id };
+    };
+
+    F.accetta_chat = function (p) {
+      const u = ioCompleto();
+      const c = db.chat.find((x) => x.id === p.p_chat && x.a === u);
+      if (!c) throw Errore('Chat non trovata');
+      if (haBloccato(u, c.da)) throw Errore('Hai bloccato questa persona: sbloccala per scriverle');
+      if (c.stato === 'in_attesa') {
+        c.stato = 'attiva'; c.accettata_il = T;
+        if (!haBloccato(c.da, u)) avvisa(c.da, 'accettata', c.id);
+      }
+      return chatVista(c, u);
+    };
+
+    F.scrivi = function (p) {
+      const u = ioCompleto();
+      const t = trim(p.p_testo);
+      if (t === '') throw Errore('Il messaggio è vuoto');
+      if (lung(t) > 2000) throw Errore('Il messaggio può avere al massimo 2000 caratteri');
+      const c = db.chat.find((x) => x.id === p.p_chat && (x.da === u || x.a === u));
+      if (!c) throw Errore('Chat non trovata');
+      const o = altro(c, u);
+      if (haBloccato(u, o)) throw Errore('Hai bloccato questa persona: sbloccala per scriverle');
+      if (profilo(o) && profilo(o).sospeso) throw Errore('Chat non trovata');
+      if (c.stato === 'in_attesa') {
+        if (c.da === u) throw Errore('Aspetta la risposta: potrai scrivere di nuovo quando accetta la richiesta');
+        c.stato = 'attiva'; c.accettata_il = T;
+      }
+      const muto = haBloccato(o, u);
+      const m = { id: ++db.seq.messaggio, chat_id: c.id, autore: u, testo: t, nascosto: muto, creato_il: T };
+      db.messaggi.push(m);
+      leggiFino(c.id, u, T);
+      if (!muto) avvisa(o, 'messaggio', c.id);
+      return { id: m.id, mio: true, testo: m.testo, creato_il: m.creato_il, letto: false };
+    };
+
+    F.segna_letta = function (p) {
+      const u = io(null);
+      if (!db.chat.some((c) => c.id === p.p_chat && (c.da === u || c.a === u))) throw Errore('Chat non trovata');
+      leggiFino(p.p_chat, u, T);
+      return null;
+    };
+
+    F.annulla_richiesta = function (p) {
+      const u = io(null);
+      const c = db.chat.find((x) => x.id === p.p_chat && x.da === u && x.stato === 'in_attesa');
+      if (!c) throw Errore('Richiesta non trovata');
+      togliChat(c.id);
+      return null;
+    };
+
+    function visibili(c, u) {
+      return db.messaggi.filter((m) => m.chat_id === c.id && (m.autore === u || !m.nascosto)).sort((x, y) => x.id - y.id);
+    }
+
+    F.le_mie_chat = function (p) {
+      const u = io(p.p_come);
+      return db.chat.filter((c) => {
+        if (c.da !== u && c.a !== u) return false;
+        const o = profilo(altro(c, u));
+        return o && !o.sospeso && !haBloccato(u, o.id);
+      }).map((c) => {
+        const vis = visibili(c, u);
+        const m = vis.length ? vis[vis.length - 1] : null;
+        const l = db.letture.find((x) => x.chat_id === c.id && x.utente === u);
+        const fino = l ? l.letto_fino : '';
+        const j = chatVista(c, u);
+        j.altro = scheda(altro(c, u), u);
+        j.ultimo = m ? { testo: m.testo, mio: m.autore === u, creato_il: m.creato_il } : null;
+        j.non_letti = db.messaggi.filter((n) => n.chat_id === c.id && n.autore !== u && !n.nascosto && n.creato_il > fino).length;
+        j.aggiornata_il = m ? m.creato_il : c.creata_il;
+        return j;
+      }).sort((x, y) => (x.aggiornata_il < y.aggiornata_il ? 1 : x.aggiornata_il > y.aggiornata_il ? -1 : y.id - x.id));
+    };
+
+    F.apri_chat = function (p) {
+      const u = io(p.p_come);
+      const c = db.chat.find((x) => x.id === p.p_chat && (x.da === u || x.a === u));
+      if (!c) throw Errore('Chat non trovata');
+      const o = altro(c, u);
+      if (profilo(o) && profilo(o).sospeso) throw Errore('Chat non trovata');
+      const l = db.letture.find((x) => x.chat_id === c.id && x.utente === o);
+      const lettoAltro = l ? l.letto_fino : null;
+      const prima = visibili(c, u).filter((m) => p.p_prima_di == null || m.id < p.p_prima_di);
+      const pagina = prima.slice(Math.max(prima.length - 60, 0));
+      const j = chatVista(c, u);
+      j.altro = scheda(o, u);
+      j.altri_prima = prima.length > 60;
+      j.messaggi = pagina.map((m) => ({
+        id: m.id, mio: m.autore === u, testo: m.testo, creato_il: m.creato_il,
+        letto: m.autore === u && c.stato === 'attiva' && !m.nascosto && lettoAltro != null && lettoAltro >= m.creato_il
+      }));
+      return j;
+    };
+
+    F.blocca = function (p) {
+      const u = ioCompleto();
+      if (p.p_id === u) throw Errore('Non puoi bloccare il tuo profilo');
+      if (!profilo(p.p_id)) throw Errore('Profilo non trovato');
+      if (!haBloccato(u, p.p_id)) db.blocchi.push({ autore: u, bloccato: p.p_id, creato_il: T });
+      return null;
+    };
+
+    F.sblocca = function (p) {
+      const u = io(null);
+      db.blocchi = db.blocchi.filter((b) => !(b.autore === u && b.bloccato === p.p_id));
+      return null;
+    };
+
+    F.i_miei_bloccati = function (p) {
+      const u = io(p.p_come);
+      return db.blocchi.filter((b) => b.autore === u && profilo(b.bloccato))
+        .sort((x, y) => (x.creato_il < y.creato_il ? 1 : x.creato_il > y.creato_il ? -1 : (x.bloccato < y.bloccato ? -1 : 1)))
+        .map((b) => Object.assign(scheda(b.bloccato, u), { bloccato_il: b.creato_il }));
+    };
+
+    F.elimina_account = function () {
+      const u = chi;
+      if (!u) throw Errore('Devi accedere per continuare');
+      togliProfilo(u);
+      db.utenti = db.utenti.filter((x) => x.id !== u);
+      db.admin = db.admin.filter((x) => x !== u);
+      db.avvisi = db.avvisi.filter((a) => a.utente !== u);
+      return null;
+    };
+
+    /* ---------- amministratore ---------- */
+    F.admin_riepilogo = function () {
+      soloAdmin();
+      const prof = Object.keys(db.profili).map((k) => db.profili[k]);
+      const tot = db.valutazioni.reduce((a, v) => a + v.voto, 0);
+      return {
+        utenti: db.utenti.length,
+        profili: prof.filter((x) => x.completo).length,
+        sospesi: prof.filter((x) => x.sospeso).length,
+        in_pausa: prof.filter((x) => x.completo && !x.visibile).length,
+        valutazioni: db.valutazioni.length,
+        media: db.valutazioni.length ? arrotonda(tot, db.valutazioni.length) : null,
+        commenti: db.valutazioni.filter((v) => v.commento !== '').length,
+        chat_attive: db.chat.filter((c) => c.stato === 'attiva').length,
+        richieste: db.chat.filter((c) => c.stato === 'in_attesa').length,
+        blocchi: db.blocchi.length,
+        messaggi: db.messaggi.length,
+        nascosti: db.messaggi.filter((m) => m.nascosto).length,
+        preferiti: db.scelte.filter((s) => s.tipo === 'preferito').length,
+        scartati: db.scelte.filter((s) => s.tipo === 'scartato').length
+      };
+    };
+
+    F.admin_utenti = function (p) {
+      soloAdmin();
+      const q = trim(p.p_cerca).toLowerCase();
+      const tutti = db.utenti.filter((au) => {
+        const r = profilo(au.id);
+        return ((r ? r.nome : '') + ' ' + (au.email || '')).toLowerCase().indexOf(q) >= 0;
+      }).sort((x, y) => (x.created_at < y.created_at ? 1 : x.created_at > y.created_at ? -1 : (x.id < y.id ? -1 : 1)));
+      const da = scosta(p.p_offset);
+      return {
+        totale: tutti.length,
+        elenco: tutti.slice(da, da + limita(p.p_limite, 50, 200)).map((au) => {
+          const r = profilo(au.id);
+          return {
+            id: au.id, email: au.email, nome: r ? r.nome : '', eta: r ? eta(r.nascita) : null, foto: r ? r.foto.slice() : [],
+            completo: r ? r.completo : false, visibile: r ? r.visibile : true, sospeso: r ? r.sospeso : false, admin: eAdmin(au.id),
+            valori: valoriDi(au.id), valutazione: valutazione(au.id), creato_il: au.created_at, ultimo_accesso: r ? r.ultimo_accesso : null
+          };
+        })
+      };
+    };
+
+    F.admin_utente = function (p) {
+      soloAdmin();
+      const au = db.utenti.find((x) => x.id === p.p_id);
+      if (!au) throw Errore('Utente non trovato');
+      const r = profilo(p.p_id);
+      const nome = (id) => (profilo(id) ? profilo(id).nome : null);
+      const data = (x, y) => (x.creato_il < y.creato_il ? 1 : x.creato_il > y.creato_il ? -1 : 0);
+      return {
+        id: p.p_id, email: au.email, admin: eAdmin(p.p_id),
+        profilo: r ? {
+          nome: r.nome, nascita: r.nascita, eta: eta(r.nascita), descrizione: r.descrizione, foto: r.foto.slice(), valori: valoriDi(r.id),
+          visibile: r.visibile, sospeso: r.sospeso, completo: r.completo, creato_il: r.creato_il, ultimo_accesso: r.ultimo_accesso
+        } : null,
+        valutazione: riepilogo(p.p_id, null),
+        ricevute: db.valutazioni.filter((v) => v.destinatario === p.p_id && profilo(v.autore)).sort(piuRecenti)
+          .map((v) => ({ id: v.id, voto: v.voto, commento: v.commento, data: v.aggiornato_il, autore: { id: v.autore, nome: nome(v.autore) } })),
+        date: db.valutazioni.filter((v) => v.autore === p.p_id && profilo(v.destinatario)).sort(piuRecenti)
+          .map((v) => ({ id: v.id, voto: v.voto, commento: v.commento, data: v.aggiornato_il, destinatario: { id: v.destinatario, nome: nome(v.destinatario) } })),
+        chat: db.chat.filter((c) => c.da === p.p_id || c.a === p.p_id)
+          .sort((x, y) => (x.creata_il < y.creata_il ? 1 : x.creata_il > y.creata_il ? -1 : y.id - x.id)).map(adminChatRiga),
+        blocchi_fatti: db.blocchi.filter((b) => b.autore === p.p_id && profilo(b.bloccato)).sort(data)
+          .map((b) => ({ id: b.bloccato, nome: nome(b.bloccato), data: b.creato_il })),
+        blocchi_ricevuti: db.blocchi.filter((b) => b.bloccato === p.p_id && profilo(b.autore)).sort(data)
+          .map((b) => ({ id: b.autore, nome: nome(b.autore), data: b.creato_il })),
+        preferiti: db.scelte.filter((s) => s.autore === p.p_id && s.tipo === 'preferito').length,
+        scartati: db.scelte.filter((s) => s.autore === p.p_id && s.tipo === 'scartato').length,
+        piace_a: db.scelte.filter((s) => s.destinatario === p.p_id && s.tipo === 'preferito').length,
+        scartato_da: db.scelte.filter((s) => s.destinatario === p.p_id && s.tipo === 'scartato').length
+      };
+    };
+
+    F.admin_elenco_chat = function (p) {
+      soloAdmin();
+      const st = p.p_stato || '';
+      const da = scosta(p.p_offset);
+      return db.chat.filter((c) => st === '' || (st === 'bloccata' && bloccoTra(c)) ||
+        ((st === 'in_attesa' || st === 'attiva') && c.stato === st && !bloccoTra(c)))
+        .map(adminChatRiga)
+        .sort((x, y) => (x.ultimo_il < y.ultimo_il ? 1 : x.ultimo_il > y.ultimo_il ? -1 : y.id - x.id))
+        .slice(da, da + limita(p.p_limite, 50, 200));
+    };
+
+    F.admin_chat = function (p) {
+      soloAdmin();
+      const c = db.chat.find((x) => x.id === p.p_chat);
+      if (!c) throw Errore('Chat non trovata');
+      const j = adminChatRiga(c);
+      j.messaggi = db.messaggi.filter((m) => m.chat_id === c.id).sort((x, y) => x.id - y.id)
+        .map((m) => ({ id: m.id, autore: m.autore, testo: m.testo, creato_il: m.creato_il, nascosto: m.nascosto }));
+      return j;
+    };
+
+    F.admin_elenco_valutazioni = function (p) {
+      soloAdmin();
+      const da = scosta(p.p_offset);
+      return {
+        totale: db.valutazioni.length,
+        elenco: db.valutazioni.slice().sort(piuRecenti).slice(da, da + limita(p.p_limite, 50, 200))
+          .filter((v) => profilo(v.autore) && profilo(v.destinatario))
+          .map((v) => ({
+            id: v.id, voto: v.voto, commento: v.commento, data: v.aggiornato_il,
+            autore: { id: v.autore, nome: profilo(v.autore).nome }, destinatario: { id: v.destinatario, nome: profilo(v.destinatario).nome }
+          }))
+      };
+    };
+
+    F.admin_elimina_valutazione = function (p) {
+      soloAdmin();
+      db.valutazioni = db.valutazioni.filter((v) => v.id !== p.p_id);
+      return null;
+    };
+
+    F.admin_sospendi = function (p) {
+      const u = soloAdmin();
+      if (p.p_id === u) throw Errore('Non puoi sospendere il tuo account');
+      const r = profilo(p.p_id);
+      if (!r) throw Errore('Profilo non trovato');
+      r.sospeso = !!p.p_sospeso;
+      return null;
+    };
+
+    F.admin_imposta_admin = function (p) {
+      const u = soloAdmin();
+      if (!db.utenti.some((x) => x.id === p.p_id)) throw Errore('Utente non trovato');
+      if (p.p_admin) { if (!eAdmin(p.p_id)) db.admin.push(p.p_id); }
+      else {
+        if (p.p_id === u) throw Errore("Non puoi togliere l'amministrazione al tuo account");
+        db.admin = db.admin.filter((x) => x !== p.p_id);
+      }
+      return null;
+    };
+
+    F.admin_filtri = function () {
+      soloAdmin();
+      return db.filtri.slice().sort(perOrdine).map((f) => ({
+        id: f.id, nome: f.nome, domanda: f.domanda, tipo: f.tipo, obbligatorio: f.obbligatorio, attivo: f.attivo, ordine: f.ordine,
+        valori: db.valori.filter((v) => v.filtro_id === f.id).sort(perOrdine).map((v) => ({
+          id: v.id, nome: v.nome, descrizione: v.descrizione, attivo: v.attivo, ordine: v.ordine,
+          persone: db.pf.filter((x) => x[1] === v.id).length
+        }))
+      }));
+    };
+
+    F.admin_salva_filtro = function (p) {
+      soloAdmin();
+      const nome = trim(p.p_nome), domanda = trim(p.p_domanda);
+      const tipo = p.p_tipo === undefined ? 'singolo' : p.p_tipo;
+      if (lung(nome) < 1 || lung(nome) > 40) throw Errore('Il nome del filtro deve avere da 1 a 40 caratteri');
+      if (lung(domanda) > 80) throw Errore('La domanda può avere al massimo 80 caratteri');
+      if (tipo !== 'singolo' && tipo !== 'multiplo') throw Errore('Tipo di filtro non valido');
+      const obb = !!p.p_obbligatorio, att = p.p_attivo == null ? true : !!p.p_attivo;
+      if (p.p_id == null) {
+        const f = { id: ++db.seq.filtro, nome: nome, domanda: domanda, tipo: tipo, obbligatorio: obb, attivo: att,
+          ordine: db.filtri.length ? Math.max.apply(null, db.filtri.map((x) => x.ordine)) + 1 : 0 };
+        db.filtri.push(f);
+        return f.id;
+      }
+      const f = filtro(p.p_id);
+      if (!f) throw Errore('Filtro non trovato');
+      f.nome = nome; f.domanda = domanda; f.tipo = tipo; f.obbligatorio = obb; f.attivo = att;
+      return f.id;
+    };
+
+    F.admin_salva_valore = function (p) {
+      soloAdmin();
+      const nome = trim(p.p_nome), descr = trim(p.p_descrizione);
+      if (lung(nome) < 1 || lung(nome) > 40) throw Errore('Il nome della voce deve avere da 1 a 40 caratteri');
+      if (lung(descr) > 80) throw Errore('La descrizione può avere al massimo 80 caratteri');
+      const att = p.p_attivo == null ? true : !!p.p_attivo;
+      if (p.p_id == null) {
+        if (!filtro(p.p_filtro)) throw Errore('Filtro non trovato');
+        const fratelli = db.valori.filter((x) => x.filtro_id === p.p_filtro);
+        const v = { id: ++db.seq.valore, filtro_id: p.p_filtro, nome: nome, descrizione: descr, attivo: att,
+          ordine: fratelli.length ? Math.max.apply(null, fratelli.map((x) => x.ordine)) + 1 : 0 };
+        db.valori.push(v);
+        return v.id;
+      }
+      const v = valore(p.p_id);
+      if (!v) throw Errore('Voce non trovata');
+      v.nome = nome; v.descrizione = descr; v.attivo = att;
+      return v.id;
+    };
+
+    F.admin_ordina_filtri = function (p) {
+      soloAdmin();
+      (p.p_ids || []).forEach((id, i) => { const f = filtro(id); if (f) f.ordine = i; });
+      return null;
+    };
+
+    F.admin_ordina_valori = function (p) {
+      soloAdmin();
+      (p.p_ids || []).forEach((id, i) => { const v = valore(id); if (v) v.ordine = i; });
+      return null;
+    };
+
+    F.admin_elimina_filtro = function (p) {
+      soloAdmin();
+      const ids = db.valori.filter((v) => v.filtro_id === p.p_id).map((v) => v.id);
+      db.filtri = db.filtri.filter((f) => f.id !== p.p_id);
+      db.valori = db.valori.filter((v) => v.filtro_id !== p.p_id);
+      db.pf = db.pf.filter((x) => ids.indexOf(x[1]) < 0);
+      return null;
+    };
+
+    F.admin_elimina_valore = function (p) {
+      soloAdmin();
+      db.valori = db.valori.filter((v) => v.id !== p.p_id);
+      db.pf = db.pf.filter((x) => x[1] !== p.p_id);
+      return null;
+    };
+
+    /* ---------- accesso dall'esterno ---------- */
+    function chiama(nome, parametri, utente) {
+      if (!Object.prototype.hasOwnProperty.call(F, nome)) throw Errore('Funzione sconosciuta: ' + nome);
+      const prima = JSON.stringify(db);
+      chi = utente || null;
+      T = orologio();
+      try {
+        const r = F[nome](parametri || {});
+        const dopo = JSON.stringify(db);
+        // si salva solo se è cambiato qualcosa (le letture non scrivono e non svegliano le altre schede)
+        if (dopo !== prima && !salva(dopo)) { /* spazio esaurito nel browser: i dati restano in memoria */ }
+        return copia(r);
+      } catch (e) {
+        db = JSON.parse(prima); // come una transazione: se qualcosa va storto non resta niente a metà
+        throw e;
+      } finally {
+        chi = null;
+      }
+    }
+
+    function nuovoUtente(email) {
+      const id = uuid();
+      db.utenti.push({ id: id, email: email || null, created_at: orologio() });
+      salva();
+      return id;
+    }
+
+    function aiutiSemina() {
+      return { uuid: uuid, filtroBase: filtroBase };
+    }
+
+    return {
+      chiama: chiama,
+      nuovoUtente: nuovoUtente,
+      rendiAdmin: function (id) { if (!eAdmin(id)) db.admin.push(id); salva(); },
+      utenti: function () {
+        return db.utenti.map((u) => {
+          const r = profilo(u.id);
+          return { id: u.id, email: u.email, nome: r ? r.nome : '', foto: r ? r.foto.slice() : [], valori: valoriDi(u.id), admin: eAdmin(u.id), completo: !!(r && r.completo) };
+        });
+      },
+      ricomincia: function () { db = nuovoDb(); salva(); },
+      ricarica: function () { db = carica(); },
+      funzioni: Object.keys(F)
+    };
+  }
+
+  const Motore = { crea: crea, CHIAVE: CHIAVE, semina: null };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Motore;
+  else radice.A2BMotore = Motore;
+})(typeof window !== 'undefined' ? window : globalThis);

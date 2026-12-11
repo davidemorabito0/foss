@@ -1,0 +1,262 @@
+// Il copione delle prove: gira uguale sul database (Postgres) e sul motore della modalità prova.
+// X = adattatore: nuovo(email) → id, rendiAdmin(id), chiama(id, funzione, parametri)
+// Ogni controllo dice in italiano cosa deve succedere: se fallisce, si legge subito cosa non va.
+
+export async function copione(X, vero) {
+  const errore = async (fai, regola, cosa) => {
+    try { await fai(); vero(false, cosa + ' (doveva dare errore)'); }
+    catch (e) { vero(regola.test(e.message), cosa + ' → «' + e.message + '»'); }
+  };
+  const stabile = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.keys(v).sort().reduce((o, kk) => { o[kk] = v[kk]; return o; }, {}) : v));
+  const ids = (lista) => lista.map((x) => x.id).sort().join();
+
+  const id = {};
+  for (const n of ['giulia', 'marco', 'sam', 'fede', 'luca', 'admin']) id[n] = await X.nuovo(n + '@prova.it');
+  await X.rendiAdmin(id.admin);
+  const come = (n) => (fn, p) => X.chiama(id[n], fn, p || {});
+  const g = come('giulia'), m = come('marco'), s = come('sam'), f = come('fede'), l = come('luca'), a = come('admin');
+
+  // ---------- filtri ----------
+  let filtri = await g('elenco_filtri');
+  vero(filtri.length === 1 && filtri[0].nome === 'Genere' && filtri[0].tipo === 'singolo' && filtri[0].obbligatorio === true,
+    'c\'è il filtro Genere, a scelta singola e obbligatorio');
+  vero(filtri[0].valori.map((v) => v.nome).join() === 'Antonio,Silvia,Andrea', 'le voci si chiamano Antonio, Silvia, Andrea');
+  vero(filtri[0].valori.map((v) => v.descrizione).join() === 'maschio,femmina,altro', 'con il significato accanto');
+  const [ANT, SIL, AND] = filtri[0].valori.map((v) => v.id);
+
+  // ---------- profilo ----------
+  let io = await g('io_profilo');
+  vero(io.completo === false && io.id === id.giulia && io.admin === false, 'appena registrata il profilo è da completare');
+  await errore(() => g('valuta', { p_id: id.marco, p_voto: 5 }), /Completa prima/, 'senza profilo completo non si valuta');
+  await errore(() => g('richiedi_chat', { p_id: id.marco }), /Completa prima/, 'né si scrive');
+  const base = { p_nome: 'Giulia', p_nascita: '1997-05-14', p_descrizione: 'Architetta', p_valori: [SIL] };
+  await errore(() => g('salva_profilo', { ...base, p_nascita: '2015-01-01' }), /18 anni/, 'chi ha meno di 18 anni non entra');
+  await errore(() => g('salva_profilo', { ...base, p_valori: [] }), /Scegli una voce per «Genere»/, 'il genere è obbligatorio');
+  await errore(() => g('salva_profilo', { ...base, p_valori: [SIL, AND] }), /una sola voce/, 'una sola voce di genere');
+  await errore(() => g('salva_profilo', { ...base, p_valori: [999] }), /Filtro non valido/, 'voci inesistenti rifiutate');
+  await errore(() => g('salva_profilo', { ...base, p_nome: '   ' }), /nome/, 'il nome non può essere vuoto');
+  await errore(() => g('salva_profilo', { ...base, p_foto: [id.marco + '/x.jpg'] }), /Foto non valida/, 'si usano solo foto della propria cartella');
+  io = await g('salva_profilo', { ...base, p_nome: '  Giulia ', p_foto: [id.giulia + '/a1.jpg', id.giulia + '/a2.jpg'] });
+  vero(io.completo && io.nome === 'Giulia' && io.valori.join() === String(SIL) && io.eta >= 29 && io.foto.length === 2, 'profilo di Giulia salvato');
+  vero(!('valutazione' in io) && !('valutazioni' in io), 'il proprio profilo non contiene valutazioni');
+  await m('salva_profilo', { p_nome: 'Marco', p_nascita: '1996-02-10', p_descrizione: 'Cuoco', p_valori: [ANT] });
+  await s('salva_profilo', { p_nome: 'Sam', p_nascita: '2000-09-01', p_valori: [AND] });
+  await f('salva_profilo', { p_nome: 'Fede', p_nascita: '1988-11-30', p_valori: [ANT] });
+  await l('salva_profilo', { p_nome: 'Luca', p_nascita: '1998-03-03', p_valori: [ANT], p_visibile: false });
+
+  // ---------- ricerca ----------
+  let r = await m('cerca_profili', { p_valori: [SIL] });
+  vero(ids(r) === id.giulia, 'Marco cerca «Silvia» e trova Giulia');
+  r = await m('cerca_profili', { p_valori: [SIL, AND] });
+  vero(ids(r) === [id.giulia, id.sam].sort().join(), 'Silvia oppure Andrea: Giulia e Sam');
+  r = await m('cerca_profili', { p_valori: [] });
+  vero(ids(r) === [id.giulia, id.sam, id.fede].sort().join(), 'senza filtri: tutti tranne sé stessi e chi è in pausa');
+  vero(r.every((x) => x.valutazione && x.valutazione.numero === 0 && x.valutazione.media === null), 'le schede portano la valutazione (ancora nessuna)');
+  vero(await m('conta_profili', { p_valori: [ANT] }) === 1, 'conta: un solo Antonio visibile (Luca è in pausa)');
+  r = await m('cerca_profili', { p_valori: [], p_escludi: [id.giulia] });
+  vero(!r.some((x) => x.id === id.giulia), 'chi è già nel mazzo non torna due volte');
+  r = await m('cerca_profili', { p_valori: [], p_limite: 1 });
+  vero(r.length === 1, 'si caricano a blocchi');
+  await l('salva_profilo', { p_nome: 'Luca', p_nascita: '1998-03-03', p_valori: [ANT], p_visibile: true });
+  await m('salva_ricerca', { p_valori: [SIL, AND, SIL] });
+  vero((await m('io_profilo')).ricerca.join() === [SIL, AND].sort((x, y) => x - y).join(), 'i filtri di ricerca restano salvati');
+
+  // ---------- valutazioni ----------
+  await errore(() => g('valuta', { p_id: id.giulia, p_voto: 10 }), /tuo profilo/, 'nessuno si valuta da solo');
+  await errore(() => m('valuta', { p_id: id.giulia, p_voto: 11 }), /da 1 a 10/, 'voto oltre 10 rifiutato');
+  await errore(() => m('valuta', { p_id: id.giulia, p_voto: 0 }), /da 1 a 10/, 'voto sotto 1 rifiutato');
+  await m('valuta', { p_id: id.giulia, p_voto: 8, p_commento: 'Simpatica' });
+  await s('valuta', { p_id: id.giulia, p_voto: 9 });
+  await f('valuta', { p_id: id.giulia, p_voto: 6, p_commento: 'Così così' });
+  await m('valuta', { p_id: id.giulia, p_voto: 7, p_commento: '  Puntuale e gentile  ' });
+  let vp = await l('vedi_profilo', { p_id: id.giulia });
+  vero(vp.valutazioni.numero === 3, 'una valutazione per persona: Marco ha cambiato la sua, non ne ha aggiunta una');
+  vero(vp.valutazioni.media === 7.3 && vp.valutazione.media === 7.3, 'Luca vede la media di Giulia: (7+9+6)/3 = 7,3');
+  vero(vp.valutazioni.fasce.join() === '1,1,1,0,0', 'e come si distribuiscono i voti');
+  vero(vp.valutazioni.commenti === 2 && vp.valutazioni.ultimi[0].commento === 'Puntuale e gentile', 'e i commenti, il più recente per primo');
+  vero(stabile(vp).indexOf(id.marco) < 0 && stabile(vp).indexOf(id.fede) < 0 && stabile(vp).indexOf(id.sam) < 0, 'senza sapere chi li ha scritti');
+  vp = await m('vedi_profilo', { p_id: id.giulia });
+  vero(vp.mia_valutazione && vp.mia_valutazione.voto === 7, 'Marco rivede il voto che ha dato');
+  vero(vp.valutazioni.ultimi.filter((c) => c.mio).length === 1, 'e riconosce il suo commento');
+  vp = await g('vedi_profilo', { p_id: id.giulia });
+  vero(vp.e_me === true && vp.valutazioni === null && vp.valutazione === null && vp.mia_valutazione === null, 'Giulia guarda il suo profilo: nessuna valutazione');
+  await errore(() => g('commenti_profilo', { p_id: id.giulia }), /solo gli altri/, 'e non può leggere i commenti su di sé');
+  r = await g('cerca_profili', { p_valori: [] });
+  vero(!r.some((x) => x.id === id.giulia), 'e non compare nelle sue ricerche');
+  let cm = await l('commenti_profilo', { p_id: id.giulia, p_limite: 1 });
+  vero(cm.length === 1 && cm[0].commento === 'Puntuale e gentile' && cm[0].mio === false, 'i commenti si leggono a pagine');
+  cm = await l('commenti_profilo', { p_id: id.giulia, p_offset: 1 });
+  vero(cm.length === 1 && cm[0].commento === 'Così così', 'seconda pagina');
+  await f('togli_valutazione', { p_id: id.giulia });
+  vp = await l('vedi_profilo', { p_id: id.giulia });
+  vero(vp.valutazioni.numero === 2 && vp.valutazioni.media === 8, 'tolta una valutazione: (7+9)/2 = 8');
+  for (const [chi, voto, testo] of [[g, 2, 'Insistente'], [s, 1, ''], [l, 3, 'Maleducato dopo il primo no']]) {
+    await chi('valuta', { p_id: id.fede, p_voto: voto, p_commento: testo });
+  }
+
+  // ---------- swipe ----------
+  await errore(() => m('scegli', { p_id: id.giulia, p_tipo: 'forse' }), /Scelta non valida/, 'solo preferito o scartato');
+  await m('scegli', { p_id: id.giulia, p_tipo: 'preferito' });
+  await m('scegli', { p_id: id.sam, p_tipo: 'scartato' });
+  r = await m('cerca_profili', { p_valori: [] });
+  vero(!r.some((x) => x.id === id.giulia || x.id === id.sam), 'chi è già stato scelto non si rivede');
+  const pref = await m('i_miei_preferiti');
+  vero(pref.length === 1 && pref[0].id === id.giulia && pref[0].valutazione.media === 8, 'Giulia è tra i preferiti di Marco, con la sua valutazione');
+  vero((await m('i_miei_scartati'))[0].id === id.sam, 'Sam tra gli scartati');
+  await m('blocca', { p_id: id.giulia });
+  vero((await m('i_miei_preferiti')).length === 0, 'chi blocchi sparisce anche dai preferiti');
+  await m('sblocca', { p_id: id.giulia });
+  vero((await m('i_miei_preferiti')).length === 1, 'sbloccata, torna tra i preferiti');
+  await m('annulla_scelta', { p_id: id.sam });
+  vero((await m('cerca_profili', { p_valori: [] })).some((x) => x.id === id.sam), 'annullato lo scarto, Sam torna nel mazzo');
+
+  // ---------- richiesta di chat: chi riceve vede la valutazione di chi scrive ----------
+  const rq = await f('richiedi_chat', { p_id: id.giulia, p_testo: 'Ciao bella' });
+  let chats = await g('le_mie_chat');
+  const ric = chats.find((c) => c.id === rq.chat_id);
+  vero(ric && ric.direzione === 'ricevuta' && ric.stato === 'in_attesa' && ric.puo_scrivere === true, 'Giulia riceve la richiesta di Fede');
+  vero(ric.altro.valutazione.media === 2 && ric.altro.valutazione.numero === 3, 'e vede subito che Fede ha 2 su 10 (3 valutazioni)');
+  vero(ric.ultimo.testo === 'Ciao bella' && ric.non_letti === 1, 'con il suo messaggio, ancora da leggere');
+  vp = await g('vedi_profilo', { p_id: id.fede });
+  vero(vp.valutazioni.ultimi.length === 2 && vp.chat.stato === 'in_attesa', 'dal suo profilo legge anche i commenti');
+  const listaFede = stabile(await f('le_mie_chat'));
+  const chatFede = stabile(await f('apri_chat', { p_chat: rq.chat_id }));
+  const giuliaPerFede = stabile(await f('vedi_profilo', { p_id: id.giulia }));
+  const vistaFede = JSON.parse(listaFede)[0];
+  vero(vistaFede.stato === 'in_attesa' && vistaFede.direzione === 'inviata' && vistaFede.puo_scrivere === false, 'per Fede la richiesta è in attesa');
+  vero(listaFede.indexOf('"media":2') < 0, 'Fede non vede la propria valutazione da nessuna parte');
+  await errore(() => f('scrivi', { p_chat: rq.chat_id, p_testo: 'ci sei?' }), /Aspetta la risposta/, 'prima della risposta non si può insistere');
+
+  // ---------- blocco: chi è bloccato non se ne accorge ----------
+  await g('blocca', { p_id: id.fede });
+  chats = await g('le_mie_chat');
+  vero(!chats.some((c) => c.id === rq.chat_id), 'Giulia blocca Fede: la richiesta sparisce');
+  vero((await g('i_miei_bloccati')).map((x) => x.id).join() === id.fede, 'Fede è tra i bloccati di Giulia');
+  vero(stabile(await f('le_mie_chat')) === listaFede, 'per Fede la lista delle chat è identica a prima');
+  vero(stabile(await f('apri_chat', { p_chat: rq.chat_id })) === chatFede, 'la chat è identica a prima');
+  vero(stabile(await f('vedi_profilo', { p_id: id.giulia })) === giuliaPerFede, 'il profilo di Giulia è identico a prima');
+  await errore(() => f('scrivi', { p_chat: rq.chat_id, p_testo: 'ci sei?' }), /Aspetta la risposta/, 'e riceve lo stesso messaggio di prima');
+  vero(!(await g('cerca_profili', { p_valori: [] })).some((x) => x.id === id.fede), 'Giulia non vede più Fede nelle ricerche');
+  await errore(() => g('richiedi_chat', { p_id: id.fede }), /sbloccala/, 'per scrivergli deve prima sbloccarlo');
+  await f('annulla_richiesta', { p_chat: rq.chat_id });
+  const rq1 = await f('richiedi_chat', { p_id: id.giulia, p_testo: 'Scusa, riprovo' });
+  vero(!(await g('le_mie_chat')).some((c) => c.id === rq1.chat_id), 'Fede riprova: a Giulia non arriva niente');
+  vero((await f('le_mie_chat'))[0].stato === 'in_attesa', 'e per lui è di nuovo «in attesa»');
+
+  // ---------- chat accettata, poi bloccata ----------
+  const rq2 = await m('richiedi_chat', { p_id: id.giulia, p_testo: 'Ciao Giulia!' });
+  const r2 = (await g('le_mie_chat')).find((c) => c.id === rq2.chat_id);
+  vero(r2.altro.valutazione.numero === 0, 'Giulia vede che Marco non ha ancora valutazioni');
+  await g('segna_letta', { p_chat: rq2.chat_id });
+  let am = await m('apri_chat', { p_chat: rq2.chat_id });
+  vero(am.messaggi[0].letto === false, 'finché è una richiesta Marco non sa se Giulia l\'ha letta');
+  await g('accetta_chat', { p_chat: rq2.chat_id });
+  am = await m('apri_chat', { p_chat: rq2.chat_id });
+  vero(am.stato === 'attiva' && am.puo_scrivere === true && am.messaggi[0].letto === true, 'accettata: si scrive e compare la spunta di lettura');
+  await g('scrivi', { p_chat: rq2.chat_id, p_testo: 'Ciao Marco' });
+  await m('scrivi', { p_chat: rq2.chat_id, p_testo: 'Come va?' });
+  vero((await g('le_mie_chat')).find((c) => c.id === rq2.chat_id).non_letti === 1, 'un messaggio nuovo da leggere');
+  await g('segna_letta', { p_chat: rq2.chat_id });
+  vero((await g('le_mie_chat')).find((c) => c.id === rq2.chat_id).non_letti === 0, 'letto');
+  await g('blocca', { p_id: id.marco });
+  const mandato = await m('scrivi', { p_chat: rq2.chat_id, p_testo: 'Ci sei?' });
+  vero(mandato.testo === 'Ci sei?' && mandato.letto === false, 'Marco, bloccato, scrive come sempre');
+  am = await m('apri_chat', { p_chat: rq2.chat_id });
+  vero(am.stato === 'attiva' && am.puo_scrivere === true && am.messaggi[am.messaggi.length - 1].testo === 'Ci sei?', 'e per lui la chat è normale');
+  await g('sblocca', { p_id: id.marco });
+  const ag = await g('apri_chat', { p_chat: rq2.chat_id });
+  vero(!ag.messaggi.some((x) => x.testo === 'Ci sei?'), 'Giulia non vedrà mai quello che Marco ha scritto mentre era bloccato');
+  await g('segna_letta', { p_chat: rq2.chat_id });
+  am = await m('apri_chat', { p_chat: rq2.chat_id });
+  vero(am.messaggi.find((x) => x.testo === 'Ci sei?').letto === false, 'e Marco non vedrà mai la spunta di lettura su quel messaggio');
+
+  // ---------- contattare chi ti ha già scritto = accettare ----------
+  const rq3 = await l('richiedi_chat', { p_id: id.sam, p_testo: 'Ehi' });
+  const rs3 = await s('richiedi_chat', { p_id: id.luca, p_testo: 'Ciao Luca' });
+  vero(rs3.chat_id === rq3.chat_id, 'Sam scrive a Luca che le aveva già scritto: stessa chat');
+  const al = await l('apri_chat', { p_chat: rq3.chat_id });
+  vero(al.stato === 'attiva' && al.messaggi.length === 2, 'e la chat diventa attiva');
+  const rq4 = await l('richiedi_chat', { p_id: id.giulia });
+  await l('annulla_richiesta', { p_chat: rq4.chat_id });
+  await errore(() => l('apri_chat', { p_chat: rq4.chat_id }), /Chat non trovata/, 'una richiesta annullata non esiste più');
+  await errore(() => s('apri_chat', { p_chat: rq2.chat_id }), /Chat non trovata/, 'le chat degli altri non si aprono');
+  await errore(() => s('scrivi', { p_chat: rq2.chat_id, p_testo: 'intruso' }), /Chat non trovata/, 'né ci si scrive');
+
+  // ---------- amministratore ----------
+  await errore(() => g('admin_riepilogo'), /Non autorizzato/, 'chi non è amministratore non entra nel pannello');
+  await errore(() => g('le_mie_chat', { p_come: id.marco }), /Non autorizzato/, 'né guarda con gli occhi degli altri');
+  const rie = await a('admin_riepilogo');
+  vero(rie.utenti === 6 && rie.profili === 5 && rie.valutazioni === 5 && rie.blocchi === 1 && rie.nascosti === 2,
+    'l\'amministratore vede i numeri di tutto, compresi i messaggi nascosti');
+  const ug = await a('admin_utente', { p_id: id.giulia });
+  vero(ug.ricevute.length === 2 && ug.ricevute.every((v) => v.autore && v.autore.nome) && ug.valutazione.media === 8,
+    'vede chi ha valutato Giulia e la sua media');
+  vero(ug.date.length === 1 && ug.date[0].destinatario.nome === 'Fede', 'e le valutazioni che ha dato');
+  vero(ug.blocchi_fatti.map((x) => x.nome).join() === 'Fede', 'e chi ha bloccato');
+  const cf = await a('admin_chat', { p_chat: rq1.chat_id });
+  vero(cf.bloccata_da.join() === id.giulia && cf.nascosti === 1, 'vede che la chat di Fede è bloccata da Giulia');
+  const cm2 = await a('admin_chat', { p_chat: rq2.chat_id });
+  vero(cm2.messaggi.some((x) => x.nascosto && x.testo === 'Ci sei?'), 'e legge anche i messaggi nascosti');
+  vero((await a('admin_elenco_chat', { p_stato: 'bloccata' })).map((x) => x.id).join() === String(rq1.chat_id), 'filtra le chat bloccate');
+  const tutte = await a('admin_elenco_valutazioni', { p_limite: 2 });
+  vero(tutte.totale === 5 && tutte.elenco.length === 2 && tutte.elenco[0].autore.nome === 'Luca', 'elenco di tutte le valutazioni con autore');
+  const ut = await a('admin_utenti', { p_cerca: 'giu' });
+  vero(ut.totale === 1 && ut.elenco[0].email === 'giulia@prova.it' && ut.elenco[0].valutazione.media === 8, 'cerca le persone per nome o email');
+
+  // ---------- anteprima: l'app con gli occhi di un altro ----------
+  const comeSe = await a('vedi_profilo', { p_id: id.giulia, p_come: id.giulia });
+  vero(comeSe.e_me && comeSe.valutazioni === null, 'anteprima: come Giulia vede se stessa (senza valutazioni)');
+  vero((await a('vedi_profilo', { p_id: id.giulia })).valutazioni.numero === 2, 'e come la vedono gli altri (con le valutazioni)');
+  vero(stabile(await a('le_mie_chat', { p_come: id.fede })) === stabile(await f('le_mie_chat')), 'le chat di Fede viste dall\'amministratore sono identiche a quelle che vede Fede');
+  vero(stabile(await a('cerca_profili', { p_valori: [], p_come: id.marco })) === stabile(await m('cerca_profili', { p_valori: [] })), 'il mazzo di Marco è identico');
+  vero(stabile(await a('io_profilo', { p_come: id.sam })) === stabile(await s('io_profilo')), 'il profilo di Sam è identico');
+
+  // ---------- sospensione ----------
+  await errore(() => a('admin_sospendi', { p_id: id.admin, p_sospeso: true }), /tuo account/, 'l\'amministratore non sospende se stesso');
+  await a('admin_sospendi', { p_id: id.fede, p_sospeso: true });
+  await errore(() => f('io_profilo'), /sospeso/, 'chi è sospeso non entra');
+  vero(!(await l('cerca_profili', { p_valori: [] })).some((x) => x.id === id.fede), 'e sparisce dalle ricerche');
+  await errore(() => l('vedi_profilo', { p_id: id.fede }), /non trovato/, 'e dai profili');
+  vero((await a('vedi_profilo', { p_id: id.fede })).id === id.fede, 'l\'amministratore lo vede ancora');
+  await a('admin_sospendi', { p_id: id.fede, p_sospeso: false });
+  vero((await f('io_profilo')).completo === true, 'riattivato');
+
+  // ---------- filtri gestiti dall'amministratore ----------
+  const fid = await a('admin_salva_filtro', { p_nome: 'Fumo', p_domanda: 'Fumi?' });
+  const SI = await a('admin_salva_valore', { p_filtro: fid, p_nome: 'Fumo' });
+  const NO = await a('admin_salva_valore', { p_filtro: fid, p_nome: 'Non fumo' });
+  await errore(() => a('admin_salva_filtro', { p_nome: 'X', p_tipo: 'boh' }), /Tipo di filtro/, 'tipo di filtro sconosciuto rifiutato');
+  await errore(() => g('admin_salva_filtro', { p_nome: 'X' }), /Non autorizzato/, 'solo l\'amministratore crea filtri');
+  filtri = await g('elenco_filtri');
+  vero(filtri.length === 2 && filtri[1].nome === 'Fumo' && filtri[1].valori.length === 2, 'il nuovo filtro arriva a tutti');
+  await a('admin_salva_valore', { p_id: ANT, p_nome: 'Antonio', p_descrizione: 'uomo' });
+  await g('salva_profilo', { ...base, p_foto: [id.giulia + '/a1.jpg'], p_valori: [SIL, NO] });
+  vero(ids(await l('cerca_profili', { p_valori: [SIL, NO] })) === id.giulia, 'Silvia e non fuma: Giulia');
+  vero((await l('cerca_profili', { p_valori: [SIL, SI] })).length === 0, 'Silvia e fuma: nessuno');
+  vero((await l('conta_profili', { p_valori: [NO, SI] })) === 1, 'nello stesso filtro basta una voce');
+  await a('admin_ordina_filtri', { p_ids: [fid, filtri[0].id] });
+  vero((await g('elenco_filtri'))[0].nome === 'Fumo', 'i filtri si riordinano');
+  await a('admin_salva_filtro', { p_id: fid, p_nome: 'Fumo', p_domanda: 'Fumi?', p_attivo: false });
+  vero((await g('elenco_filtri')).length === 1, 'un filtro spento sparisce per tutti');
+  vero(ids(await l('cerca_profili', { p_valori: [SIL, SI] })) === id.giulia, 'e non conta più nelle ricerche');
+  const af = await a('admin_filtri');
+  vero(af.length === 2 && af[0].valori.find((v) => v.id === NO).persone === 1, 'l\'amministratore vede quante persone hanno ogni voce');
+  await a('admin_elimina_valore', { p_id: NO });
+  await a('admin_elimina_filtro', { p_id: fid });
+  vero((await a('admin_filtri')).length === 1, 'filtro eliminato');
+
+  // ---------- pulizia ----------
+  const prima = (await a('admin_utente', { p_id: id.fede })).ricevute;
+  await a('admin_elimina_valutazione', { p_id: prima[0].id });
+  vero((await a('admin_utente', { p_id: id.fede })).ricevute.length === 2, 'l\'amministratore cancella una valutazione');
+  await a('admin_imposta_admin', { p_id: id.sam, p_admin: true });
+  vero((await s('io_profilo')).admin === true, 'Sam ottiene l\'amministrazione');
+  await errore(() => a('admin_imposta_admin', { p_id: id.admin, p_admin: false }), /tuo account/, 'nessuno si toglie da solo l\'amministrazione');
+  await a('admin_imposta_admin', { p_id: id.sam, p_admin: false });
+  await l('elimina_account');
+  vero((await a('admin_riepilogo')).utenti === 5, 'Luca elimina il suo account');
+  await errore(() => a('admin_utente', { p_id: id.luca }), /non trovato/, 'e di lui non resta niente');
+  vero(!(await s('le_mie_chat')).some((c) => c.id === rq3.chat_id), 'neanche le sue chat');
+  return id;
+}

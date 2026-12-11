@@ -1,0 +1,192 @@
+/* A2B · attrezzi comuni dell'interfaccia: testo sicuro, stelle, date, avvisi, finestre di conferma. */
+(function () {
+  'use strict';
+  const A = window.A2B = window.A2B || {};
+
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  A.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
+  A.$ = (sel, radice) => (radice || document).querySelector(sel);
+  A.$$ = (sel, radice) => Array.prototype.slice.call((radice || document).querySelectorAll(sel));
+
+  /* ---------- numeri e voti ---------- */
+  A.numero = (x, dec) => (x == null ? '' : Number(x).toLocaleString('it-IT', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 }));
+  A.media = (m) => (m == null ? '–' : A.numero(m, 1));
+  A.fasciaVoto = (m) => (m == null ? 'nessuno' : m >= 7 ? 'alto' : m >= 5 ? 'medio' : 'basso');
+  A.parolaVoto = (v) => (v >= 9 ? 'Ottima' : v >= 7 ? 'Buona' : v >= 5 ? 'Così così' : v >= 3 ? 'Scarsa' : 'Pessima');
+
+  // stelle: 5 stelle, riempite in proporzione al voto su 10 (mezze stelle comprese)
+  A.stelle = function (voto10, classe) {
+    const pieno = voto10 == null ? 0 : Math.max(0, Math.min(100, voto10 * 10));
+    const testo = voto10 == null ? 'nessuna valutazione' : A.media(voto10) + ' su 10';
+    return '<span class="stelle ' + (classe || '') + '" style="--pieno:' + pieno + '%" role="img" aria-label="' + testo + '"></span>';
+  };
+  // pastiglia compatta col voto (per schede ed elenchi)
+  A.pastiglia = function (val, classe) {
+    if (!val || val.numero === 0 || val.media == null) return '<span class="pastiglia nessuno ' + (classe || '') + '">Nuovo profilo</span>';
+    return '<span class="pastiglia ' + A.fasciaVoto(val.media) + ' ' + (classe || '') + '" title="' + val.numero + ' valutazion' + (val.numero === 1 ? 'e' : 'i') + '">' +
+      '<b>★ ' + A.media(val.media) + '</b><small>/10</small></span>';
+  };
+
+  /* ---------- date ---------- */
+  const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+  const MESI_LUNGHI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  const due = (n) => String(n).padStart(2, '0');
+  const stessoGiorno = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  A.tempoFa = function (iso) {
+    if (!iso) return '';
+    const d = new Date(iso), ora = new Date(), s = (ora - d) / 1000;
+    if (s < 60) return 'adesso';
+    if (s < 3600) return Math.floor(s / 60) + ' min fa';
+    if (s < 86400 && stessoGiorno(d, ora)) return Math.floor(s / 3600) + (Math.floor(s / 3600) === 1 ? ' ora fa' : ' ore fa');
+    const ieri = new Date(ora); ieri.setDate(ora.getDate() - 1);
+    if (stessoGiorno(d, ieri)) return 'ieri';
+    if (s < 7 * 86400) return Math.ceil(s / 86400) + ' giorni fa';
+    return d.getDate() + ' ' + MESI[d.getMonth()] + (d.getFullYear() !== ora.getFullYear() ? ' ' + d.getFullYear() : '');
+  };
+  A.ora = (iso) => { const d = new Date(iso); return due(d.getHours()) + ':' + due(d.getMinutes()); };
+  A.giorno = function (iso) {
+    const d = new Date(iso), ora = new Date(), ieri = new Date(ora);
+    ieri.setDate(ora.getDate() - 1);
+    if (stessoGiorno(d, ora)) return 'Oggi';
+    if (stessoGiorno(d, ieri)) return 'Ieri';
+    return d.getDate() + ' ' + MESI_LUNGHI[d.getMonth()] + (d.getFullYear() !== ora.getFullYear() ? ' ' + d.getFullYear() : '');
+  };
+  A.orarioBreve = function (iso) {
+    if (!iso) return '';
+    const d = new Date(iso), ora = new Date();
+    if (stessoGiorno(d, ora)) return A.ora(iso);
+    const ieri = new Date(ora); ieri.setDate(ora.getDate() - 1);
+    if (stessoGiorno(d, ieri)) return 'ieri';
+    const s = (ora - d) / 86400000;
+    if (s < 6) return ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][d.getDay()];
+    return d.getDate() + ' ' + MESI[d.getMonth()];
+  };
+  A.dataLunga = (iso) => { const d = new Date(iso); return d.getDate() + ' ' + MESI_LUNGHI[d.getMonth()] + ' ' + d.getFullYear() + ', ' + A.ora(iso); };
+
+  /* ---------- foto ---------- */
+  A.foto = function (rif) { return A.Dati.urlFoto(rif); };
+  A.avatar = function (persona, classe) {
+    const f = persona && persona.foto && persona.foto[0];
+    const src = f ? A.foto(f) : A.FotoFinte.iniziali((persona && persona.nome) || '?', ((persona && persona.id) || 'x').charCodeAt(0));
+    return '<img class="avatar ' + (classe || '') + '" src="' + A.esc(src) + '" alt="" loading="lazy" decoding="async">';
+  };
+
+  /* ---------- filtri (Antonio, Silvia, Andrea…) ---------- */
+  A.filtri = [];
+  A.voce = {};
+  A.impostaFiltri = function (elenco) {
+    A.filtri = elenco || [];
+    A.voce = {};
+    A.filtri.forEach((f) => f.valori.forEach((v) => { A.voce[v.id] = { id: v.id, nome: v.nome, descrizione: v.descrizione, filtro: f }; }));
+  };
+  A.nomiVoci = (ids) => (ids || []).filter((id) => A.voce[id]).map((id) => A.voce[id].nome);
+  A.etichette = function (ids, classe) {
+    return A.nomiVoci(ids).map((n) => '<span class="etichetta ' + (classe || '') + '">' + A.esc(n) + '</span>').join('');
+  };
+
+  /* ---------- avvisi a comparsa ---------- */
+  let tempoToast = null;
+  A.avviso = function (testo, tipo) {
+    let t = document.getElementById('toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+    t.className = 'toast ' + (tipo || '') + ' visibile';
+    t.textContent = testo;
+    clearTimeout(tempoToast);
+    tempoToast = setTimeout(() => { t.className = 'toast ' + (tipo || ''); }, tipo === 'errore' ? 4200 : 2600);
+  };
+  A.errore = function (e) {
+    const m = (e && e.message) || String(e || 'Qualcosa è andato storto');
+    A.avviso(m, e && e.anteprima ? 'anteprima' : 'errore');
+  };
+
+  /* ---------- finestre (al posto di alert/confirm del browser) ---------- */
+  A.finestra = function (opz) {
+    return new Promise(function (fine) {
+      const fondo = document.createElement('div');
+      fondo.className = 'finestra-fondo';
+      fondo.innerHTML =
+        '<div class="finestra" role="dialog" aria-modal="true" aria-labelledby="finestra-titolo">' +
+        (opz.icona ? '<div class="finestra-icona">' + A.icona(opz.icona) + '</div>' : '') +
+        '<h2 id="finestra-titolo">' + A.esc(opz.titolo || '') + '</h2>' +
+        (opz.testo ? '<p>' + A.esc(opz.testo) + '</p>' : '') + (opz.html || '') +
+        '<div class="finestra-bottoni">' +
+        (opz.no === false ? '' : '<button type="button" class="bottone secondario" data-f="no">' + A.esc(opz.no || 'Annulla') + '</button>') +
+        '<button type="button" class="bottone ' + (opz.pericolo ? 'pericolo' : 'primario') + '" data-f="si">' + A.esc(opz.si || 'Ok') + '</button>' +
+        '</div></div>';
+      const prima = document.activeElement;
+      function chiudi(v) {
+        document.removeEventListener('keydown', tasti, true);
+        fondo.classList.add('via');
+        setTimeout(() => fondo.remove(), 160);
+        if (prima && prima.focus) try { prima.focus(); } catch (e) { /* niente */ }
+        fine(v);
+      }
+      function tasti(e) {
+        if (e.key === 'Escape') { e.preventDefault(); chiudi(opz.no === false); }
+        if (e.key === 'Tab') { // il fuoco resta dentro la finestra
+          const b = A.$$('button, input, textarea, select', fondo);
+          if (!b.length) return;
+          const i = b.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); b[b.length - 1].focus(); } else if (!e.shiftKey && i === b.length - 1) { e.preventDefault(); b[0].focus(); }
+        }
+      }
+      fondo.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-f]');
+        if (b) chiudi(b.dataset.f === 'si' ? (opz.valore ? opz.valore(fondo) : true) : false);
+        else if (e.target === fondo) chiudi(false);
+      });
+      document.addEventListener('keydown', tasti, true);
+      document.body.appendChild(fondo);
+      setTimeout(() => { const b = A.$('[data-f="si"]', fondo); if (b) b.focus(); }, 30);
+    });
+  };
+  A.conferma = (opz) => A.finestra(opz);
+
+  /* ---------- voto con le stelle (da 1 a 10, cioè mezze stelle) ---------- */
+  A.votoInput = function (valore) {
+    return '<div class="voto-input" role="slider" tabindex="0" aria-label="Il tuo voto" aria-valuemin="1" aria-valuemax="10" aria-valuenow="' + (valore || 0) + '" data-voto="' + (valore || 0) + '">' +
+      A.stelle(valore || 0, 'grandi') + '<span class="voto-input-testo">' + (valore ? valore + '/10 · ' + A.parolaVoto(valore) : 'Tocca le stelle') + '</span></div>';
+  };
+  function aggiornaVoto(el, v) {
+    v = Math.max(1, Math.min(10, v));
+    el.dataset.voto = v;
+    el.setAttribute('aria-valuenow', v);
+    el.querySelector('.stelle').style.setProperty('--pieno', v * 10 + '%');
+    el.querySelector('.voto-input-testo').textContent = v + '/10 · ' + A.parolaVoto(v);
+    el.dispatchEvent(new CustomEvent('voto', { bubbles: true, detail: v }));
+  }
+  function votoDaPunto(el, x) {
+    const r = el.querySelector('.stelle').getBoundingClientRect();
+    return Math.ceil(Math.max(0.01, Math.min(1, (x - r.left) / r.width)) * 10);
+  }
+  document.addEventListener('pointerdown', function (e) {
+    const el = e.target.closest('.voto-input');
+    if (!el || !e.target.closest('.stelle')) return;
+    e.preventDefault();
+    try { el.focus({ preventScroll: true }); } catch (er) { el.focus(); }
+    aggiornaVoto(el, votoDaPunto(el, e.clientX));
+    function muovi(ev) { aggiornaVoto(el, votoDaPunto(el, ev.clientX)); }
+    function su() { document.removeEventListener('pointermove', muovi); document.removeEventListener('pointerup', su); document.removeEventListener('pointercancel', su); }
+    document.addEventListener('pointermove', muovi);
+    document.addEventListener('pointerup', su);
+    document.addEventListener('pointercancel', su);
+  });
+  document.addEventListener('keydown', function (e) {
+    const el = e.target.closest && e.target.closest('.voto-input');
+    if (!el) return;
+    const v = Number(el.dataset.voto) || 0;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); aggiornaVoto(el, v + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); aggiornaVoto(el, v - 1); }
+    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); aggiornaVoto(el, e.key === '0' ? 10 : Number(e.key)); }
+  });
+
+  /* ---------- varie ---------- */
+  A.caricamento = (testo) => '<div class="caricamento"><span class="rotella" aria-hidden="true"></span>' + A.esc(testo || 'Un attimo…') + '</div>';
+  A.vuoto = (icona, titolo, testo, bottoni) =>
+    '<div class="vuoto"><div class="vuoto-icona" aria-hidden="true">' + A.icona(icona) + '</div><h2>' + A.esc(titolo) + '</h2>' +
+    (testo ? '<p>' + A.esc(testo) + '</p>' : '') + (bottoni || '') + '</div>';
+  A.testoLungo = (s) => A.esc(s).replace(/\n/g, '<br>');
+  A.ritarda = function (f, ms) { let t = null; return function () { const a = arguments; clearTimeout(t); t = setTimeout(() => f.apply(null, a), ms); }; };
+  A.attendi = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  A.crescita = function (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 180) + 'px'; };
+})();
