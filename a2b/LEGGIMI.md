@@ -28,6 +28,18 @@ Al massimo 20 segnalazioni al giorno a persona.
 **Password.** Almeno 6 caratteri (consigliate lettere e numeri). La password non è registrata da nessuna parte
 (se ne tiene solo un'impronta cifrata): all'iscrizione è scritto chiaro che **password persa = account perso**.
 
+**Regole europee sulle piattaforme (DSA).**
+- **Segnalare contenuti illegali**: la pagina «Segnala un contenuto illegale» (link in fondo all'entrata) si usa
+  anche senza account: dove si trova, che cosa succede, perché è illegale, nome ed email per la risposta (non
+  obbligatori per abusi su minori) e la dichiarazione di buona fede. Arriva in Admin › Segnalazioni.
+- **Decisioni motivate**: quando l'amministratore sospende un account o toglie un voto deve scrivere il motivo e
+  la base (termini d'uso o legge). La persona lo legge nel profilo (o nella schermata dell'account sospeso) e può
+  contestarlo una volta; le contestazioni compaiono in Admin › Segnalazioni. Chiudendo una segnalazione si sceglie
+  l'esito, e chi aveva segnalato viene informato.
+- **Contatti**: pagina «Contatti» con chi gestisce Hey U!, l'email per persone e autorità e le lingue (italiano,
+  inglese). L'email va scritta in `contattoEmail` dentro `js/config.js` (manca ancora).
+- Nei termini: niente incontri a pagamento né escort, niente richieste di soldi; come funziona la moderazione.
+
 **Lingue.** Italiano (di base), inglese, russo e spagnolo. Si sceglie subito, nella prima schermata (quella
 dei 18 anni) e anche all'entrata; poi si cambia dal profilo (resta salvata anche nel profilo). L'app è scritta
 in italiano e `js/lingue.js` traduce al volo ogni testo che compare, con la tabella di `js/testi.js`.

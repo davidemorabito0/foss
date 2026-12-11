@@ -87,7 +87,7 @@ const pubbliche = (await pg.db.query(`select p.proname from pg_proc p where p.pr
   and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.proname);
 const interne = (await pg.db.query(`select p.proname from pg_proc p where p.pronamespace = 'interno'::regnamespace
   and has_function_privilege('authenticated', p.oid, 'execute')`)).rows.map((r) => r.proname);
-s(pubbliche.length === 0, 'nessuna funzione aperta a chi non ha fatto l\'accesso: ' + pubbliche.join(', '));
+s(pubbliche.join() === 'segnala_esterno', 'a chi non ha fatto l\'accesso è aperto solo il modulo per segnalare contenuti illegali: ' + pubbliche.join(', '));
 s(interne.length === 0, 'nessuna funzione interna chiamabile: ' + interne.join(', '));
 const delMotore = mp.motore.funzioni.slice().sort();
 s(aperte.join() === delMotore.join(), 'le funzioni chiamabili sono esattamente quelle dell\'app (' + aperte.length + ')' +

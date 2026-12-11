@@ -26,7 +26,6 @@ T = [
 ("Anno di nascita", "Year of birth", "Год рождения", "Año de nacimiento"),
 ("Annulla", "Cancel", "Отмена", "Cancelar"),
 ("Annulla l’ultima scelta", "Undo the last choice", "Отменить последний выбор", "Deshacer la última elección"),
-("Anonimo per davvero", "Truly anonymous", "По-настоящему анонимно", "Anónimo de verdad"),
 ("Anteprima: le scelte non vengono salvate", "Preview: choices are not saved", "Просмотр: выбор не сохраняется", "Vista previa: las elecciones no se guardan"),
 ("Anteprima: puoi solo guardare, niente viene salvato", "Preview: you can only look, nothing is saved", "Просмотр: можно только смотреть, ничего не сохраняется", "Vista previa: solo puedes mirar, no se guarda nada"),
 ("Apri il profilo completo", "Open the full profile", "Открыть весь профиль", "Abrir el perfil completo"),

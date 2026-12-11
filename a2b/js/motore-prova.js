@@ -31,11 +31,11 @@
 
   function vuoto() {
     return {
-      versione: 7,
-      seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0, segnalazione: 0 },
+      versione: 8,
+      seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0, segnalazione: 0, comunicazione: 0 },
       utenti: [], admin: [], profili: {}, filtri: [], valori: [], pf: [],
       scelte: [], valutazioni: [], blocchi: [], chat: [], messaggi: [], letture: [], avvisi: [],
-      contatti: [], richieste: [], uso_filtri: [], codici_chat: [], segnalazioni: [],
+      contatti: [], richieste: [], uso_filtri: [], codici_chat: [], segnalazioni: [], comunicazioni: [],
       impostazioni: { codice_chat: '0000', limite_iscrizioni: 5 } // codice per tutte le chat (null = spento); iscrizioni ogni 2 minuti
     };
   }
@@ -88,7 +88,7 @@
       if (archivio) {
         try {
           const s = archivio.leggi(CHIAVE);
-          if (s) { const d = JSON.parse(s); if (d && d.versione === 7) return d; }
+          if (s) { const d = JSON.parse(s); if (d && d.versione === 8) return d; }
         } catch (e) { /* archivio illeggibile: si riparte */ }
       }
       // niente di salvato: si crea il mondo di prova e lo si salva SUBITO,
@@ -274,6 +274,7 @@
     function togliProfilo(u) {
       db.chat.filter((c) => c.da === u || c.a === u).forEach((c) => togliChat(c.id));
       db.segnalazioni = db.segnalazioni.filter((x) => x.segnalato !== u);
+      db.comunicazioni = db.comunicazioni.filter((x) => x.utente !== u);
       db.segnalazioni.forEach(function (x) { if (x.autore === u) x.autore = null; });
       delete db.profili[u];
       db.pf = db.pf.filter((x) => x[0] !== u);
@@ -815,33 +816,45 @@
       if (p.p_chat != null && !db.chat.some((c) => c.id === p.p_chat && ((c.da === u && c.a === chi) || (c.a === u && c.da === chi)))) throw Errore('Chat non trovata');
       if (db.segnalazioni.filter((x) => x.autore === u && x.creato_il > menoMinuti(T, 24 * 60)).length >= 20) throw Errore('Hai fatto troppe segnalazioni oggi: riprova domani');
       const s = { id: ++db.seq.segnalazione, autore: u, segnalato: chi, chat_id: p.p_chat == null ? null : p.p_chat, valutazione_id: p.p_valutazione == null ? null : p.p_valutazione,
-        motivo: p.p_motivo, testo: t, stato: 'aperta', nota: '', creato_il: T, chiusa_il: null };
+        motivo: p.p_motivo, testo: t, stato: 'aperta', nota: '', esito: null, esterna: false, segnalante_nome: null, segnalante_email: null, contenuto: '', creato_il: T, chiusa_il: null };
       db.segnalazioni.push(s);
       return { id: s.id, stato: s.stato };
     };
     F.admin_segnalazioni = function (p) {
       soloAdmin();
       const stato = p.p_stato == null ? 'aperta' : p.p_stato;
-      const elenco = db.segnalazioni.filter((s) => s.stato === stato && profilo(s.segnalato))
+      const elenco = db.segnalazioni.filter((s) => s.stato === stato && (s.segnalato == null || profilo(s.segnalato)))
         .sort((x, y) => (x.creato_il < y.creato_il ? 1 : x.creato_il > y.creato_il ? -1 : y.id - x.id)).slice(0, 200)
         .map(function (s) {
-          const a = s.autore && profilo(s.autore), b = profilo(s.segnalato);
+          const a = s.autore && profilo(s.autore), b = s.segnalato ? profilo(s.segnalato) : null;
           const v = s.valutazione_id == null ? null : db.valutazioni.find((x) => x.id === s.valutazione_id);
           return { id: s.id, motivo: s.motivo, testo: s.testo, stato: s.stato, nota: s.nota, creato_il: s.creato_il, chiusa_il: s.chiusa_il,
             chat_id: s.chat_id && db.chat.some((c) => c.id === s.chat_id) ? s.chat_id : null,
             autore: a ? { id: a.id, nome: a.nome } : null,
-            segnalato: { id: b.id, nome: b.nome, sospeso: b.sospeso },
+            segnalato: b ? { id: b.id, nome: b.nome, sospeso: b.sospeso } : null,
+            esterna: !!s.esterna, segnalante_nome: s.segnalante_nome || null, segnalante_email: s.segnalante_email || null, contenuto: s.contenuto || '', esito: s.esito || null,
             valutazione: v ? { id: v.id, voto: v.voto, commento: v.commento, destinatario: v.destinatario } : null };
         });
-      return { aperte: db.segnalazioni.filter((s) => s.stato === 'aperta').length, chiuse: db.segnalazioni.filter((s) => s.stato === 'chiusa').length, elenco: elenco };
+      const contestazioni = db.comunicazioni.filter((k) => k.contestazione != null && profilo(k.utente))
+        .sort((x, y) => (x.contestata_il < y.contestata_il ? 1 : x.contestata_il > y.contestata_il ? -1 : y.id - x.id)).slice(0, 100)
+        .map((k) => ({ id: k.id, tipo: k.tipo, motivo: k.motivo, contestazione: k.contestazione, contestata_il: k.contestata_il,
+          utente: { id: k.utente, nome: profilo(k.utente).nome, sospeso: profilo(k.utente).sospeso } }));
+      return { aperte: db.segnalazioni.filter((s) => s.stato === 'aperta').length, chiuse: db.segnalazioni.filter((s) => s.stato === 'chiusa').length, elenco: elenco, contestazioni: contestazioni };
     };
+    const ESITI = { nessuna_violazione: 'Abbiamo esaminato la tua segnalazione: non abbiamo trovato violazioni.',
+      rimosso: 'Abbiamo esaminato la tua segnalazione: il contenuto è stato rimosso.',
+      sospeso: 'Abbiamo esaminato la tua segnalazione: l’account segnalato è stato sospeso.',
+      avvisato: 'Abbiamo esaminato la tua segnalazione: abbiamo richiamato la persona segnalata.' };
     F.admin_chiudi_segnalazione = function (p) {
       soloAdmin();
       const nota = p.p_nota == null ? '' : p.p_nota;
       if (lung(nota) > 500) throw Errore('La nota può avere al massimo 500 caratteri');
+      const esito = p.p_esito == null ? 'nessuna_violazione' : p.p_esito;
+      if (!ESITI[esito]) throw Errore('Esito non valido');
       const s = db.segnalazioni.find((x) => x.id === p.p_id);
       if (!s) throw Errore('Segnalazione non trovata');
-      s.stato = 'chiusa'; s.chiusa_il = T; s.nota = trim(nota);
+      s.stato = 'chiusa'; s.chiusa_il = T; s.nota = trim(nota); s.esito = esito;
+      if (s.autore && !s.esterna) comunica(s.autore, 'esito_segnalazione', ESITI[esito], 'termini', s.id);
       return null;
     };
 
@@ -903,18 +916,68 @@
       };
     };
 
+    // le decisioni dell'amministrazione arrivano sempre spiegate alla persona (vedi il database)
+    function comunica(utente, tipo, motivo, base, segnalazione) {
+      db.comunicazioni.push({ id: ++db.seq.comunicazione, utente: utente, tipo: tipo, motivo: motivo, base: base || 'termini',
+        segnalazione_id: segnalazione == null ? null : segnalazione, letta: false, contestazione: null, contestata_il: null, creato_il: T });
+    }
+    const pieno = (x) => (x == null ? '' : String(x).trim());
     F.admin_elimina_valutazione = function (p) {
       soloAdmin();
-      db.valutazioni = db.valutazioni.filter((v) => v.id !== p.p_id);
+      const base = p.p_base == null ? 'termini' : p.p_base;
+      if (base !== 'termini' && base !== 'legge') throw Errore('Base della decisione non valida');
+      const v = db.valutazioni.find((x) => x.id === p.p_id);
+      db.valutazioni = db.valutazioni.filter((x) => x.id !== p.p_id);
+      if (v) comunica(v.autore, 'rimozione_commento', pieno(p.p_motivo) || 'Il tuo voto o commento non rispettava i termini d’uso', base);
       return null;
     };
 
     F.admin_sospendi = function (p) {
       const u = soloAdmin();
       if (p.p_id === u) throw Errore('Non puoi sospendere il tuo account');
+      const base = p.p_base == null ? 'termini' : p.p_base;
+      if (base !== 'termini' && base !== 'legge') throw Errore('Base della decisione non valida');
       const r = profilo(p.p_id);
       if (!r) throw Errore('Profilo non trovato');
       r.sospeso = !!p.p_sospeso;
+      comunica(p.p_id, r.sospeso ? 'sospensione' : 'riattivazione', pieno(p.p_motivo) || (r.sospeso ? 'Violazione dei termini d’uso' : 'Il tuo account è di nuovo attivo'), base);
+      return null;
+    };
+
+    F.segnala_esterno = function (p) {
+      const c = pieno(p.p_contenuto), t = pieno(p.p_spiegazione), n = pieno(p.p_nome), e = pieno(p.p_email).toLowerCase();
+      const motivo = p.p_motivo == null ? 'illegale' : p.p_motivo;
+      if (MOTIVI.indexOf(motivo) < 0) throw Errore('Scegli il motivo della segnalazione');
+      if (lung(c) < 2 || lung(c) > 300) throw Errore('Indica dove si trova il contenuto (nome d’arte o link)');
+      if (lung(t) < 10 || lung(t) > 2000) throw Errore('Spiega perché il contenuto è illegale (da 10 a 2000 caratteri)');
+      if (p.p_buona_fede !== true) throw Errore('Devi dichiarare che la segnalazione è fatta in buona fede');
+      if (motivo !== 'minorenne' && (lung(n) < 1 || lung(n) > 100 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) throw Errore('Scrivi nome ed email: servono per risponderti');
+      if (db.segnalazioni.filter((x) => x.esterna && x.creato_il > menoMinuti(T, 60)).length >= 50) throw Errore('Troppe segnalazioni in questo momento: riprova più tardi');
+      const chi = Object.keys(db.profili).find((k) => db.profili[k].nome.toLowerCase() === c.toLowerCase()) || null;
+      const s = { id: ++db.seq.segnalazione, autore: null, segnalato: chi, chat_id: null, valutazione_id: null, motivo: motivo, testo: t, stato: 'aperta', nota: '',
+        esito: null, esterna: true, segnalante_nome: n || null, segnalante_email: e || null, contenuto: c, creato_il: T, chiusa_il: null };
+      db.segnalazioni.push(s);
+      return { id: s.id, ricevuta: true };
+    };
+
+    F.le_mie_comunicazioni = function () {
+      const u = chi;
+      if (!u) throw Errore('Devi accedere per continuare');
+      const mie = db.comunicazioni.filter((k) => k.utente === u).sort((x, y) => (x.creato_il < y.creato_il ? 1 : x.creato_il > y.creato_il ? -1 : y.id - x.id));
+      const r = mie.map((k) => ({ id: k.id, tipo: k.tipo, motivo: k.motivo, base: k.base, letta: k.letta, contestazione: k.contestazione, contestata_il: k.contestata_il, creato_il: k.creato_il }));
+      mie.forEach(function (k) { k.letta = true; });
+      return r;
+    };
+
+    F.contesta_comunicazione = function (p) {
+      const u = chi;
+      if (!u) throw Errore('Devi accedere per continuare');
+      const k = db.comunicazioni.find((x) => x.id === p.p_id && x.utente === u);
+      if (!k || (k.tipo !== 'sospensione' && k.tipo !== 'rimozione_commento')) throw Errore('Decisione non trovata');
+      if (k.contestazione != null) throw Errore('Hai già contestato questa decisione');
+      const t = pieno(p.p_testo);
+      if (lung(t) < 5 || lung(t) > 1000) throw Errore('Spiega in breve perché non sei d’accordo (da 5 a 1000 caratteri)');
+      k.contestazione = t; k.contestata_il = T;
       return null;
     };
 

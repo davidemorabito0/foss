@@ -260,8 +260,17 @@ export async function copione(X, vero) {
 
   // ---------- sospensione ----------
   await errore(() => a('admin_sospendi', { p_id: id.admin, p_sospeso: true }), /tuo account/, 'l\'amministratore non sospende se stesso');
-  await a('admin_sospendi', { p_id: id.fede, p_sospeso: true });
+  await a('admin_sospendi', { p_id: id.fede, p_sospeso: true, p_motivo: 'Messaggi insistenti e offensivi dopo un rifiuto (punto «Regole della comunità»)' });
   await errore(() => f('io_profilo'), /sospeso/, 'chi è sospeso non entra');
+  const dec = await f('le_mie_comunicazioni');
+  vero(dec.length === 1 && dec[0].tipo === 'sospensione' && /insistenti/.test(dec[0].motivo) && dec[0].base === 'termini' && dec[0].letta === false,
+    'ma legge la decisione motivata: cosa, perché e su quale base');
+  vero((await f('le_mie_comunicazioni'))[0].letta === true, 'che poi risulta letta');
+  await errore(() => f('contesta_comunicazione', { p_id: dec[0].id, p_testo: 'no' }), /da 5 a 1000/, 'per contestare servono due parole');
+  await f('contesta_comunicazione', { p_id: dec[0].id, p_testo: 'Non ho insultato nessuno, rileggete la chat' });
+  await errore(() => f('contesta_comunicazione', { p_id: dec[0].id, p_testo: 'Di nuovo' }), /già contestato/, 'si contesta una volta');
+  await errore(() => g('contesta_comunicazione', { p_id: dec[0].id, p_testo: 'Non è mia' }), /non trovata/, 'solo le proprie decisioni');
+  vero((await a('admin_segnalazioni')).contestazioni.some((x) => x.id === dec[0].id && /rileggete/.test(x.contestazione)), 'l\'amministratore vede la contestazione');
   vero(!(await l('cerca_profili', { p_valori: [] })).some((x) => x.id === id.fede), 'e sparisce dalle ricerche');
   await errore(() => l('vedi_profilo', { p_id: id.fede }), /non trovato/, 'e dai profili');
   vero((await a('vedi_profilo', { p_id: id.fede })).id === id.fede, 'l\'amministratore lo vede ancora');
@@ -378,9 +387,23 @@ export async function copione(X, vero) {
   vero(s2.segnalato.id === vfede.autore.id && s2.valutazione.commento === vfede.commento, 'e per un commento, chi l\'ha scritto');
   vero((await a('admin_chat', { p_chat: s1.chat_id })).messaggi.some((x) => x.testo === 'Il mio segreto'), 'dalla segnalazione ritrova anche i messaggi a tempo già spariti');
   vero((await a('admin_controllo')).segnalazioni_aperte === 2, 'il pannello di controllo conta le segnalazioni aperte');
-  await a('admin_chiudi_segnalazione', { p_id: sg.id, p_nota: 'Avvisato' });
+  await errore(() => a('admin_chiudi_segnalazione', { p_id: sg.id, p_esito: 'boh' }), /Esito/, 'l\'esito è uno di quelli previsti');
+  await a('admin_chiudi_segnalazione', { p_id: sg.id, p_nota: 'Avvisato', p_esito: 'avvisato' });
+  const esito = (await bb('le_mie_comunicazioni')).find((x) => x.tipo === 'esito_segnalazione');
+  vero(esito && /richiamato/.test(esito.motivo), 'chi ha segnalato viene informato dell\'esito');
+  // segnalazione di contenuti illegali dal modulo pubblico, anche senza account (regole europee)
+  await errore(() => X.chiama(null, 'segnala_esterno', { p_contenuto: 'Persona 3', p_spiegazione: 'Vende cose illegali in chat', p_buona_fede: false, p_nome: 'Mario', p_email: 'm@esempio.it' }), /buona fede/, 'serve la dichiarazione di buona fede');
+  await errore(() => X.chiama(null, 'segnala_esterno', { p_contenuto: 'Persona 3', p_spiegazione: 'Vende cose illegali in chat', p_buona_fede: true }), /nome ed email/, 'e nome ed email per rispondere');
+  const est = await X.chiama(null, 'segnala_esterno', { p_contenuto: 'persona 3', p_spiegazione: 'Vende cose illegali in chat', p_buona_fede: true, p_nome: 'Mario', p_email: 'M@Esempio.it' });
+  vero(est.ricevuta === true, 'chiunque può segnalare un contenuto illegale, anche senza account');
+  const min = await X.chiama(null, 'segnala_esterno', { p_contenuto: 'https://heyu.example/persona-x', p_spiegazione: 'Foto di una persona che sembra minorenne', p_buona_fede: true, p_motivo: 'minorenne' });
+  vero(min.ricevuta === true, 'per i minori non servono nome ed email');
+  const se = (await a('admin_segnalazioni')).elenco;
+  const se1 = se.find((x) => x.id === est.id), se2 = se.find((x) => x.id === min.id);
+  vero(se1.esterna && se1.segnalato && se1.segnalato.id === tanti[3] && se1.segnalante_email === 'm@esempio.it' && se2.segnalato === null && se2.contenuto.startsWith('https://'),
+    'l\'amministratore vede le segnalazioni da fuori, con a chi si riferiscono quando si trova');
   sl = await a('admin_segnalazioni', { p_stato: 'chiusa' });
-  vero(sl.aperte === 1 && sl.chiuse === 1 && sl.elenco[0].nota === 'Avvisato', 'la segnalazione si chiude, con una nota');
+  vero(sl.aperte === 3 && sl.chiuse === 1 && sl.elenco[0].nota === 'Avvisato' && sl.elenco[0].esito === 'avvisato', 'la segnalazione si chiude, con una nota e l\'esito');
 
   // ---------- chat protetta da un codice di 4 numeri ----------
   await errore(() => q('imposta_codice_chat', { p_chat: ch, p_codice: '12a4' }), /4 numeri/, 'il codice è fatto di 4 numeri');

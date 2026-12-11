@@ -6,7 +6,8 @@
   const app = A.app;
 
   const TITOLARE = 'Davide Morabito · P.IVA 03606720831';
-  const CONTATTO = '[email per la privacy, da inserire]';
+  const EMAIL = (window.A2B_CONFIG || {}).contattoEmail || '';
+  const CONTATTO = EMAIL ? '<a href="mailto:' + A.esc(EMAIL) + '">' + A.esc(EMAIL) + '</a>' : '[email per i contatti, da inserire]';
   const AGGIORNATO = '11 dicembre 2026';
 
   const PRIVACY = [
@@ -16,6 +17,7 @@
       '<li><b>Profilo</b>: un <b>nome d’arte</b> inventato (non chiediamo mai nome e cognome veri), solo l’anno di nascita (per l’età e per verificare che tu sia maggiorenne), foto, descrizione e le caratteristiche che scegli nei filtri (per esempio città, altezza, peso).</li>' +
       '<li><b>Attività</b>: le persone che metti tra i preferiti o scarti, le richieste di chat, i messaggi, i blocchi.</li>' +
       '<li><b>Valutazioni</b>: i voti e i commenti che dai e che ricevi, con l’indicazione se vi siete solo scritti o anche visti dal vivo.</li>' +
+      '<li><b>Segnalazioni e decisioni</b>: le segnalazioni che fai o che ti riguardano e le decisioni dell’amministrazione, con i motivi. Chi segnala dal modulo pubblico senza account ci lascia nome ed email solo per ricevere la risposta.</li>' +
       '<li><b>Dati tecnici</b>: data di iscrizione e dell’ultimo accesso.</li></ul>' +
       '<p><b>Su Hey U! tutto è fittizio.</b> Non registriamo nomi veri: non scrivere mai nel profilo o nelle chat nome, cognome, telefono, indirizzo, profili social o altri dati che permettono di riconoscerti.</p>' +
       '<p>Non chiediamo e non vogliamo dati sulla salute, sulle opinioni politiche o religiose o altri dati particolari: non inserirli nel profilo né nelle chat.</p>'],
@@ -41,7 +43,7 @@
   ];
 
   const TERMINI = [
-    ['Cos’è Hey U!', '<p>Hey U! serve a trovare persone con le caratteristiche che cerchi, attraverso i filtri, e a parlarci solo dentro l’app. <b>Per ora Hey U! è attivo solo a Milano.</b> Ci sono due tipi di persone, scelti all’iscrizione e non modificabili: la <b>A</b> cerca con i filtri e scrive per prima; la <b>B</b> si fa trovare inserendo le sue caratteristiche e risponde. Una B non contatta mai per prima e una A scrive solo alle B. Il servizio è offerto da <b>' + TITOLARE + '</b>. Iscrivendoti accetti questi termini e l’<a href="#privacy">informativa privacy</a>.</p>'],
+    ['Cos’è Hey U!', '<p>Hey U! serve a conoscere persone con le caratteristiche che cerchi, attraverso i filtri, a parlarci dentro l’app e, se lo volete tutte e due, a incontrarvi. Non è un servizio di incontri a pagamento. <b>Per ora Hey U! è attivo solo a Milano.</b> Ci sono due tipi di persone, scelti all’iscrizione e non modificabili: la <b>A</b> cerca con i filtri e scrive per prima; la <b>B</b> si fa trovare inserendo le sue caratteristiche e risponde. Una B non contatta mai per prima e una A scrive solo alle B. Il servizio è offerto da <b>' + TITOLARE + '</b>. Iscrivendoti accetti questi termini e l’<a href="#privacy">informativa privacy</a>.</p>'],
     ['Chi può iscriversi', '<ul><li>Solo maggiorenni (almeno 18 anni).</li><li>Una persona, un account. Le foto e le caratteristiche devono corrispondere a te.</li>' +
       '<li><b>Solo nome d’arte</b>: è vietato usare il proprio nome vero o quello di altri, e scrivere nel profilo o nelle chat cognome, telefono, indirizzo, social o altri dati che riconoscono una persona.</li>' +
       '<li><b>Foto</b>: solo foto, niente video. Puoi allegare una sola «foto d’arte»; tutte le altre vanno scattate con la fotocamera dentro l’app, devono ritrarre te e non altre persone.</li>' +
@@ -58,13 +60,73 @@
       '<li>L’amministratore può togliere le valutazioni che violano queste regole.</li></ul>'],
     ['Incontri dal vivo', '<p>Hey U! non verifica l’identità delle persone e non organizza incontri. Se decidi di vedere qualcuno di persona fallo in un luogo pubblico, avvisa qualcuno di cui ti fidi e usa il buon senso. Hey U! non è responsabile di ciò che accade fuori dall’app.</p>'],
     ['Foto e contenuti', '<p>Quello che pubblichi resta tuo. Ci autorizzi a mostrarlo alle altre persone iscritte finché resta nel tuo profilo. Pubblica solo contenuti di cui hai i diritti.</p>'],
-    ['Sospensione e chiusura', '<p>Se violi questi termini l’amministratore può sospendere o eliminare il tuo account, anche senza preavviso nei casi gravi. Tu puoi andartene quando vuoi: Profilo › Elimina l’account.</p>'],
+    ['Cosa non è permesso', '<ul><li><b>Niente incontri a pagamento</b>: è vietato offrire o chiedere prestazioni sessuali, compagnia o incontri in cambio di soldi, regali o altri vantaggi, e pubblicizzare servizi di escort.</li>' +
+      '<li>Niente richieste di soldi, ricariche, regali o investimenti.</li><li>Niente contenuti sessuali espliciti, illegali, violenti o che riguardano minori.</li>' +
+      '<li>Niente profili falsi o foto di altre persone.</li></ul>'],
+    ['Moderazione e segnalazioni', '<p>Chiunque, anche senza account, può segnalare un contenuto illegale dalla pagina <a href="#segnala">Segnala un contenuto illegale</a>; chi è iscritto può segnalare anche dal profilo, da un commento o da una chat. ' +
+      'L’amministrazione esamina le segnalazioni, controlla anche le chat e i messaggi a tempo e decide: nessuna violazione, richiamo, rimozione del contenuto o sospensione dell’account. ' +
+      'Chi ha segnalato viene informato dell’esito.</p><p>Quando rimuoviamo un tuo contenuto o sospendiamo il tuo account ti spieghiamo sempre <b>cosa</b> abbiamo deciso, <b>perché</b> e <b>su quale base</b> (questi termini o la legge). ' +
+      'Trovi la spiegazione nel tuo profilo (o nella schermata dell’account sospeso) e puoi <b>contestarla</b> scrivendo le tue ragioni: la decisione verrà riesaminata. Restano sempre possibili le vie previste dalla legge.</p>'],
+    ['Sospensione e chiusura', '<p>Se violi questi termini l’amministratore può sospendere o eliminare il tuo account, anche senza preavviso nei casi gravi, spiegandoti il motivo. Tu puoi andartene quando vuoi: Profilo › Elimina l’account.</p>'],
     ['Il servizio', '<p>Hey U! è in fase di prova: può cambiare, avere interruzioni o errori. Per adesso è gratuito. Facciamo il possibile perché funzioni bene, ma non possiamo garantirlo sempre, nei limiti consentiti dalla legge.</p>'],
-    ['Legge e contatti', '<p>Vale la legge italiana. Restano fermi i diritti che la legge riconosce ai consumatori, compreso il foro del luogo in cui vivi. Per domande: ' + CONTATTO + '.</p>' +
+    ['Legge e contatti', '<p>Vale la legge italiana. Restano fermi i diritti che la legge riconosce ai consumatori, compreso il foro del luogo in cui vivi. Per domande: ' + CONTATTO + ' (vedi anche la pagina <a href="#contatti">Contatti</a>).</p>' +
       '<p>Ultimo aggiornamento: ' + AGGIORNATO + '.</p>']
   ];
 
+  /* ---------- segnalare un contenuto illegale (anche senza account) ---------- */
+  function paginaSegnala() {
+    app.vista().innerHTML =
+      '<div class="pagina legale segnala-pubblico">' +
+      '<header class="testata"><button type="button" class="tondo" data-a="indietro" data-riserva="' + (A.Dati.utente() ? 'profilo' : 'scopri') + '" aria-label="Indietro">' + A.icona('indietro') + '</button>' +
+      '<div><span class="occhiello">Hey U!</span><h1>Segnala un contenuto illegale</h1></div></header>' +
+      '<p class="tenue">Puoi usare questo modulo anche senza account. Leggiamo ogni segnalazione e ti rispondiamo con l’esito.</p>' +
+      '<form class="modulo" id="modulo-segnala" novalidate>' +
+      '<label class="campo"><span>Dove si trova</span><input name="contenuto" maxlength="300" required placeholder="Il nome d’arte della persona o il link"></label>' +
+      '<label class="campo"><span>Che cosa succede</span><select name="motivo">' + A.MOTIVI.map((m) => '<option value="' + m[0] + '"' + (m[0] === 'illegale' ? ' selected' : '') + '>' + m[1] + '</option>').join('') + '</select></label>' +
+      '<label class="campo"><span>Perché è illegale</span><textarea name="spiegazione" rows="5" maxlength="2000" required placeholder="Spiega con precisione che cosa hai visto e perché pensi che sia illegale"></textarea></label>' +
+      '<div class="due-colonne"><label class="campo"><span>Il tuo nome</span><input name="nome" maxlength="100" autocomplete="name"></label>' +
+      '<label class="campo"><span>La tua email</span><input name="email" type="email" maxlength="200" autocomplete="email" inputmode="email"></label></div>' +
+      '<p class="nota">Nome ed email servono solo per risponderti. Se segnali abusi su minori puoi lasciarli vuoti.</p>' +
+      '<label class="spunta"><input type="checkbox" name="buona_fede"><span>Dichiaro in buona fede che le informazioni sono esatte e complete</span></label>' +
+      '<button type="submit" class="bottone primario largo">' + A.icona('invia') + 'Invia la segnalazione</button></form>' +
+      '<p class="esito" id="esito-segnala" role="status" aria-live="polite"></p>' +
+      '<p class="nota">In caso di pericolo immediato chiama il 112.</p>' +
+      '</div>';
+    const f = document.getElementById('modulo-segnala');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const b = A.$('[type=submit]', f);
+      app.esegui(b, function () {
+        return A.Dati.chiama('segnala_esterno', { p_contenuto: f.contenuto.value, p_spiegazione: f.spiegazione.value, p_buona_fede: f.buona_fede.checked,
+          p_nome: f.nome.value, p_email: f.email.value, p_motivo: f.motivo.value });
+      }).then(function (r) {
+        if (r === app.ERRORE) return;
+        f.reset();
+        const es = document.getElementById('esito-segnala');
+        es.textContent = 'Segnalazione ricevuta (numero ' + r.id + '). Grazie: la esaminiamo il prima possibile.';
+        es.className = 'esito ok';
+      });
+    });
+    window.scrollTo(0, 0);
+  }
+  /* ---------- contatti ---------- */
+  function paginaContatti() {
+    app.vista().innerHTML =
+      '<div class="pagina legale">' +
+      '<header class="testata"><button type="button" class="tondo" data-a="indietro" data-riserva="' + (A.Dati.utente() ? 'profilo' : 'scopri') + '" aria-label="Indietro">' + A.icona('indietro') + '</button>' +
+      '<div><span class="occhiello">Hey U!</span><h1>Contatti</h1></div></header>' +
+      '<section class="riquadro"><h2>Chi gestisce Hey U!</h2><p translate="no">' + TITOLARE + '</p></section>' +
+      '<section class="riquadro"><h2>Scrivici</h2><p>Per qualsiasi domanda, per la privacy e per le segnalazioni: ' + CONTATTO + '.</p>' +
+      '<p>Rispondiamo in italiano e in inglese.</p></section>' +
+      '<section class="riquadro"><h2>Autorità</h2><p>Le autorità degli Stati dell’Unione Europea, la Commissione europea e il Comitato europeo per i servizi digitali possono scriverci allo stesso indirizzo: ' + CONTATTO + ' (in italiano o in inglese).</p></section>' +
+      '<section class="riquadro"><h2>Segnalare un contenuto illegale</h2><p>Usa il <a href="#segnala">modulo per le segnalazioni</a>: funziona anche senza account.</p></section>' +
+      '</div>';
+    window.scrollTo(0, 0);
+  }
+
   app.schermate.legale = function (r) {
+    if (r.pagina === 'segnala') { document.body.dataset.schermata = 'legale'; return paginaSegnala(); }
+    if (r.pagina === 'contatti') { document.body.dataset.schermata = 'legale'; return paginaContatti(); }
     const privacy = r.pagina === 'privacy';
     const parti = privacy ? PRIVACY : TERMINI;
     document.body.dataset.schermata = 'legale';
@@ -82,6 +144,6 @@
 
   // i collegamenti in fondo alle pagine
   A.linkLegali = function () {
-    return '<p class="link-legali"><a href="#privacy">Privacy</a> · <a href="#termini">Termini d’uso</a></p>';
+    return '<p class="link-legali"><a href="#privacy">Privacy</a> · <a href="#termini">Termini d’uso</a> · <a href="#contatti">Contatti</a> · <a href="#segnala">Segnala un contenuto illegale</a></p>';
   };
 })();

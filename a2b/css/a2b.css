@@ -1009,3 +1009,11 @@ body.con-fotocamera { overflow: hidden; }
 .segnalazione p { margin: 6px 0 0; }
 .segnalazione .fila { margin-top: 8px; }
 .bollino.motivo { background: var(--rosso-tenue); color: var(--rosso); }
+
+/* comunicazioni dall'amministrazione (decisioni motivate) */
+.elenco-comunicazioni { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.comunicazione { border-top: 1px solid var(--linea); padding-top: 8px; }
+.comunicazione.nuova { border-left: 3px solid var(--marca); padding-left: 8px; }
+.comunicazione-testa { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.comunicazione p { margin: 4px 0 0; }
+.segnala-pubblico select, .riquadro select { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--linea); background: var(--sfondo); font-size: 16px; }

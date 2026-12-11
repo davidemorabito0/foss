@@ -16,7 +16,7 @@
       '<li>' + A.icona('stella') + '<span>Voti solo da chi ti ha conosciuto, mai visibili a te</span></li>' +
       '<li>' + A.icona('chat') + '<span>Le chat partono solo su richiesta</span></li>' +
       '</ul>' +
-      '<section class="annuncio-privacy" aria-labelledby="titolo-privacy"><h2 id="titolo-privacy">' + A.icona('lucchetto') + 'Anonimo per davvero</h2><ul>' +
+      '<section class="annuncio-privacy" aria-labelledby="titolo-privacy"><h2 id="titolo-privacy">' + A.icona('lucchetto') + 'Niente email, niente nome vero</h2><ul>' +
       '<li><b>Nessuna email:</b> ti iscrivi solo con un nome d’arte e una password.</li>' +
       '<li><b>Nessun nome vero</b> e nessun dato che ti riconosce.</li>' +
       '<li><b>Messaggi a tempo</b> che spariscono dopo essere stati letti.</li>' +

@@ -26,7 +26,7 @@
     if (h === 'chat') return { nome: 'chat' };
     if ((m = /^chat-(\d+)$/.exec(h))) return { nome: 'chat', id: Number(m[1]) };
     if (h === 'profilo') return { nome: 'profilo' };
-    if (h === 'privacy' || h === 'termini') return { nome: 'legale', pagina: h };
+    if (h === 'privacy' || h === 'termini' || h === 'segnala' || h === 'contatti') return { nome: 'legale', pagina: h };
     if (h === 'modifica' || h === 'benvenuto') return { nome: 'modifica' };
     if ((m = new RegExp('^persona-' + UUID + '$').exec(h))) return { nome: 'persona', id: m[1] };
     if (h === 'admin') return { nome: 'admin', sezione: 'persone' };
@@ -143,6 +143,12 @@
     const salva = D.utente() && app.io && app.io.completo && !D.anteprima ? D.chiama('imposta_lingua', { p_lingua: l }).catch(function () {}) : Promise.resolve();
     salva.then(function () { A.cambiaLingua(l); });
   };
+  app.azioni['contesta'] = function (b) {
+    A.contesta(Number(b.dataset.id)).then(function (ok) {
+      if (!ok) return;
+      D.chiama('le_mie_comunicazioni').then(function (k) { const el = document.getElementById('comunicazioni'); if (el) el.innerHTML = A.htmlComunicazioni(k); }, function () {});
+    });
+  };
   app.azioni['porta-si'] = function () {
     app.maggiorenne = true;
     try { localStorage.setItem(MAGGIORENNE, 'si'); } catch (e) { try { sessionStorage.setItem(MAGGIORENNE, 'si'); } catch (e2) { /* resta in memoria */ } }
@@ -215,7 +221,9 @@
       vista().innerHTML = A.vuoto(sospeso ? 'pausa' : 'info', sospeso ? 'Account sospeso' : 'Non riesco a caricare l’app',
         sospeso ? 'Il tuo account è stato sospeso dall’amministrazione.' : (e && e.message) || '',
         '<div class="fila centro">' + (sospeso ? '' : '<button class="bottone primario" data-a="riprova">Riprova</button>') +
-        '<button class="bottone secondario" data-a="esci">Esci</button></div>');
+        '<button class="bottone secondario" data-a="esci">Esci</button></div>') + (sospeso ? '<div class="pagina" id="comunicazioni"></div>' : '');
+      // chi è sospeso legge il perché e può contestare
+      if (sospeso) D.chiama('le_mie_comunicazioni').then(function (k) { const el = document.getElementById('comunicazioni'); if (el) el.innerHTML = A.htmlComunicazioni(k); }, function () {});
     });
   };
   app.ridisegna = function () { app.mostra(); };

@@ -145,7 +145,7 @@ async function parteA(b) {
     vero(!!(await p.$('#modulo-accesso input[name=nome]')) && !!(await p.$('#modulo-accesso input[name=password]')) && !(await p.$('input[type=email], input[name=email]')),
       'si entra con nome d\'arte e password, senza email');
     vero(/Solo a Milano/.test(await T(p, '.accesso-marchio')) && /a Milano/.test(await T(p, '.slogan')), 'è detto chiaro che è tutto su Milano');
-    vero(/Anonimo per davvero/.test(await T(p, '.annuncio-privacy')) && /Nessuna email/.test(await T(p, '.annuncio-privacy')) && /codice/.test(await T(p, '.annuncio-privacy')),
+    vero(/Niente email, niente nome vero/.test(await T(p, '.annuncio-privacy')) && /Nessuna email/.test(await T(p, '.annuncio-privacy')) && /codice/.test(await T(p, '.annuncio-privacy')),
       'prima dell\'iscrizione si annuncia la privacy: niente email, niente nome vero, messaggi a tempo, chat con codice');
     vero(!!(await p.$('[data-a="prova-ricomincia"]')), 'c\'è «ricomincia»');
     await foto(p, 'a01-entrata');
@@ -187,7 +187,7 @@ async function parteA(b) {
     await p.click('.porta [data-l="en"]'); await p.waitForSelector('.porta'); await attendi(p, 500);
     vero((await p.evaluate(() => document.documentElement.lang)) === 'en' && /Are you at least 18\?/.test(await T(p, '.porta h1')), 'in inglese: «Are you at least 18?»');
     await p.click('[data-a="porta-si"]'); await attendi(p, 500);
-    vero(/Truly anonymous/.test(await T(p, '.annuncio-privacy')) && /No email/.test(await T(p, '.annuncio-privacy')) && /Log in/.test(await T(p, '.interruttore-due')),
+    vero(/No email, no real name/.test(await T(p, '.annuncio-privacy')) && /No email/.test(await T(p, '.annuncio-privacy')) && /Log in/.test(await T(p, '.interruttore-due')),
       'anche l\'entrata e l\'annuncio della privacy sono in inglese');
     await p.click('.persona-prova:has(b:text-is("Giulia"))'); await sblocca(p);
     vero(/Showcase/.test(await T(p, '#barra')) && /Get found/.test(await T(p, '.pagina')), 'dentro l\'app: «Showcase», «Get found»');
@@ -602,7 +602,51 @@ async function parteA(b) {
     await p.click('.segnalazione [data-a="admin-chiudi-segnalazione"]'); await attendi(p, 300);
     await p.fill('#nota-segnalazione', 'Controllato'); await p.click('.finestra [data-f="si"]'); await attendi(p, 600);
     vero((await api(p, 'admin_segnalazioni')).aperte === r.aperte - 1, 'una segnalazione chiusa');
+    // decisione motivata: sospensione con il motivo, che la persona legge e può contestare
+    const idL = await idDi(p, 'Luca');
+    await vai(p, '#admin-utente-' + idL); await attendi(p, 500);
+    await p.click('[data-a="admin-sospendi"]'); await attendi(p, 300);
+    vero(!!(await p.$('#motivo-decisione')) && !!(await p.$('#base-decisione')), 'per sospendere si scrive il motivo e su quale base');
+    await p.fill('#motivo-decisione', 'Spam nelle chat (Regole della comunità)'); await p.click('.finestra [data-f="si"]'); await attendi(p, 600);
+    await p.evaluate(() => A2B.Dati.esci()); await p.waitForSelector('.persona-prova');
+    await p.click('.persona-prova:has(b:text-is("Luca"))'); await sblocca(p); await attendi(p, 600);
+    vero(/Account sospeso/.test(await T(p, '#vista')), 'Luca, sospeso, non entra');
+    await p.waitForSelector('#comunicazioni .comunicazione', { timeout: 4000 }).catch(() => {});
+    vero(/Spam nelle chat/.test(await T(p, '#comunicazioni')) && /termini d’uso/.test(await T(p, '#comunicazioni')), 'ma legge perché e su quale base');
+    await p.click('[data-a="contesta"]'); await attendi(p, 300);
+    await p.fill('#testo-contesta', 'Ho mandato solo un messaggio, non era spam'); await p.click('.finestra [data-f="si"]'); await attendi(p, 700);
+    vero(/Hai contestato/.test(await T(p, '#comunicazioni')), 'e contesta la decisione');
+    await entra(p, 'Amministratore');
+    vero((await api(p, 'admin_segnalazioni')).contestazioni.some((k) => /non era spam/.test(k.contestazione)), 'l\'amministratore vede la contestazione');
     senzaErrori(p, 'segnalazioni');
+    await p.context().close();
+  });
+
+  await scena('Regole europee: segnalazione pubblica senza account e contatti', async () => {
+    const p = await nuova(b);
+    vero(/Segnala un contenuto illegale/.test(await T(p, '.link-legali')) && /Contatti/.test(await T(p, '.link-legali')), 'dall\'entrata: contatti e segnalazione di contenuti illegali');
+    await p.click('.link-legali a[href="#segnala"]'); await attendi(p, 400);
+    vero(!!(await p.$('#modulo-segnala')) && !(await p.$('.lucchetto-app')), 'il modulo si apre senza account e senza codice');
+    let t = await conToast(p, () => p.click('#modulo-segnala [type=submit]'));
+    vero(/dove si trova/i.test(t), 'senza dati: «' + t + '»');
+    await p.fill('#modulo-segnala input[name=contenuto]', 'Nicola'); await p.fill('#modulo-segnala textarea', 'Chiede soldi in cambio di incontri');
+    t = await conToast(p, () => p.click('#modulo-segnala [type=submit]'));
+    vero(/buona fede/.test(t), 'serve la dichiarazione di buona fede: «' + t + '»');
+    await p.check('#modulo-segnala input[name=buona_fede]');
+    t = await conToast(p, () => p.click('#modulo-segnala [type=submit]'));
+    vero(/nome ed email/.test(t), 'e nome ed email per rispondere: «' + t + '»');
+    await p.fill('#modulo-segnala input[name=nome]', 'Mario'); await p.fill('#modulo-segnala input[name=email]', 'mario@esempio.it');
+    await p.click('#modulo-segnala [type=submit]'); await attendi(p, 600);
+    vero(/Segnalazione ricevuta/.test(await T(p, '#esito-segnala')), 'segnalazione ricevuta, con il numero');
+    await vai(p, '#contatti');
+    vero(/Chi gestisce Hey U!/.test(await T(p, '.pagina')) && /03606720831/.test(await T(p, '.pagina')) && /Autorità/.test(await T(p, '.pagina')), 'la pagina contatti: chi gestisce, come scrivere, autorità');
+    await vai(p, '#termini');
+    vero(/incontri a pagamento/.test(await T(p, '.legale')) && /contestarla/.test(await T(p, '.legale')), 'nei termini: niente incontri a pagamento, moderazione con decisioni motivate e contestazione');
+    await vai(p, ''); await attendi(p, 300);
+    await entra(p, 'Amministratore');
+    const sx = (await api(p, 'admin_segnalazioni')).elenco.find((x) => x.esterna);
+    vero(sx && sx.segnalante_email === 'mario@esempio.it' && sx.segnalato && sx.segnalato.nome === 'Nicola', 'l\'amministratore la trova, collegata a Nicola');
+    senzaErrori(p, 'regole europee');
     await p.context().close();
   });
 

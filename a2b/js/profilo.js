@@ -209,6 +209,7 @@
         '<a class="bottone secondario" href="#persona-' + io.id + '">' + A.icona('occhio') + 'Come ti vedono</a>' +
         (io.ruolo === 'b' ? '<a class="bottone secondario" href="#vetrina">' + A.icona('stella') + 'La tua vetrina</a>' : '<a class="bottone secondario" href="#preferiti">' + A.icona('cuore') + 'Preferiti</a>') +
         '</div>' +
+        '<div id="comunicazioni"></div>' +
         '<div class="riquadro lingua-profilo"><b>Lingua dell’app</b>' + A.sceltaLingua() + '</div>' +
         '<div class="riquadro riga-interruttore"><div><b>Visibile in Scopri</b><p class="nota">Se lo spegni nessuno ti trova nelle ricerche. Le chat restano.</p></div>' +
           '<button type="button" class="interruttore" role="switch" aria-checked="' + io.visibile + '" data-a="profilo-visibile" aria-label="Visibile in Scopri"><i></i></button></div>' +
@@ -234,6 +235,9 @@
 
   function caricaListe(giro) {
     const chiave = D.chiave();
+    if (!D.anteprima) {
+      D.chiama('le_mie_comunicazioni').then(function (k) { const el = document.getElementById('comunicazioni'); if (el && chiave === D.chiave()) el.innerHTML = A.htmlComunicazioni(k); }, function () {});
+    }
     return Promise.all([D.chiama('i_miei_bloccati'), D.chiama('i_miei_scartati')]).then(function (r) {
       if (chiave !== D.chiave()) return;
       liste = { bloccati: r[0], scartati: r[1] };

@@ -157,15 +157,26 @@
   }
   app.azioni['admin-scheda'] = function (b) { schedaUtente = b.dataset.s; const y = window.scrollY; disegnaUtente(); window.scrollTo(0, y); };
   app.azioni['admin-anteprima'] = function () { D.entraAnteprima(U.id, U.profilo ? U.profilo.nome : ''); };
+  // ogni decisione arriva spiegata alla persona (regole europee): cosa, perché e su quale base
+  function motivazione(opz) {
+    return A.finestra({
+      titolo: opz.titolo, testo: opz.testo, si: opz.si, pericolo: opz.pericolo,
+      html: '<label class="campo"><span>Motivo (lo legge la persona)</span><textarea id="motivo-decisione" rows="3" maxlength="2000" placeholder="' + A.esc(opz.esempio) + '"></textarea></label>' +
+        '<label class="campo"><span>In base a</span><select id="base-decisione"><option value="termini">I termini d’uso</option><option value="legge">La legge (contenuto illegale)</option></select></label>' +
+        '<p class="nota">La persona riceve la decisione con questo motivo e può contestarla.</p>',
+      valore: (f) => ({ motivo: A.$('#motivo-decisione', f).value, base: A.$('#base-decisione', f).value })
+    });
+  }
   app.azioni['admin-sospendi'] = function (b) {
     const s = !U.profilo.sospeso, n = nome(U.profilo);
-    A.conferma({
+    motivazione({
       titolo: s ? 'Sospendere ' + n + '?' : 'Riattivare ' + n + '?',
       testo: s ? 'Non potrà più usare l\u2019app e sparirà da ricerche e chat degli altri. Potrai riattivare l\u2019account quando vuoi.' : 'Tornerà a usare l\u2019app normalmente.',
+      esempio: s ? 'Es. messaggi offensivi dopo un rifiuto (Regole della comunità)' : 'Es. dopo la tua contestazione abbiamo riesaminato il caso',
       si: s ? 'Sospendi' : 'Riattiva', pericolo: s
-    }).then(function (ok) {
-      if (!ok) return;
-      app.esegui(b, function () { return D.chiama('admin_sospendi', { p_id: U.id, p_sospeso: s }); }).then(function (r) {
+    }).then(function (d) {
+      if (!d) return;
+      app.esegui(b, function () { return D.chiama('admin_sospendi', { p_id: U.id, p_sospeso: s, p_motivo: d.motivo, p_base: d.base }); }).then(function (r) {
         if (r === app.ERRORE) return;
         A.avviso(s ? 'Account sospeso' : 'Account riattivato');
         utente({ id: U.id }, app.giro);
@@ -184,9 +195,10 @@
     });
   };
   app.azioni['admin-elimina-voto'] = function (b) {
-    A.conferma({ titolo: 'Eliminare questo voto?', testo: 'Sparisce per sempre, insieme al commento. Chi l\u2019ha dato non viene avvisato.', si: 'Elimina', pericolo: true }).then(function (ok) {
-      if (!ok) return;
-      app.esegui(b, function () { return D.chiama('admin_elimina_valutazione', { p_id: Number(b.dataset.id) }); }).then(function (r) {
+    motivazione({ titolo: 'Eliminare questo voto?', testo: 'Sparisce per sempre, insieme al commento. Chi l\u2019ha dato riceve la spiegazione (senza sapere chi l\u2019ha segnalato).',
+      esempio: 'Es. commento offensivo, non riguarda la persona', si: 'Elimina', pericolo: true }).then(function (d) {
+      if (!d) return;
+      app.esegui(b, function () { return D.chiama('admin_elimina_valutazione', { p_id: Number(b.dataset.id), p_motivo: d.motivo, p_base: d.base }); }).then(function (r) {
         if (r === app.ERRORE) return;
         A.avviso('Voto eliminato');
         if (app.rotta.sezione === 'utente') utente({ id: U.id }, app.giro); else valutazioni(app.giro);
@@ -421,7 +433,8 @@
     }, function (e) { if (giro === app.giro) document.getElementById('controllo').innerHTML = A.vuoto('info', 'Non riesco a caricare', e.message); });
   }
   /* ---------- segnalazioni ---------- */
-  const MOTIVO = { falso: 'Profilo falso', offensivo: 'Offese o molestie', minorenne: 'Sembra minorenne', illegale: 'Illegale', spam: 'Spam o soldi', altro: 'Altro' };
+  const MOTIVO = { falso: 'Profilo falso', offensivo: 'Offese o molestie', minorenne: 'Sembra minorenne', illegale: 'Illegale', spam: 'Spam, soldi o incontri a pagamento', altro: 'Altro' };
+  const ESITO = { nessuna_violazione: 'Nessuna violazione', rimosso: 'Contenuto rimosso', sospeso: 'Account sospeso', avvisato: 'Persona richiamata' };
   let statoSegnalazioni = 'aperta';
   function segnalazioni(giro) {
     app.vista().innerHTML = pagina(testata('segnalazioni', 'Segnalazioni', 'Profili, chat e commenti segnalati dalle persone. Chi segnala non viene mai rivelato a chi è segnalato.') + '<div id="segnalazioni">' + A.caricamento() + '</div>');
@@ -431,24 +444,37 @@
         '<nav class="sotto-schede" aria-label="Stato">' + [['aperta', 'Da controllare', r.aperte], ['chiusa', 'Chiuse', r.chiuse]].map((x) =>
           '<button type="button" class="' + (statoSegnalazioni === x[0] ? 'attiva' : '') + '" data-a="admin-segnalazioni-stato" data-s="' + x[0] + '">' + x[1] + ' <span class="conta">' + x[2] + '</span></button>').join('') + '</nav>' +
         (r.elenco.length ? r.elenco.map(function (s) {
+          const chi = s.esterna ? 'Da fuori: <b>' + A.esc(s.segnalante_nome || 'anonimo (minori)') + '</b>' + (s.segnalante_email ? ' <a href="mailto:' + A.esc(s.segnalante_email) + '">' + A.esc(s.segnalante_email) + '</a>' : '')
+            : (s.autore ? '<a href="#admin-utente-' + s.autore.id + '">' + A.esc(nome(s.autore)) + '</a>' : 'Account eliminato');
+          const cosa = s.segnalato ? '<a href="#admin-utente-' + s.segnalato.id + '"><b>' + A.esc(nome(s.segnalato)) + '</b></a>' : '«' + A.esc(s.contenuto) + '»';
           return '<article class="segnalazione"><div class="segnalazione-testa"><span class="bollino motivo">' + A.esc(MOTIVO[s.motivo] || s.motivo) + '</span>' +
-            '<span>' + (s.autore ? '<a href="#admin-utente-' + s.autore.id + '">' + A.esc(nome(s.autore)) + '</a>' : 'Account eliminato') + ' ha segnalato <a href="#admin-utente-' + s.segnalato.id + '"><b>' + A.esc(nome(s.segnalato)) + '</b></a></span>' +
-            (s.segnalato.sospeso ? '<span class="bollino rosso">sospeso</span>' : '') + '<span class="tenue">' + A.tempoFa(s.creato_il) + '</span></div>' +
+            (s.esterna ? '<span class="bollino">modulo pubblico</span>' : '') +
+            '<span>' + chi + ' ha segnalato ' + cosa + '</span>' +
+            (s.segnalato && s.segnalato.sospeso ? '<span class="bollino rosso">sospeso</span>' : '') + '<span class="tenue">' + A.tempoFa(s.creato_il) + '</span></div>' +
+            (s.esterna && s.contenuto ? '<p class="nota">Dove: ' + A.esc(s.contenuto) + '</p>' : '') +
+            (s.esito ? '<p class="nota">Esito: ' + A.esc(ESITO[s.esito] || s.esito) + '</p>' : '') +
             (s.testo ? '<p>«' + A.testoLungo(s.testo) + '»</p>' : '') +
             (s.valutazione ? '<p class="nota">Commento segnalato (' + s.valutazione.voto + '/10): «' + A.testoLungo(s.valutazione.commento) + '»</p>' : '') +
             (s.nota ? '<p class="nota">Nota: ' + A.esc(s.nota) + '</p>' : '') +
             '<div class="fila">' + (s.chat_id ? '<a class="bottone secondario piccolo" href="#admin-conversazione-' + s.chat_id + '">' + A.icona('chat') + 'Apri la chat</a>' : '') +
-            '<a class="bottone secondario piccolo" href="#admin-utente-' + s.segnalato.id + '">' + A.icona('profilo') + 'Vai alla persona</a>' +
+            (s.segnalato ? '<a class="bottone secondario piccolo" href="#admin-utente-' + s.segnalato.id + '">' + A.icona('profilo') + 'Vai alla persona</a>' : '') +
             (s.stato === 'aperta' ? '<button type="button" class="bottone primario piccolo" data-a="admin-chiudi-segnalazione" data-id="' + s.id + '">' + A.icona('spunta') + 'Chiudi</button>' : '') + '</div></article>';
-        }).join('') : '<p class="tenue">' + (statoSegnalazioni === 'aperta' ? 'Nessuna segnalazione da controllare.' : 'Nessuna segnalazione chiusa.') + '</p>');
+        }).join('') : '<p class="tenue">' + (statoSegnalazioni === 'aperta' ? 'Nessuna segnalazione da controllare.' : 'Nessuna segnalazione chiusa.') + '</p>') +
+        '<section class="riquadro"><h2>Contestazioni</h2><p class="nota">Persone che non sono d’accordo con una decisione (sospensione o voto rimosso). Se hanno ragione, riattiva o correggi.</p>' +
+        (r.contestazioni.length ? r.contestazioni.map((k) => '<article class="segnalazione"><div class="segnalazione-testa"><a href="#admin-utente-' + k.utente.id + '"><b>' + A.esc(nome(k.utente)) + '</b></a>' +
+          (k.utente.sospeso ? '<span class="bollino rosso">sospeso</span>' : '') + '<span class="tenue">' + A.tempoFa(k.contestata_il) + '</span></div>' +
+          '<p class="nota">Decisione: ' + A.esc(k.motivo) + '</p><p>«' + A.testoLungo(k.contestazione) + '»</p></article>').join('') : '<p class="tenue">Nessuna contestazione.</p>') + '</section>';
     }, function (e) { if (giro === app.giro) document.getElementById('segnalazioni').innerHTML = A.vuoto('info', 'Non riesco a caricare', e.message); });
   }
   app.azioni['admin-segnalazioni-stato'] = function (b) { statoSegnalazioni = b.dataset.s; segnalazioni(app.giro); };
   app.azioni['admin-chiudi-segnalazione'] = function (b) {
-    A.finestra({ titolo: 'Chiudere la segnalazione?', html: '<label class="campo"><span>Nota per te (facoltativa)</span><textarea id="nota-segnalazione" rows="2" maxlength="500" placeholder="Es. avvisato, sospeso, niente di grave"></textarea></label>',
-      si: 'Chiudi', valore: (f) => A.$('#nota-segnalazione', f).value }).then(function (nota) {
-      if (nota === false) return;
-      app.esegui(b, function () { return D.chiama('admin_chiudi_segnalazione', { p_id: Number(b.dataset.id), p_nota: nota || '' }); }).then(function (r) {
+    A.finestra({ titolo: 'Chiudere la segnalazione?',
+      html: '<label class="campo"><span>Esito (chi ha segnalato viene informato)</span><select id="esito-segnalazione">' + Object.keys(ESITO).map((k) => '<option value="' + k + '">' + ESITO[k] + '</option>').join('') + '</select></label>' +
+        '<label class="campo"><span>Nota per te (facoltativa)</span><textarea id="nota-segnalazione" rows="2" maxlength="500" placeholder="Es. avvisato, sospeso, niente di grave"></textarea></label>' +
+        '<p class="nota">Per sospendere l’account o togliere un voto usa i tasti nella scheda della persona: lì scrivi il motivo che riceverà.</p>',
+      si: 'Chiudi', valore: (f) => ({ nota: A.$('#nota-segnalazione', f).value, esito: A.$('#esito-segnalazione', f).value }) }).then(function (d) {
+      if (!d) return;
+      app.esegui(b, function () { return D.chiama('admin_chiudi_segnalazione', { p_id: Number(b.dataset.id), p_nota: d.nota || '', p_esito: d.esito }); }).then(function (r) {
         if (r === app.ERRORE) return;
         A.avviso('Segnalazione chiusa');
         segnalazioni(app.giro);

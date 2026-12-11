@@ -230,9 +230,30 @@
   };
   A.conferma = (opz) => A.finestra(opz);
 
+  // le decisioni dell'amministrazione su di te: cosa, perché, su quale base, e il tasto per contestarle
+  const TIPO_DECISIONE = { sospensione: 'Account sospeso', riattivazione: 'Account riattivato', rimozione_commento: 'Voto o commento rimosso', esito_segnalazione: 'Esito della tua segnalazione' };
+  A.htmlComunicazioni = function (lista) {
+    if (!lista || !lista.length) return '';
+    return '<section class="riquadro comunicazioni"><h2>Comunicazioni dall’amministrazione</h2><ul class="elenco-comunicazioni">' + lista.map(function (k) {
+      const contestabile = (k.tipo === 'sospensione' || k.tipo === 'rimozione_commento');
+      return '<li class="comunicazione' + (k.letta ? '' : ' nuova') + '"><div class="comunicazione-testa"><b>' + TIPO_DECISIONE[k.tipo] + '</b><span class="tenue">' + A.tempoFa(k.creato_il) + '</span></div>' +
+        '<p>' + A.testoLungo(k.motivo) + '</p>' +
+        (contestabile ? '<p class="nota">In base a: ' + (k.base === 'legge' ? 'la legge' : 'i termini d’uso') + '</p>' +
+          (k.contestazione ? '<p class="nota">Hai contestato: «' + A.esc(k.contestazione) + '». La riesaminiamo.</p>'
+            : '<button type="button" class="bottone testo piccolo" data-a="contesta" data-id="' + k.id + '">Non sono d’accordo: contesta</button>') : '') + '</li>';
+    }).join('') + '</ul></section>';
+  };
+  A.contesta = function (id) {
+    return A.finestra({ titolo: 'Contesta la decisione', html: '<label class="campo"><span>Perché non sei d’accordo?</span><textarea id="testo-contesta" rows="4" maxlength="1000"></textarea></label>' +
+      '<p class="nota">La decisione verrà riesaminata dall’amministrazione.</p>', si: 'Invia', valore: (f) => A.$('#testo-contesta', f).value }).then(function (t) {
+      if (t === false) return false;
+      return A.Dati.chiama('contesta_comunicazione', { p_id: id, p_testo: t }).then(function () { A.avviso('Contestazione inviata'); return true; }, function (e) { A.errore(e); return false; });
+    });
+  };
+
   // segnalare all'amministrazione una persona, una chat o un commento: motivo + due righe facoltative
   A.MOTIVI = [['falso', 'Profilo falso o foto non sue'], ['offensivo', 'Offese, minacce o molestie'], ['minorenne', 'Sembra minorenne'],
-    ['illegale', 'Contenuti o richieste illegali'], ['spam', 'Spam, pubblicità o richieste di soldi'], ['altro', 'Altro']];
+    ['illegale', 'Contenuti o richieste illegali'], ['spam', 'Spam, soldi o incontri a pagamento'], ['altro', 'Altro']];
   A.segnala = function (opz) {
     return A.finestra({
       titolo: opz.valutazione ? 'Segnala questo commento' : 'Segnala ' + (opz.nome || ''),
