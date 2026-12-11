@@ -137,10 +137,11 @@
     Dati.accedi = function (nome, password) {
       return impronta(nome, password).then(function (h) { Dati.prova.entra(motore.accedi(nome, h)); });
     };
-    Dati.registrati = function (nome, password) {
-      return controllaPassword(password) || impronta(nome, password).then(function (h) { Dati.prova.entra(motore.registra(nome, h)); return {}; });
+    Dati.registrati = function (nome, password, ruolo) {
+      return controllaPassword(password) || impronta(nome, password).then(function (h) { Dati.prova.entra(motore.registra(nome, h, ruolo)); return {}; });
     };
     Dati.nomeArte = function () { const u = motore.utenti().find((x) => x.id === utente); return (u && u.nome_arte) || null; };
+    Dati.ruoloIscrizione = function () { const u = motore.utenti().find((x) => x.id === utente); return (u && u.ruolo_iscrizione) || null; };
     Dati.preparaFoto = function (file, tipo) {
       return riduci(file, 720, 0.74).then(function (c) {
         let q = 0.74, s = c.toDataURL('image/jpeg', q);
@@ -155,7 +156,7 @@
   /* =====================================================================
    * MODALITÀ VERA (Supabase)
    * ===================================================================== */
-  let sb = null, canale = null, giro = null, nomeArteVero = null;
+  let sb = null, canale = null, giro = null, nomeArteVero = null, ruoloVero = null;
 
   function caricaLibreria() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve();
@@ -198,6 +199,7 @@
         setTimeout(function () {
           const nuovo = sessione && sessione.user ? sessione.user.id : null;
           nomeArteVero = sessione && sessione.user && sessione.user.user_metadata ? sessione.user.user_metadata.nome_arte || null : null;
+          ruoloVero = sessione && sessione.user && sessione.user.user_metadata ? sessione.user.user_metadata.ruolo || null : null;
           if (evento === 'PASSWORD_RECOVERY') emetti('nuova-password');
           if (nuovo !== utente) { utente = nuovo; Dati.anteprima = null; collegaAvvisi(); emetti('utente', utente); }
         }, 0);
@@ -207,6 +209,7 @@
       utente = r.data && r.data.session ? r.data.session.user.id : null;
       const um = r.data && r.data.session && r.data.session.user.user_metadata;
       nomeArteVero = (um && um.nome_arte) || null;
+      ruoloVero = (um && um.ruolo) || null;
       collegaAvvisi();
       // riserva: se il tempo reale non arriva, ogni 20 secondi si controlla lo stesso
       clearInterval(giro);
@@ -226,19 +229,21 @@
         if (!window.A2BMotore.chiaveNome(nome)) return Promise.reject(new Error('Nome d’arte o password sbagliati'));
         return sb.auth.signInWithPassword({ email: indirizzo(nome), password: password }).then(function (r) { if (r.error) throw errore(r.error); });
       };
-      Dati.registrati = function (nome, password) {
+      Dati.registrati = function (nome, password, ruolo) {
+        if (ruolo !== 'a' && ruolo !== 'b') return Promise.reject(new Error('Scegli se sei una A o una B'));
         const n = String(nome || '').trim().replace(/\s+/g, ' ');
         if (Array.from(n).length < 2 || Array.from(n).length > 40 || !window.A2BMotore.chiaveNome(n)) {
           return Promise.reject(new Error('Il nome d’arte deve avere da 2 a 40 caratteri, con almeno una lettera o un numero'));
         }
         return controllaPassword(password) || sb.auth.signUp({ email: indirizzo(n), password: password,
-          options: { data: { nome_arte: n, termini_accettati: new Date().toISOString(), versione_termini: '2026-12-11' } } }).then(function (r) {
+          options: { data: { nome_arte: n, ruolo: ruolo, termini_accettati: new Date().toISOString(), versione_termini: '2026-12-11' } } }).then(function (r) {
           if (r.error) throw errore(r.error);
           if (!r.data.session) throw new Error('Iscrizione non completata: sul server va spenta la conferma via email');
           return {};
         });
       };
       Dati.nomeArte = function () { return nomeArteVero; };
+      Dati.ruoloIscrizione = function () { return ruoloVero; };
       Dati.nuovaPassword = function (password) {
         return sb.auth.updateUser({ password: password }).then(function (r) { if (r.error) throw errore(r.error); });
       };

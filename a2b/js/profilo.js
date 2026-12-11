@@ -51,6 +51,9 @@
       '<label class="campo"><span>Anno di nascita</span><input name="anno" type="number" inputmode="numeric" required min="1900" max="' + annoMax() + '" placeholder="Es. ' + (annoMax() - 7) + '" aria-describedby="nota-anno" value="' + A.esc(M.anno == null ? '' : String(M.anno)) + '">' +
       '<small class="nota" id="nota-anno">Solo l’anno: su A2B sono tutti maggiorenni.</small></label>' +
       '</div>' +
+      (io.ruolo ? '<div class="ruolo-fisso">' + A.etichettaRuolo(io.ruolo) + '<div><b>' + A.RUOLI[io.ruolo].nome + '</b> <span class="tenue">· ' + A.RUOLI[io.ruolo].breve + '</span>' +
+        '<p class="nota">' + A.RUOLI[io.ruolo].frasi.join(' ') + '</p></div></div>' : A.sceltaRuolo(M.ruolo)) +
+      ((io.ruolo || M.ruolo) === 'b' ? '<p class="consiglio-b">' + A.icona('stella') + '<span><b>Fatti trovare:</b> compila tutte le caratteristiche qui sotto. Ogni voce che metti è un filtro in più con cui le A ti trovano.</span></p>' : '') +
       filtri.map(function (f) {
         return '<fieldset class="gruppo-filtro"><legend>' + A.esc(f.domanda || f.nome) + (f.obbligatorio ? ' <small class="obbligo">obbligatorio</small>' : '') +
           (f.tipo === 'multiplo' ? ' <small class="tenue">· puoi sceglierne più di uno</small>' : '') + '</legend><div class="tessere' + (f.valori.some((v) => v.descrizione) ? '' : ' compatte') + '">' +
@@ -78,6 +81,7 @@
     f.addEventListener('input', function (e) {
       if (e.target.name === 'nome') M.nome = e.target.value;
       if (e.target.name === 'anno') M.anno = e.target.value;
+      if (e.target.name === 'ruolo') M.ruolo = e.target.value;
       if (e.target.name === 'descrizione') { M.descrizione = e.target.value; document.getElementById('conta-descr').textContent = Array.from(M.descrizione).length + '/1000'; }
     });
     f.addEventListener('change', function (e) {
@@ -133,6 +137,7 @@
     const f = e.target;
     if (M.caricando) { A.avviso('Aspetta che le foto finiscano di caricarsi'); return; }
     if (!M.nome.trim()) { A.avviso('Scrivi il tuo nome d’arte', 'errore'); f.nome.focus(); return; }
+    if (!M.ruolo) { A.avviso('Scegli se sei una A (cerchi) o una B (ti fai trovare)', 'errore'); return; }
     if (!/^\d{4}$/.test(String(M.anno || ''))) { A.avviso('Scrivi il tuo anno di nascita', 'errore'); f.anno.focus(); return; }
     if (Number(M.anno) > annoMax()) { A.avviso('Devi avere almeno 18 anni', 'errore'); f.anno.focus(); return; }
     const prima = (app.io && app.io.foto) || [];
@@ -141,7 +146,7 @@
     app.esegui(b, function () {
       return D.chiama('salva_profilo', {
         p_nome: M.nome, p_anno: Number(M.anno), p_descrizione: M.descrizione, p_foto: M.foto,
-        p_valori: M.valori.slice().sort((x, y) => x - y), p_visibile: M.visibile
+        p_valori: M.valori.slice().sort((x, y) => x - y), p_visibile: M.visibile, p_ruolo: M.ruolo || null
       });
     }).then(function (io) {
       if (io === app.ERRORE) return;
@@ -156,7 +161,7 @@
   app.schermate.modifica = function () {
     const io = app.io || {};
     if (!M || M.id !== io.id) {
-      M = { id: io.id, nome: io.nome || (D.nomeArte && D.nomeArte()) || '', anno: io.anno == null ? '' : io.anno, descrizione: io.descrizione || '', foto: (io.foto || []).slice(),
+      M = { id: io.id, ruolo: io.ruolo || (D.ruoloIscrizione && D.ruoloIscrizione()) || null, nome: io.nome || (D.nomeArte && D.nomeArte()) || '', anno: io.anno == null ? '' : io.anno, descrizione: io.descrizione || '', foto: (io.foto || []).slice(),
         valori: (io.valori || []).filter((v) => A.voce[v]), visibile: io.visibile !== false, caricando: false };
     }
     disegnaModulo();
@@ -192,6 +197,7 @@
       html += '<div class="io-scheda">' +
         '<div class="io-foto">' + (io.foto.length ? '<img src="' + A.esc(A.foto(io.foto[0])) + '" alt="La tua foto principale">' : A.avatar(io, 'grande')) + '</div>' +
         '<div class="io-testo"><h2>' + A.esc(io.nome) + ' <span class="eta">' + (io.eta == null ? '' : io.eta) + '</span></h2>' +
+        (io.ruolo ? '<p class="io-ruolo">' + A.etichettaRuolo(io.ruolo) + '<span>' + A.RUOLI[io.ruolo].nome + ' · ' + A.RUOLI[io.ruolo].breve + '</span></p>' : '') +
         '<div class="etichette">' + A.etichette(io.valori, '', 2) + (io.visibile ? '' : '<span class="etichetta pausa">In pausa</span>') + '</div>' +
         (io.descrizione ? '<p class="descrizione corta">' + A.esc(io.descrizione) + '</p>' : '<p class="tenue">Nessuna descrizione.</p>') + '</div></div>' +
         '<section class="riquadro mistero piccolo">' +
@@ -201,12 +207,12 @@
         '<div class="griglia-bottoni">' +
         '<a class="bottone secondario" href="#modifica">' + A.icona('matita') + 'Modifica</a>' +
         '<a class="bottone secondario" href="#persona-' + io.id + '">' + A.icona('occhio') + 'Come ti vedono</a>' +
-        '<a class="bottone secondario" href="#preferiti">' + A.icona('cuore') + 'Preferiti</a>' +
+        (io.ruolo === 'b' ? '<a class="bottone secondario" href="#vetrina">' + A.icona('stella') + 'La tua vetrina</a>' : '<a class="bottone secondario" href="#preferiti">' + A.icona('cuore') + 'Preferiti</a>') +
         '</div>' +
         '<div class="riquadro riga-interruttore"><div><b>Visibile in Scopri</b><p class="nota">Se lo spegni nessuno ti trova nelle ricerche. Le chat restano.</p></div>' +
           '<button type="button" class="interruttore" role="switch" aria-checked="' + io.visibile + '" data-a="profilo-visibile" aria-label="Visibile in Scopri"><i></i></button></div>' +
         '<section class="riquadro"><h2>Persone bloccate</h2><p class="nota">Non sanno di essere bloccate.</p><div id="lista-bloccati">' + elencoPersone(liste.bloccati, 'bloccati') + '</div></section>' +
-        '<section class="riquadro"><h2>Persone a cui hai detto no</h2><p class="nota">Non le vedi più in Scopri. Puoi rimetterle.</p><div id="lista-scartati">' + elencoPersone(liste.scartati, 'scartati') + '</div></section>';
+        (io.ruolo === 'b' ? '' : '<section class="riquadro"><h2>Persone a cui hai detto no</h2><p class="nota">Non le vedi più in Scopri. Puoi rimetterle.</p><div id="lista-scartati">' + elencoPersone(liste.scartati, 'scartati') + '</div></section>');
     }
     if (!ant) {
       if (D.modo === 'prova') {

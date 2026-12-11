@@ -94,8 +94,11 @@
   }
 
   // il tasto per chattare, subito sotto le foto: porta al modulo in fondo (o alla chat, se c'è già)
+  // scrive per prima solo la A, e solo a una B
+  function possoScrivere(p) { return !p.e_me && p.ruolo === 'b' && !!(app.io && app.io.ruolo === 'a'); }
   function barraChat(p) {
     if (p.e_me || p.bloccato_da_me) return '';
+    if (!p.chat && !possoScrivere(p)) return '';
     if (p.chat) {
       const c = p.chat;
       return '<div class="barra-chat"><a class="bottone primario" href="#chat-' + c.id + '">' + A.icona('chat') +
@@ -121,6 +124,10 @@
         : A.esc(p.nome) + ' ti ha chiesto di chattare';
       chat = '<p class="stato-chat">' + A.icona('chat') + testo + '</p>' +
         '<a class="bottone primario largo" href="#chat-' + c.id + '">' + (c.direzione === 'ricevuta' && c.stato === 'in_attesa' ? 'Vedi la richiesta' : 'Apri la chat') + '</a>';
+    } else if (!possoScrivere(p)) {
+      chat = '<p class="nota-ruolo">' + A.icona('info') + '<span>' + (app.io && app.io.ruolo === 'b'
+        ? 'Sei una B: non scrivi per prima. Se ' + A.esc(p.nome) + ' ti scrive, la richiesta arriva nelle tue chat e rispondi tu.'
+        : A.esc(p.nome) + ' è una A: anche lei cerca. Su A2B si scrive solo alle B.') + '</span></p>';
     } else {
       chat = '<form id="modulo-richiesta" class="modulo-richiesta" novalidate>' +
         '<label class="campo"><span>Scrivi a ' + A.esc(p.nome) + '</span><textarea name="testo" maxlength="2000" rows="3" placeholder="Presentati in poche righe…"></textarea></label>' +
@@ -137,10 +144,10 @@
     if (p.e_me) return '';
     const pref = p.scelta === 'preferito';
     return '<section class="riquadro azioni-persona">' +
-      '<div class="fila">' +
+      (!possoScrivere(p) && p.scelta == null ? '' : '<div class="fila">' +
       '<button type="button" class="bottone ' + (pref ? 'cuore-on' : 'secondario') + '" data-a="persona-preferito" aria-pressed="' + pref + '">' + A.icona('cuore') + (pref ? 'Nei preferiti' : 'Aggiungi ai preferiti') + '</button>' +
       (p.scelta === 'scartato' ? '<button type="button" class="bottone testo" data-a="persona-riprendi">Avevi detto no · rimetti in Scopri</button>' : '') +
-      '</div>' +
+      '</div>') +
       (p.bloccato_da_me ? '' : '<button type="button" class="bottone testo pericolo" data-a="persona-blocca">' + A.icona('blocca') + 'Blocca ' + A.esc(p.nome) + '</button>') +
       '</section>';
   }
@@ -153,7 +160,7 @@
       '<div class="persona-colonne"><div class="persona-sx">' + galleria(p) + barraChat(p) + '</div>' +
       '<div class="persona-dx">' +
       '<section class="persona-testa"><h1>' + A.esc(p.nome) + ' <span class="eta">' + (p.eta == null ? '' : p.eta) + '</span></h1>' +
-      '<div class="etichette">' + A.etichette(p.valori, '', 2) + (p.e_me ? '<span class="etichetta">Sei tu</span>' : '') + '</div>' +
+      '<div class="etichette">' + A.etichettaRuolo(p.ruolo) + A.etichette(p.valori, '', 2) + (p.e_me ? '<span class="etichetta">Sei tu</span>' : '') + '</div>' +
       (p.descrizione ? '<p class="descrizione">' + A.testoLungo(p.descrizione) + '</p>' : '') + '</section>' +
       (A.caratteristiche(p.valori) ? '<section class="riquadro"><h2>Caratteristiche</h2>' + A.caratteristiche(p.valori) + '</section>' : '') +
       blocchoVoti(p) + bloccoMioVoto(p) + bloccoAzioni(p) + bloccoChat(p) +

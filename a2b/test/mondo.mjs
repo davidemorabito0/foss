@@ -180,7 +180,8 @@ function controllaTutto(R, etichetta) {
         if (!v || !v.attivo) continue;
         (sel[v.filtro_id] = sel[v.filtro_id] || []).push(id);
       }
-      const attesi = attivi.filter((q) => q !== occhi && mondo.profili[q].visibile && !sceltoDa(occhi, q) && !blocca(occhi, q) && !chatTra(occhi, q) &&
+      // le A trovano solo le B; le B non cercano
+      const attesi = mondo.profili[occhi].ruolo === 'b' ? [] : attivi.filter((q) => q !== occhi && mondo.profili[q].ruolo === 'b' && mondo.profili[q].visibile && !sceltoDa(occhi, q) && !blocca(occhi, q) && !chatTra(occhi, q) &&
         Object.values(sel).every((ids) => ids.some((v) => haValore(q, v))));
       if (nome === 'conta_profili') { vero(res.r === attesi.length, tag('conta per ' + nomeDi(occhi) + ' ' + JSON.stringify(p.p_valori) + ': ' + res.r + ' invece di ' + attesi.length)); ricerche++; }
       else if (p.p_limite === 50) {
@@ -289,6 +290,31 @@ console.log('— voti solo dopo un contatto');
   console.log('    ' + prove.length + ' coppie senza contatto: voto rifiutato in tutte e due le versioni');
   const vivo = mondo.valutazioni.filter((v) => v.contatto === 'dal_vivo').length;
   console.log('    ' + mondo.contatti.length + ' contatti, ' + vivo + ' voti dal vivo e ' + (mondo.valutazioni.length - vivo) + ' solo in chat');
+}
+
+/* ---------- A e B: scrive per prima sempre la A, e sempre a una B ---------- */
+console.log('— A e B: la A contatta, la B risponde');
+{
+  const ruolo = (x) => mondo.profili[x].ruolo;
+  vero(gente.every((x) => ruolo(x) === 'a' || ruolo(x) === 'b'), 'ognuno è una A o una B');
+  vero(mondo.chat.every((c) => ruolo(c.da) === 'a' && ruolo(c.a) === 'b'), 'nel mondo della prova ogni chat l\'ha aperta una A verso una B');
+  vero(mondo.valutazioni.every((v) => ruolo(v.autore) !== ruolo(v.destinatario)), 'si votano solo A e B tra loro');
+  vero(mondo.scelte.every((x) => ruolo(x.autore) === 'a' && ruolo(x.destinatario) === 'b'), 'solo le A scelgono, e solo tra le B');
+  const prove = [];
+  for (const u of attivi) for (const q of attivi) {
+    if (u === q || chatTra(u, q) || blocca(u, q)) continue;
+    if (ruolo(u) === 'b' || ruolo(q) === 'a') prove.push([u, 'richiedi_chat', { p_id: q, p_testo: 'Ciao' }]);
+  }
+  const rp = await esegui(await databaseDa(mondo), prove), rm = await esegui(motoreDa(TESTO), prove);
+  const ok = (r) => r.every((x, i) => x.e && (ruolo(prove[i][0]) === 'b' ? /Scrivono per prime solo le A/ : /solo alle B/).test(x.e));
+  vero(ok(rp), '[database] una B non scrive mai per prima, una A non scrive a un\'altra A');
+  vero(ok(rm), '[prova] una B non scrive mai per prima, una A non scrive a un\'altra A');
+  const vetrine = attivi.filter((x) => ruolo(x) === 'b').map((x) => [x, 'la_mia_vetrina', {}]).concat(attivi.filter((x) => ruolo(x) === 'a').map((x) => [x, 'la_mia_vetrina', {}]));
+  const vp = await esegui(await databaseDa(mondo), vetrine), vm = await esegui(motoreDa(TESTO), vetrine);
+  const dv = vp.map((x, i) => (JSON.stringify(norm(x)) === JSON.stringify(norm(vm[i])) ? null : JSON.stringify(x).slice(0, 300) + ' ≠ ' + JSON.stringify(vm[i]).slice(0, 300))).filter(Boolean);
+  vero(!dv.length, 'la vetrina è uguale nelle due versioni ' + (dv[0] || ''));
+  vero(vp.every((x, i) => (ruolo(vetrine[i][0]) === 'b' ? x.r && x.r.piu_cercate.length > 0 : /vetrina è per le B/.test(x.e))), 'ogni B ha la sua vetrina, le A no');
+  console.log('    ' + prove.length + ' richieste fuori regola rifiutate in tutte e due le versioni, ' + vetrine.length + ' vetrine');
 }
 
 /* ---------- chi è bloccato vede tutto come prima ---------- */

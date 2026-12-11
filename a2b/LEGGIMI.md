@@ -7,6 +7,15 @@ sulla schermata Home).
 
 La regola che la rende diversa: **ognuno vede i voti degli altri, mai i propri**.
 
+**A e B.** All'iscrizione si sceglie (una volta sola) cosa si è, con tre frasi di spiegazione:
+- **A = chi cerca.** Usa i filtri in Scopri, sfoglia le B, le mette tra i preferiti e **scrive per prima**
+  (fino a 10 richieste al giorno). Le A scrivono solo alle B, mai ad altre A.
+- **B = chi si fa trovare.** Non scrive mai per prima: **risponde** a chi la contatta. Al posto di Scopri e
+  Preferiti ha la **Vetrina**: quante A l'hanno tra i preferiti, quante le hanno scritto, quanto è completo
+  il profilo (caratteristiche, foto, descrizione) e **le caratteristiche che le A cercano di più**, segnando
+  quelle che ha già. Così sa cosa aggiungere al profilo per farsi trovare. In Scopri compaiono solo le B.
+- I voti restano in tutte e due le direzioni, dopo un contatto (una chat accettata).
+
 **Per ora è tutto su Milano**: lo dice l'entrata, Scopri e i termini; il filtro «Zona» divide la città.
 
 Nome provvisorio. La cartella `a2b/` è indipendente da FOSS: non tocca foss.team e si può spostare in un
@@ -25,7 +34,8 @@ solo in quel browser (per ora niente Supabase).
   Senza email la password, per ora, non si può recuperare.
 - Oppure entra come una delle 22 persone inventate:
 
-- Entra come **Giulia** per usarla come una persona normale (ha già richieste, una chat e dei preferiti).
+- Entra come **Marco** per provare una A (cerca, ha preferiti e richieste mandate) o come **Giulia** per
+  provare una B (ha la vetrina, richieste ricevute e una chat).
 - Entra come **Amministratore** per vedere e controllare tutto.
 - Per vedere una chat dal vivo apri **due schede** con due persone diverse (per esempio Giulia e Marco):
   i messaggi passano da una all'altra senza ricaricare.
@@ -156,7 +166,8 @@ file `_headers` di FOSS).
 | `js/config.js` | indirizzo e chiave del database: **vuoti = modalità prova** |
 | `js/app.js` | schede in basso / barra laterale, navigazione |
 | `js/accesso.js` | entrata, iscrizione, password dimenticata |
-| `js/scopri.js` | filtri e schede da scorrere |
+| `js/scopri.js` | filtri e schede da scorrere (per le A) |
+| `js/vetrina.js` | la vetrina delle B: come farsi trovare |
 | `js/persona.js` | profilo di un'altra persona: foto, voti, il tuo voto, richiesta di chat, blocco |
 | `js/chat.js` | elenco chat, richieste, conversazione |
 | `js/profilo.js` | il tuo profilo, modifica, preferiti, bloccati |

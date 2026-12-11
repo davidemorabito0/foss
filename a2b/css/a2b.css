@@ -713,6 +713,48 @@ body.con-fotocamera { overflow: hidden; }
 .blocco-chat h2 { margin-bottom: 8px; }
 .comandi-mazzo .tondo.chat { color: var(--marca-testo); }
 
+
+/* A e B: chi cerca e scrive, chi si fa trovare e risponde */
+.scelta-ruolo { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.scelta-ruolo legend { font-weight: 800; font-size: 14px; padding: 0; margin-bottom: 6px; }
+.carta-ruolo { position: relative; display: block; padding: 10px 12px 10px 40px; border: 1.5px solid var(--linea); border-radius: 12px; background: var(--superficie); cursor: pointer; }
+.carta-ruolo input { position: absolute; left: 12px; top: 12px; width: 18px; height: 18px; margin: 0; accent-color: var(--marca); }
+.carta-ruolo:has(input:checked) { border-color: var(--marca); background: var(--marca-tenue); }
+.carta-ruolo:focus-within { outline: 3px solid rgba(255, 79, 94, .55); outline-offset: 2px; }
+.carta-ruolo-testa { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.carta-ruolo-testa small { color: var(--tenue); font-weight: 600; }
+.carta-ruolo-frasi { display: block; font-size: 13px; line-height: 1.4; color: var(--tenue); margin-top: 4px; }
+.segno-ruolo { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--inchiostro); color: var(--sfondo); font-family: var(--titoli); font-size: 13px; }
+.etichetta.ruolo { font-family: var(--titoli); font-weight: 800; background: var(--inchiostro); color: var(--sfondo); }
+.etichetta.ruolo-b { background: var(--marca-forte); color: #fff; }
+.ruolo-fisso { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--superficie-2); }
+.ruolo-fisso .nota { margin-top: 2px; }
+.consiglio-b, .nota-ruolo { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 10px 12px; border-radius: 12px; background: var(--marca-tenue); margin: 0; }
+.consiglio-b .icona, .nota-ruolo .icona { width: 16px; height: 16px; color: var(--marca-testo); margin-top: 1px; }
+.io-ruolo { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--tenue); margin: 0 0 6px; }
+/* vetrina della B */
+.barra-completo { height: 8px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; margin: 4px 0 10px; }
+.barra-completo i { display: block; height: 100%; background: linear-gradient(90deg, var(--marca), var(--marca-2)); }
+.lista-controllo { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; font-size: 14px; }
+.lista-controllo li { display: flex; align-items: center; gap: 8px; }
+.lista-controllo .icona { width: 16px; height: 16px; }
+.lista-controllo li.ok .icona { color: var(--verde); }
+.lista-controllo li.manca { color: var(--tenue); }
+.vetrina-completo .bottone { margin-top: 10px; }
+.piu-cercate { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.piu-cercate li { display: grid; grid-template-columns: minmax(0, 1.3fr) 1fr 28px; align-items: center; gap: 8px; font-size: 14px; }
+.pc-nome { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pc-nome > span { min-width: 0; display: flex; flex-direction: column; }
+.pc-nome b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-nome small { font-size: 11px; color: var(--tenue); }
+.pc-nome .icona { width: 16px; height: 16px; color: var(--verde); flex-shrink: 0; }
+.pc-vuoto { width: 16px; height: 16px; border-radius: 50%; border: 1.5px dashed var(--tenue); flex-shrink: 0; }
+.pc-barra { height: 8px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; }
+.pc-barra i { display: block; height: 100%; background: var(--marca); }
+.piu-cercate li.mio .pc-barra i { background: var(--verde); }
+.pc-volte { text-align: right; font-weight: 700; color: var(--tenue); }
+.consigli-b ul { margin: 0 0 10px; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+
 /* =====================================================================
    TELEFONO COMPATTO (fino a 819px: iPhone, iPhone Pro Max…)
    tutto più piccolo e ordinato: testi 15px, tasti bassi, riquadri sottili, foto che non mangiano lo schermo

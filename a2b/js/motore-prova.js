@@ -163,7 +163,7 @@
       const r = profilo(p);
       if (!r) return null;
       return {
-        id: r.id, nome: r.nome, eta: eta(r.anno), foto: r.foto.slice(), descrizione: r.descrizione,
+        id: r.id, nome: r.nome, eta: eta(r.anno), ruolo: r.ruolo, foto: r.foto.slice(), descrizione: r.descrizione,
         valori: valoriDi(r.id), valutazione: r.id === viewer ? null : valutazione(r.id)
       };
     }
@@ -203,8 +203,9 @@
         (gruppi[fid] = gruppi[fid] || []).push(id);
       }
       const insiemi = Object.keys(gruppi).map((k) => gruppi[k]);
+      if (profilo(u) && profilo(u).ruolo === 'b') return []; // le B non cercano
       return Object.keys(db.profili).map((k) => db.profili[k]).filter((p) =>
-        p.id !== u && p.completo && p.visibile && !p.sospeso &&
+        p.id !== u && p.completo && p.visibile && !p.sospeso && p.ruolo === 'b' &&
         !db.scelte.some((s) => s.autore === u && s.destinatario === p.id) &&
         !haBloccato(u, p.id) && !chatTra(u, p.id) &&
         insiemi.every((ids) => ids.some((id) => db.pf.some((x) => x[0] === p.id && x[1] === id)))
@@ -267,10 +268,10 @@
       const r = profilo(u);
       if (p.p_come == null && r && r.ultimo_accesso < menoMinuti(T, 2)) r.ultimo_accesso = T;
       if (!r) {
-        return { id: u, completo: false, admin: eAdmin(u), nome: '', anno: null, eta: null, descrizione: '', foto: [], valori: [], ricerca: [], visibile: true };
+        return { id: u, completo: false, admin: eAdmin(u), nome: '', anno: null, ruolo: null, eta: null, descrizione: '', foto: [], valori: [], ricerca: [], visibile: true };
       }
       return {
-        id: r.id, completo: r.completo, admin: eAdmin(u), nome: r.nome, anno: r.anno, eta: eta(r.anno),
+        id: r.id, completo: r.completo, admin: eAdmin(u), nome: r.nome, anno: r.anno, eta: eta(r.anno), ruolo: r.ruolo,
         descrizione: r.descrizione, foto: r.foto.slice(), valori: valoriDi(u), ricerca: r.ricerca.slice(), visibile: r.visibile
       };
     };
@@ -291,6 +292,10 @@
       const valori = p.p_valori == null ? [] : p.p_valori;
       if (lung(nome) < 1 || lung(nome) > 40) throw Errore('Il nome d’arte deve avere da 1 a 40 caratteri');
       if (Object.keys(db.profili).some((k) => k !== u && db.profili[k].nome.toLowerCase() === nome.toLowerCase())) throw Errore('Questo nome d’arte è già usato da un’altra persona');
+      const prima = profilo(u) ? profilo(u).ruolo : null;
+      if (prima != null && p.p_ruolo != null && p.p_ruolo !== prima) throw Errore('A o B si sceglie una volta sola: non si cambia');
+      const ruolo = prima != null ? prima : p.p_ruolo;
+      if (ruolo !== 'a' && ruolo !== 'b') throw Errore('Dicci se sei una A (cerchi e scrivi) o una B (ti fai trovare)');
       const anno = Number(p.p_anno);
       if (p.p_anno == null || p.p_anno === '' || !Number.isInteger(anno) || anno < 1900) throw Errore('Scrivi un anno di nascita valido');
       if (anno > new Date().getFullYear() - 18) throw Errore('Devi avere almeno 18 anni');
@@ -306,9 +311,9 @@
       }
       let r = profilo(u);
       if (!r) {
-        r = db.profili[u] = { id: u, nome: '', anno: null, descrizione: '', foto: [], ricerca: [], visibile: true, sospeso: false, completo: false, creato_il: T, aggiornato_il: T, ultimo_accesso: T };
+        r = db.profili[u] = { id: u, nome: '', anno: null, ruolo: null, descrizione: '', foto: [], ricerca: [], visibile: true, sospeso: false, completo: false, creato_il: T, aggiornato_il: T, ultimo_accesso: T };
       }
-      r.nome = nome; r.anno = anno; r.descrizione = descr; r.foto = foto.slice();
+      r.nome = nome; r.anno = anno; r.ruolo = ruolo; r.descrizione = descr; r.foto = foto.slice();
       r.visibile = p.p_visibile == null ? true : !!p.p_visibile; r.completo = true; r.aggiornato_il = T;
       db.pf = db.pf.filter((x) => x[0] !== u || valori.indexOf(x[1]) >= 0);
       valori.forEach((x) => { if (!db.pf.some((y) => y[0] === u && y[1] === x)) db.pf.push([u, x]); });
@@ -391,12 +396,33 @@
       return null;
     };
 
+    // la vetrina della B (vedi il database): preferiti, richieste e le caratteristiche più cercate dalle A
+    F.la_mia_vetrina = function (p) {
+      const u = io(p.p_come);
+      const me = profilo(u);
+      if (!me || me.ruolo !== 'b') throw Errore('La vetrina è per le B, le persone che si fanno trovare');
+      const conteggi = {};
+      Object.keys(db.profili).map((k) => db.profili[k]).filter((a) => a.ruolo === 'a' && a.completo && !a.sospeso).forEach(function (a) {
+        a.ricerca.forEach(function (v) { if (valoreAttivo(v)) conteggi[v] = (conteggi[v] || 0) + 1; });
+      });
+      const piu = Object.keys(conteggi).map(Number).sort((x, y) => conteggi[y] - conteggi[x] || x - y).slice(0, 12)
+        .map((v) => ({ id: v, volte: conteggi[v], mio: db.pf.some((x) => x[0] === u && x[1] === v) }));
+      return {
+        preferiti: db.scelte.filter((s) => s.destinatario === u && s.tipo === 'preferito' && profilo(s.autore) && !profilo(s.autore).sospeso).length,
+        richieste: db.chat.filter((c) => c.a === u).length,
+        cercano: Object.keys(db.profili).map((k) => db.profili[k]).filter((a) => a.ruolo === 'a' && a.completo && !a.sospeso && a.ricerca.length > 0).length,
+        piu_cercate: piu
+      };
+    };
+
     F.scegli = function (p) {
       const u = ioCompleto();
       if (p.p_tipo !== 'preferito' && p.p_tipo !== 'scartato') throw Errore('Scelta non valida');
       if (p.p_id === u) throw Errore('Non puoi scegliere il tuo profilo');
       const d = profilo(p.p_id);
       if (!d || !d.completo) throw Errore('Profilo non trovato');
+      if (profilo(u).ruolo === 'b') throw Errore('Le B non scelgono: si fanno trovare');
+      if (d.ruolo !== 'b') throw Errore('Puoi scegliere solo tra le B, le persone che si fanno trovare');
       const s = db.scelte.find((x) => x.autore === u && x.destinatario === p.p_id);
       if (s) { s.tipo = p.p_tipo; s.creato_il = T; }
       else db.scelte.push({ autore: u, destinatario: p.p_id, tipo: p.p_tipo, creato_il: T });
@@ -436,6 +462,9 @@
         }
         return { chat_id: c.id };
       }
+      // scrive per prima sempre la A, e sempre a una B: la B risponde, ma non contatta
+      if (profilo(u).ruolo !== 'a') throw Errore('Scrivono per prime solo le A: tu puoi rispondere quando ti scrivono');
+      if (d.ruolo !== 'b') throw Errore('Puoi scrivere solo alle B, le persone che si fanno trovare');
       if (richiesteRimaste(u) <= 0) throw Errore('Puoi mandare al massimo 10 richieste al giorno: riprova domani');
       const vecchie = menoMinuti(T, 24 * 60);
       db.richieste = db.richieste.filter((r) => !(r.autore === u && r.creato_il <= vecchie));
@@ -611,7 +640,7 @@
         elenco: tutti.slice(da, da + limita(p.p_limite, 50, 200)).map((au) => {
           const r = profilo(au.id);
           return {
-            id: au.id, email: au.email, nome: r ? r.nome : '', eta: r ? eta(r.anno) : null, foto: r ? r.foto.slice() : [],
+            id: au.id, email: au.email, nome: r ? r.nome : '', ruolo: r ? r.ruolo : null, eta: r ? eta(r.anno) : null, foto: r ? r.foto.slice() : [],
             completo: r ? r.completo : false, visibile: r ? r.visibile : true, sospeso: r ? r.sospeso : false, admin: eAdmin(au.id),
             valori: valoriDi(au.id), valutazione: valutazione(au.id), creato_il: au.created_at, ultimo_accesso: r ? r.ultimo_accesso : null
           };
@@ -629,7 +658,7 @@
       return {
         id: p.p_id, email: au.email, admin: eAdmin(p.p_id),
         profilo: r ? {
-          nome: r.nome, anno: r.anno, eta: eta(r.anno), descrizione: r.descrizione, foto: r.foto.slice(), valori: valoriDi(r.id),
+          nome: r.nome, anno: r.anno, ruolo: r.ruolo, eta: eta(r.anno), descrizione: r.descrizione, foto: r.foto.slice(), valori: valoriDi(r.id),
           visibile: r.visibile, sospeso: r.sospeso, completo: r.completo, creato_il: r.creato_il, ultimo_accesso: r.ultimo_accesso
         } : null,
         valutazione: riepilogo(p.p_id, null),
@@ -815,14 +844,15 @@
       return db.utenti.some((x) => x.chiave === k && x.id !== tranne) ||
         Object.keys(db.profili).some((id) => id !== tranne && chiaveNome(db.profili[id].nome) === k);
     }
-    function registra(nome, impronta) {
+    function registra(nome, impronta, ruolo) {
       const n = String(nome == null ? '' : nome).trim().replace(/\s+/g, ' ');
       const k = chiaveNome(n);
       if (lung(n) < 2 || lung(n) > 40 || !k) throw Errore('Il nome d’arte deve avere da 2 a 40 caratteri, con almeno una lettera o un numero');
       if (!impronta) throw Errore('Scegli una password');
+      if (ruolo !== 'a' && ruolo !== 'b') throw Errore('Scegli se sei una A o una B');
       if (nomePreso(k, null)) throw Errore('Questo nome d’arte è già preso: scegline un altro');
       const id = uuid();
-      db.utenti.push({ id: id, email: null, nome_arte: n, chiave: k, impronta: impronta, created_at: orologio() });
+      db.utenti.push({ id: id, email: null, nome_arte: n, chiave: k, impronta: impronta, ruolo: ruolo, created_at: orologio() });
       salva();
       return id;
     }
@@ -855,7 +885,7 @@
       utenti: function () {
         return db.utenti.map((u) => {
           const r = profilo(u.id);
-          return { id: u.id, email: u.email, nome_arte: u.nome_arte || null, nome: r ? r.nome : '', foto: r ? r.foto.slice() : [], valori: valoriDi(u.id), admin: eAdmin(u.id), completo: !!(r && r.completo) };
+          return { id: u.id, email: u.email, nome_arte: u.nome_arte || null, ruolo_iscrizione: u.ruolo || null, ruolo: r ? r.ruolo : null, nome: r ? r.nome : '', foto: r ? r.foto.slice() : [], valori: valoriDi(u.id), admin: eAdmin(u.id), completo: !!(r && r.completo) };
         });
       },
       ricomincia: function () { db = nuovoDb(); salva(); },

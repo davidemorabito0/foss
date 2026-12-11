@@ -85,6 +85,9 @@
   const fascia = (v) => (v >= 9 ? 0 : v >= 7 ? 1 : v >= 5 ? 2 : v >= 3 ? 3 : 4);
   // commenti che raccontano un incontro di persona
   const DAL_VIVO = /visti|caffè|Puntualità|nelle foto|Foto poco|aperitivo|compagnia/;
+  // A = cerca e scrive per prima; B = si fa trovare e risponde
+  const B = ['Giulia', 'Sara', 'Chiara', 'Matteo', 'Alex', 'Valentina', 'Martina', 'Noa', 'Elena', 'Francesca', 'Alice'];
+  const ruoloDi = (n) => (B.indexOf(n) >= 0 ? 'b' : 'a');
   // tutto su Milano: ognuno ha la sua zona
   const ZONA = { Giulia: 'Isola e Garibaldi', Luca: 'Navigli e Porta Genova', Chiara: 'Città Studi e Lambrate', Sara: 'Centro', Marco: 'Porta Romana e Corvetto', Federico: 'San Siro e De Angeli', Valentina: 'Bicocca e Niguarda', Alice: 'Navigli e Porta Genova', Alessandro: 'Fuori Milano', Matteo: 'Centro' };
   const LAVORO = {
@@ -122,7 +125,7 @@
       const creato = fa(60 * 24 * (20 + r() * 100));
       db.utenti.push({ id: id, email: g[0].toLowerCase() + '@a2b.prova', created_at: creato });
       db.profili[id] = {
-        id: id, nome: g[0], anno: (r(), new Date().getFullYear() - g[1]), descrizione: g[5], // r(): la sequenza casuale resta quella di sempre
+        id: id, nome: g[0], ruolo: ruoloDi(g[0]), anno: (r(), new Date().getFullYear() - g[1]), descrizione: g[5], // r(): la sequenza casuale resta quella di sempre
         foto: g[6].map((f, i, t) => (t.length > 2 && i === t.length - 1 ? 'arte-' : '') + 'gen:' + f), ricerca: [], visibile: true, sospeso: g[0] === 'Nicola', completo: true,
         creato_il: creato, aggiornato_il: fa(60 * 24 * (2 + r() * 15)), ultimo_accesso: fa(g[4])
       };
@@ -146,17 +149,27 @@
     const admin = uid();
     db.utenti.push({ id: admin, email: 'admin@a2b.prova', created_at: fa(60 * 24 * 130) });
     db.admin.push(admin);
-    db.profili[P.Simone.id].ricerca = [GEN.f];
-    db.profili[P.Federico.id].ricerca = [GEN.f];
-    db.profili[P.Luca.id].ricerca = [GEN.f, GEN.a];
+    // le ultime ricerche delle A: servono alla «vetrina» delle B (cosa cercano di più)
+    const cerca = (n, voci) => { db.profili[P[n].id].ricerca = voci.filter((x) => x != null).sort((x, y) => x - y); };
+    cerca('Simone', [GEN.f]);
+    cerca('Federico', [GEN.f]);
+    cerca('Luca', [GEN.f, GEN.a]);
+    cerca('Nicola', [GEN.f, voce('Zona', 'Isola e Garibaldi'), voce('Lingue', 'Inglese')]);
+    cerca('Sam', [GEN.f, GEN.a, voce('Lingue', 'Inglese')]);
+    cerca('Alessandro', [GEN.f, voce('Fumo', 'Non fumo'), voce('Altezza', '160–169 cm')]);
+    cerca('Robin', [GEN.a, voce('Zona', 'Navigli e Porta Genova')]);
+    cerca('Lorenzo', [GEN.f, voce('Studi', 'Laurea'), voce('Fumo', 'Non fumo')]);
+    cerca('Giorgio', [GEN.f, voce('Zona', 'Centro'), voce('Lingue', 'Inglese')]);
+    cerca('Eli', [voce('Lingue', 'Inglese'), voce('Fumo', 'Non fumo')]);
 
     // valutazioni ricevute (Giulia non ne dà a caso: le sue sono quelle qui sotto)
     const nomi = Object.keys(P);
     const voti = [];
     nomi.forEach(function (n) {
-      const altri = nomi.filter((x) => x !== n && x !== 'Giulia');
+      // si votano solo A e B che si sono scritte: mai due A o due B
+      const altri = nomi.filter((x) => x !== n && x !== 'Giulia' && ruoloDi(x) !== ruoloDi(n));
       for (let i = altri.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = altri[i]; altri[i] = altri[j]; altri[j] = t; }
-      const quanti = n === 'Nicola' ? 11 : 6 + Math.floor(r() * 13);
+      const quanti = n === 'Nicola' ? 8 : 3 + Math.floor(r() * 6); // non tutti si conoscono: restano B mai contattate
       const usati = {};
       altri.slice(0, quanti).forEach(function (a) {
         const scarto = (r() + r() + r() - 1.5) * 2.4;
@@ -186,14 +199,14 @@
     }
     voti.forEach(function (v) { contatto(v.autore, v.destinatario, menoGiorni(v.creato_il, 2)); });
 
-    // swipe: Giulia ne ha fatti alcuni, gli altri qualcuno a caso (più cuori a chi ha voti alti)
+    // swipe: solo le A scelgono, e solo tra le B (più cuori a chi ha voti alti). Marco ne ha già fatti alcuni.
     const scelta = (a, b, tipo, min) => db.scelte.push({ autore: P[a].id, destinatario: P[b].id, tipo: tipo, creato_il: fa(min) });
-    scelta('Giulia', 'Sam', 'preferito', 3000);
-    scelta('Giulia', 'Alessandro', 'preferito', 2500);
-    scelta('Giulia', 'Giorgio', 'scartato', 2400);
+    scelta('Marco', 'Sara', 'preferito', 3000);
+    scelta('Marco', 'Alice', 'preferito', 2500);
+    scelta('Marco', 'Elena', 'scartato', 2400);
     nomi.forEach(function (n) {
-      if (n === 'Giulia') return;
-      nomi.filter((x) => x !== n && r() < 0.3).forEach(function (x) {
+      if (n === 'Marco' || ruoloDi(n) !== 'a') return;
+      nomi.filter((x) => ruoloDi(x) === 'b' && r() < 0.3).forEach(function (x) {
         scelta(n, x, r() * 10 < P[x].media ? 'preferito' : 'scartato', 60 * 24 * (1 + r() * 20));
       });
     });
@@ -228,9 +241,9 @@
     chat('Federico', 'Giulia', 'in_attesa', [
       ['Federico', 'Ciao, ho visto il tuo profilo. Rispondimi subito, è urgente', 180]
     ], { Federico: 180 });
-    chat('Giulia', 'Matteo', 'in_attesa', [
-      ['Giulia', 'Ciao Matteo! Anche io ascolto vinili: qual è l’ultimo che hai comprato?', 600]
-    ], { Giulia: 600 });
+    chat('Marco', 'Matteo', 'in_attesa', [
+      ['Marco', 'Ciao Matteo! Anche io ascolto vinili: qual è l’ultimo che hai comprato?', 600]
+    ], { Marco: 600 });
     chat('Simone', 'Sara', 'in_attesa', [
       ['Simone', 'Ciao Sara, sono spesso a Milano per lavoro. Mi consigli un posto tranquillo dove lavorare al computer?', 4000]
     ], { Simone: 4000 });

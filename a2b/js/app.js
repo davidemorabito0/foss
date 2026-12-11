@@ -22,6 +22,7 @@
     let m;
     if (!h || h === 'scopri') return { nome: 'scopri' };
     if (h === 'preferiti') return { nome: 'preferiti' };
+    if (h === 'vetrina') return { nome: 'vetrina' };
     if (h === 'chat') return { nome: 'chat' };
     if ((m = /^chat-(\d+)$/.exec(h))) return { nome: 'chat', id: Number(m[1]) };
     if (h === 'profilo') return { nome: 'profilo' };
@@ -69,7 +70,9 @@
   function schede() {
     const t = [];
     const completo = app.io && app.io.completo;
-    if (completo) t.push(['scopri', 'Scopri', 'scopri'], ['preferiti', 'Preferiti', 'cuore'], ['chat', 'Chat', 'chat']);
+    // le A cercano (Scopri, Preferiti); le B si fanno trovare (Vetrina)
+    if (completo && app.io.ruolo === 'b') t.push(['vetrina', 'Vetrina', 'stella'], ['chat', 'Chat', 'chat']);
+    else if (completo) t.push(['scopri', 'Scopri', 'scopri'], ['preferiti', 'Preferiti', 'cuore'], ['chat', 'Chat', 'chat']);
     t.push(['profilo', D.anteprima ? 'Profilo' : 'Io', 'profilo']);
     if (app.admin && !D.anteprima) t.push(['admin', 'Admin', 'admin']);
     return t;
@@ -156,6 +159,8 @@
       // dove non si può stare si viene spostati, e l'indirizzo segue
       let altrove = null;
       if (r.nome === 'admin' && (!app.admin || D.anteprima)) altrove = 'scopri';
+      if (io.completo && io.ruolo === 'b' && (r.nome === 'scopri' || r.nome === 'preferiti')) altrove = 'vetrina';
+      if (r.nome === 'vetrina' && io.ruolo !== 'b') altrove = 'scopri';
       if (!io.completo && r.nome !== 'legale') {
         if (D.anteprima) { if (r.nome !== 'profilo') altrove = 'profilo'; }
         else if (app.admin) { if (['admin', 'profilo', 'modifica', 'persona'].indexOf(r.nome) < 0) altrove = 'admin'; }

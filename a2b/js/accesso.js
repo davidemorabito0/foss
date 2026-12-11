@@ -22,13 +22,15 @@
   function etichettaPersona(p) {
     if (p.admin && !p.completo) return 'Vede e controlla tutto';
     const g = A.nomiVoci(p.valori).slice(0, 2).join(', ');
-    return p.completo ? (g || 'Profilo') + (p.admin ? ' · admin' : '') : 'Profilo da completare';
+    const r = p.ruolo ? p.ruolo.toUpperCase() + ' · ' : '';
+    return p.completo ? r + (g || 'Profilo') + (p.admin ? ' · admin' : '') : 'Profilo da completare';
   }
   function pannelloProva() {
     const persone = D.prova.persone();
     try { A.impostaFiltri(D.prova.filtri()); } catch (e) { /* senza nomi dei filtri si vede solo il nome */ }
     const ordinate = persone.slice().sort(function (a, b) {
-      const pa = a.nome === 'Giulia' ? 0 : a.admin && !a.completo ? 1 : 2, pb = b.nome === 'Giulia' ? 0 : b.admin && !b.completo ? 1 : 2;
+      const peso = (x) => (x.nome === 'Marco' ? 0 : x.nome === 'Giulia' ? 1 : x.admin && !x.completo ? 2 : 3);
+      const pa = peso(a), pb = peso(b);
       return pa - pb;
     });
     return '<section class="pannello accesso-pannello prova-pannello">' +
@@ -37,8 +39,9 @@
       '<p class="nota">Per vedere come funziona. I dati restano solo in questo browser' + (D.prova.salvaSuDisco ? '' : ' (e spariscono se chiudi la pagina)') + '.</p>' +
       '<div class="persone-prova">' + ordinate.map(function (p) {
         const nome = p.nome || p.nome_arte || (p.admin ? 'Amministratore' : 'Profilo nuovo');
-        const extra = p.nome === 'Giulia' ? '<span class="nota-angolo">Inizia da qui</span>' : (p.admin && !p.completo ? '<span class="nota-angolo admin">Admin</span>' : '');
-        return '<button type="button" class="persona-prova' + (p.nome === 'Giulia' ? ' consigliata' : '') + '" data-a="prova-entra" data-id="' + A.esc(p.id) + '">' +
+        const extra = p.nome === 'Marco' ? '<span class="nota-angolo">Prova come A</span>' : p.nome === 'Giulia' ? '<span class="nota-angolo">Prova come B</span>' :
+          (p.admin && !p.completo ? '<span class="nota-angolo admin">Admin</span>' : '');
+        return '<button type="button" class="persona-prova' + (p.nome === 'Marco' ? ' consigliata consigliata-a' : p.nome === 'Giulia' ? ' consigliata-b' : '') + '" data-a="prova-entra" data-id="' + A.esc(p.id) + '">' +
           (p.admin && !p.completo ? '<span class="avatar avatar-icona">' + A.icona('admin') + '</span>' : A.avatar(p)) +
           '<span class="persona-prova-testo"><b>' + A.esc(nome) + '</b><small data-valori="' + A.esc(p.valori.join(',')) + '">' + A.esc(etichettaPersona(p)) + '</small></span>' + extra + '</button>';
       }).join('') + '</div>' +
@@ -69,7 +72,7 @@
       '<form class="modulo" id="modulo-accesso" novalidate>' +
       '<label class="campo"><span>Nome d’arte</span><input name="nome" maxlength="40" autocomplete="username" autocapitalize="off" spellcheck="false" required' + (reg ? ' placeholder="Es. Lupo Blu, Stella23"' : '') + '></label>' +
       '<label class="campo"><span>Password' + (reg ? ' <small class="tenue">almeno 8 caratteri</small>' : '') + '</span><input type="password" name="password" minlength="8" required autocomplete="' + (reg ? 'new-password' : 'current-password') + '"></label>' +
-      (reg ? '<label class="spunta"><input type="checkbox" name="anonimo" required><span>Userò solo un nome d’arte: niente nome vero, cognome o altri dati che mi riconoscono</span></label>' +
+      (reg ? A.sceltaRuolo(null) + '<label class="spunta"><input type="checkbox" name="anonimo" required><span>Userò solo un nome d’arte: niente nome vero, cognome o altri dati che mi riconoscono</span></label>' +
         '<label class="spunta"><input type="checkbox" name="termini" required><span>Ho letto e accetto i <a href="#termini">Termini d’uso</a> e l’<a href="#privacy">Informativa privacy</a></span></label>' : '') +
       '<button type="submit" class="bottone primario largo">' + (reg ? 'Crea l’account' : 'Entra') + '</button>' +
       '</form>' +
@@ -83,10 +86,12 @@
       const nome = f.nome.value.trim(), pw = f.password.value;
       if (!nome) { A.avviso('Scrivi il tuo nome d’arte', 'errore'); f.nome.focus(); return; }
       if (pw.length < 8) { A.avviso('La password deve avere almeno 8 caratteri', 'errore'); f.password.focus(); return; }
+      const ruolo = reg && f.querySelector('input[name=ruolo]:checked') ? f.querySelector('input[name=ruolo]:checked').value : null;
+      if (reg && !ruolo) { A.avviso('Scegli se sei una A (cerchi) o una B (ti fai trovare)', 'errore'); return; }
       if (reg && !f.anonimo.checked) { A.avviso('Su A2B si usa solo un nome d’arte: conferma che non userai il tuo nome vero', 'errore'); return; }
       if (reg && !f.termini.checked) { A.avviso('Per iscriverti devi accettare i termini d’uso e l’informativa privacy', 'errore'); return; }
       const b = f.querySelector('[type=submit]');
-      app.esegui(b, function () { return reg ? D.registrati(nome, pw) : D.accedi(nome, pw); }).then(function (r) {
+      app.esegui(b, function () { return reg ? D.registrati(nome, pw, ruolo) : D.accedi(nome, pw); }).then(function (r) {
         if (r !== app.ERRORE) modo = 'accedi'; // la prossima volta si torna a «Accedi»
       });
     });

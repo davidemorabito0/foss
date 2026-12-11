@@ -77,6 +77,26 @@
     if (!email) return 'senza email';
     return /@nomi\.a2b\.invalid$/.test(email) ? 'entra come «' + email.split('@')[0] + '»' : email;
   };
+  // A o B: cosa può fare ognuna, in tre frasi
+  A.RUOLI = {
+    a: { nome: 'Sono una A', breve: 'cerco', frasi: [
+      'Cerchi persone con le caratteristiche che ti servono.',
+      'Con i filtri trovi le B giuste e le metti tra i preferiti.',
+      'Sei tu a scrivere per prima: fino a 10 richieste al giorno.'] },
+    b: { nome: 'Sono una B', breve: 'mi faccio trovare', frasi: [
+      'Ti fai trovare dalle A che cercano proprio le tue caratteristiche.',
+      'Più caratteristiche metti nel profilo, più ricerche ti trovano: la vetrina ti dice cosa cercano.',
+      'Non scrivi per prima: rispondi tu a chi ti contatta, se e quando vuoi.'] }
+  };
+  A.sceltaRuolo = function (scelto, nome) {
+    return '<fieldset class="scelta-ruolo"><legend>Che cosa sei?</legend>' + ['a', 'b'].map(function (k) {
+      const R = A.RUOLI[k];
+      return '<label class="carta-ruolo"><input type="radio" name="' + (nome || 'ruolo') + '" value="' + k + '"' + (scelto === k ? ' checked' : '') + '>' +
+        '<span class="carta-ruolo-testa"><b class="segno-ruolo">' + k.toUpperCase() + '</b><b>' + R.nome + '</b><small>· ' + R.breve + '</small></span>' +
+        '<span class="carta-ruolo-frasi">' + R.frasi.join(' ') + '</span></label>';
+    }).join('') + '</fieldset>';
+  };
+  A.etichettaRuolo = function (r) { return r ? '<span class="etichetta ruolo ruolo-' + r + '">' + r.toUpperCase() + '</span>' : ''; };
   A.fotoArte = function (rif) { return /^arte-|\/arte-/.test(rif || ''); };
   A.avatar = function (persona, classe) {
     const f = persona && persona.foto && persona.foto[0];

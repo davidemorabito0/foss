@@ -30,6 +30,7 @@ create table if not exists interno.profili (
   id uuid primary key references auth.users(id) on delete cascade,
   nome text not null default '',
   anno smallint, -- solo l'anno di nascita: basta per l'età e per i 18 anni
+  ruolo text check (ruolo in ('a', 'b')), -- a = cerca e scrive per prima; b = si fa trovare e risponde. Non si cambia.
   descrizione text not null default '',
   foto text[] not null default '{}',
   ricerca bigint[] not null default '{}',          -- gli ultimi filtri usati in «Scopri»
@@ -42,6 +43,7 @@ create table if not exists interno.profili (
 );
 create index if not exists profili_attivi on interno.profili (ultimo_accesso desc) where completo and visibile and not sospeso;
 create index if not exists profili_nome on interno.profili (lower(nome));
+alter table interno.profili add column if not exists ruolo text check (ruolo in ('a', 'b'));
 
 create table if not exists interno.amministratori (
   utente_id uuid primary key references auth.users(id) on delete cascade,
@@ -316,7 +318,7 @@ $$;
 create or replace function interno.scheda(p uuid, viewer uuid) returns jsonb
 language sql stable set search_path = '' as $$
   select jsonb_build_object(
-    'id', r.id, 'nome', r.nome, 'eta', interno.eta(r.anno), 'foto', to_jsonb(r.foto),
+    'id', r.id, 'nome', r.nome, 'eta', interno.eta(r.anno), 'ruolo', r.ruolo, 'foto', to_jsonb(r.foto),
     'descrizione', r.descrizione, 'valori', interno.valori_di(r.id),
     'valutazione', case when r.id = viewer then null else interno.valutazione(r.id) end)
   from interno.profili r where r.id = p
@@ -382,6 +384,8 @@ language sql stable set search_path = '' as $$
   )
   select p.id, p.ultimo_accesso from interno.profili p
   where p.completo and p.visibile and not p.sospeso and p.id <> u
+    and p.ruolo = 'b' -- in Scopri si trovano solo le B
+    and not exists (select 1 from interno.profili me where me.id = u and me.ruolo = 'b') -- le B non cercano
     and not (p.id = any (coalesce(p_escludi, '{}')))
     and not exists (select 1 from interno.scelte s where s.autore = u and s.destinatario = p.id)
     and not exists (select 1 from interno.blocchi b where b.autore = u and b.bloccato = p.id)
@@ -430,11 +434,11 @@ begin
   end if;
   select * into r from interno.profili where id = u;
   if not found then
-    return jsonb_build_object('id', u, 'completo', false, 'admin', interno.e_admin(u), 'nome', '', 'anno', null,
+    return jsonb_build_object('id', u, 'completo', false, 'admin', interno.e_admin(u), 'nome', '', 'anno', null, 'ruolo', null,
       'eta', null, 'descrizione', '', 'foto', '[]'::jsonb, 'valori', '[]'::jsonb, 'ricerca', '[]'::jsonb, 'visibile', true);
   end if;
   return jsonb_build_object('id', r.id, 'completo', r.completo, 'admin', interno.e_admin(u), 'nome', r.nome,
-    'anno', r.anno, 'eta', interno.eta(r.anno), 'descrizione', r.descrizione, 'foto', to_jsonb(r.foto),
+    'anno', r.anno, 'eta', interno.eta(r.anno), 'ruolo', r.ruolo, 'descrizione', r.descrizione, 'foto', to_jsonb(r.foto),
     'valori', interno.valori_di(u), 'ricerca', to_jsonb(r.ricerca), 'visibile', r.visibile);
 end $$;
 
@@ -453,13 +457,15 @@ begin
 end $$;
 
 drop function if exists public.salva_profilo(text, date, text, text[], bigint[], boolean);
+drop function if exists public.salva_profilo(text, int, text, text[], bigint[], boolean);
 create or replace function public.salva_profilo(p_nome text, p_anno int, p_descrizione text default '',
-  p_foto text[] default '{}', p_valori bigint[] default '{}', p_visibile boolean default true)
+  p_foto text[] default '{}', p_valori bigint[] default '{}', p_visibile boolean default true, p_ruolo text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   u uuid := interno.io(null);
   f record;
   n int;
+  prima text := (select ruolo from interno.profili where id = u);
 begin
   p_nome := btrim(coalesce(p_nome, ''), E' \t\r\n');
   p_descrizione := btrim(coalesce(p_descrizione, ''), E' \t\r\n');
@@ -470,6 +476,13 @@ begin
   end if;
   if exists (select 1 from interno.profili x where x.id <> u and lower(x.nome) = lower(p_nome)) then
     raise exception 'Questo nome d’arte è già usato da un’altra persona';
+  end if;
+  if prima is not null and p_ruolo is not null and p_ruolo <> prima then
+    raise exception 'A o B si sceglie una volta sola: non si cambia';
+  end if;
+  p_ruolo := coalesce(prima, p_ruolo);
+  if p_ruolo is null or p_ruolo not in ('a', 'b') then
+    raise exception 'Dicci se sei una A (cerchi e scrivi) o una B (ti fai trovare)';
   end if;
   if p_anno is null or p_anno < 1900 then
     raise exception 'Scrivi un anno di nascita valido';
@@ -505,9 +518,9 @@ begin
       raise exception 'Scegli una voce per «%»', f.nome;
     end if;
   end loop;
-  insert into interno.profili (id, nome, anno, descrizione, foto, visibile, completo, aggiornato_il)
-  values (u, p_nome, p_anno, p_descrizione, p_foto, coalesce(p_visibile, true), true, now())
-  on conflict (id) do update set nome = excluded.nome, anno = excluded.anno, descrizione = excluded.descrizione,
+  insert into interno.profili (id, nome, anno, ruolo, descrizione, foto, visibile, completo, aggiornato_il)
+  values (u, p_nome, p_anno, p_ruolo, p_descrizione, p_foto, coalesce(p_visibile, true), true, now())
+  on conflict (id) do update set nome = excluded.nome, anno = excluded.anno, ruolo = excluded.ruolo, descrizione = excluded.descrizione,
     foto = excluded.foto, visibile = excluded.visibile, completo = true, aggiornato_il = now();
   delete from interno.profili_filtri where profilo_id = u and not (valore_id = any (p_valori));
   insert into interno.profili_filtri (profilo_id, valore_id)
@@ -637,6 +650,31 @@ begin
   delete from interno.valutazioni where autore = u and destinatario = p_id;
 end $$;
 
+-- La vetrina della B: quante A l'hanno messa tra i preferiti, quante le hanno scritto,
+-- e le caratteristiche che le A cercano di più (anonime, tutte insieme), con quelle che la B ha già.
+create or replace function public.la_mia_vetrina(p_come uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  u uuid := interno.io(p_come);
+begin
+  if not exists (select 1 from interno.profili where id = u and ruolo = 'b') then
+    raise exception 'La vetrina è per le B, le persone che si fanno trovare';
+  end if;
+  return jsonb_build_object(
+    'preferiti', (select count(*)::int from interno.scelte s join interno.profili a on a.id = s.autore
+                  where s.destinatario = u and s.tipo = 'preferito' and not a.sospeso),
+    'richieste', (select count(*)::int from interno.chat c where c.a = u),
+    'cercano', (select count(*)::int from interno.profili a where a.ruolo = 'a' and a.completo and not a.sospeso and cardinality(a.ricerca) > 0),
+    'piu_cercate', coalesce((
+      select jsonb_agg(jsonb_build_object('id', x.v, 'volte', x.n,
+               'mio', exists (select 1 from interno.profili_filtri pf where pf.profilo_id = u and pf.valore_id = x.v)) order by x.n desc, x.v)
+      from (select q.v, count(*)::int as n
+            from interno.profili a cross join lateral unnest(a.ricerca) as q(v)
+            where a.ruolo = 'a' and a.completo and not a.sospeso
+              and exists (select 1 from interno.filtri_valori fv join interno.filtri f on f.id = fv.filtro_id where fv.id = q.v and fv.attivo and f.attivo)
+            group by q.v order by count(*) desc, q.v limit 12) x), '[]'::jsonb));
+end $$;
+
 create or replace function public.scegli(p_id uuid, p_tipo text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -650,6 +688,12 @@ begin
   end if;
   if not exists (select 1 from interno.profili where id = p_id and completo) then
     raise exception 'Profilo non trovato';
+  end if;
+  if exists (select 1 from interno.profili where id = u and ruolo = 'b') then
+    raise exception 'Le B non scelgono: si fanno trovare';
+  end if;
+  if not exists (select 1 from interno.profili where id = p_id and ruolo = 'b') then
+    raise exception 'Puoi scegliere solo tra le B, le persone che si fanno trovare';
   end if;
   insert into interno.scelte (autore, destinatario, tipo) values (u, p_id, p_tipo)
   on conflict (autore, destinatario) do update set tipo = excluded.tipo, creato_il = now();
@@ -725,6 +769,13 @@ begin
       perform public.scrivi(c.id, t);
     end if;
     return jsonb_build_object('chat_id', c.id);
+  end if;
+  -- scrive per prima sempre la A, e sempre a una B: la B risponde, ma non contatta
+  if not exists (select 1 from interno.profili where id = u and ruolo = 'a') then
+    raise exception 'Scrivono per prime solo le A: tu puoi rispondere quando ti scrivono';
+  end if;
+  if not exists (select 1 from interno.profili where id = p_id and ruolo = 'b') then
+    raise exception 'Puoi scrivere solo alle B, le persone che si fanno trovare';
   end if;
   if interno.richieste_rimaste(u) <= 0 then
     raise exception 'Puoi mandare al massimo 10 richieste al giorno: riprova domani';
@@ -983,7 +1034,7 @@ begin
       select jsonb_agg(x.j order by x.creato desc, x.id)
       from (
         select au.id, au.created_at as creato, jsonb_build_object(
-          'id', au.id, 'email', au.email, 'nome', coalesce(p.nome, ''), 'eta', interno.eta(p.anno),
+          'id', au.id, 'email', au.email, 'nome', coalesce(p.nome, ''), 'ruolo', p.ruolo, 'eta', interno.eta(p.anno),
           'foto', coalesce(to_jsonb(p.foto), '[]'::jsonb), 'completo', coalesce(p.completo, false),
           'visibile', coalesce(p.visibile, true), 'sospeso', coalesce(p.sospeso, false), 'admin', interno.e_admin(au.id),
           'valori', interno.valori_di(au.id), 'valutazione', interno.valutazione(au.id),
@@ -1009,7 +1060,7 @@ begin
   return jsonb_build_object(
     'id', p_id, 'email', e, 'admin', interno.e_admin(p_id),
     'profilo', case when r.id is null then null else jsonb_build_object(
-      'nome', r.nome, 'anno', r.anno, 'eta', interno.eta(r.anno), 'descrizione', r.descrizione,
+      'nome', r.nome, 'anno', r.anno, 'ruolo', r.ruolo, 'eta', interno.eta(r.anno), 'descrizione', r.descrizione,
       'foto', to_jsonb(r.foto), 'valori', interno.valori_di(r.id), 'visibile', r.visibile, 'sospeso', r.sospeso,
       'completo', r.completo, 'creato_il', r.creato_il, 'ultimo_accesso', r.ultimo_accesso) end,
     'valutazione', interno.riepilogo(p_id, null),
@@ -1257,7 +1308,7 @@ declare
   f record;
   app text[] := array[
     'io_profilo', 'elenco_filtri', 'salva_profilo', 'salva_ricerca',
-    'cerca_profili', 'conta_profili', 'vedi_profilo', 'commenti_profilo',
+    'cerca_profili', 'conta_profili', 'vedi_profilo', 'commenti_profilo', 'la_mia_vetrina',
     'valuta', 'togli_valutazione', 'scegli', 'annulla_scelta', 'i_miei_preferiti', 'i_miei_scartati',
     'richiedi_chat', 'accetta_chat', 'scrivi', 'segna_letta', 'annulla_richiesta', 'le_mie_chat', 'apri_chat',
     'blocca', 'sblocca', 'i_miei_bloccati', 'elimina_account',

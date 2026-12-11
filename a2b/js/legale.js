@@ -40,7 +40,7 @@
   ];
 
   const TERMINI = [
-    ['Cos’è A2B', '<p>A2B serve a trovare persone con le caratteristiche che cerchi, attraverso i filtri, e a parlarci solo dentro l’app. <b>Per ora A2B è attivo solo a Milano.</b> Il servizio è offerto da <b>' + TITOLARE + '</b>. Iscrivendoti accetti questi termini e l’<a href="#privacy">informativa privacy</a>.</p>'],
+    ['Cos’è A2B', '<p>A2B serve a trovare persone con le caratteristiche che cerchi, attraverso i filtri, e a parlarci solo dentro l’app. <b>Per ora A2B è attivo solo a Milano.</b> Ci sono due tipi di persone, scelti all’iscrizione e non modificabili: la <b>A</b> cerca con i filtri e scrive per prima; la <b>B</b> si fa trovare inserendo le sue caratteristiche e risponde. Una B non contatta mai per prima e una A scrive solo alle B. Il servizio è offerto da <b>' + TITOLARE + '</b>. Iscrivendoti accetti questi termini e l’<a href="#privacy">informativa privacy</a>.</p>'],
     ['Chi può iscriversi', '<ul><li>Solo maggiorenni (almeno 18 anni).</li><li>Una persona, un account. Le foto e le caratteristiche devono corrispondere a te.</li>' +
       '<li><b>Solo nome d’arte</b>: è vietato usare il proprio nome vero o quello di altri, e scrivere nel profilo o nelle chat cognome, telefono, indirizzo, social o altri dati che riconoscono una persona.</li>' +
       '<li><b>Foto</b>: solo foto, niente video. Puoi allegare una sola «foto d’arte»; tutte le altre vanno scattate con la fotocamera dentro l’app, devono ritrarre te e non altre persone.</li>' +

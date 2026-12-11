@@ -32,7 +32,10 @@ export async function copione(X, vero) {
   vero(io.completo === false && io.id === id.giulia && io.admin === false, 'appena registrata il profilo è da completare');
   await errore(() => g('valuta', { p_id: id.marco, p_voto: 5 }), /Completa prima/, 'senza profilo completo non si valuta');
   await errore(() => g('richiedi_chat', { p_id: id.marco }), /Completa prima/, 'né si scrive');
-  const base = { p_nome: 'Giulia', p_anno: 1997, p_descrizione: 'Architetta', p_valori: [SIL] };
+  // A = cerca e scrive per prima; B = si fa trovare e risponde. Giulia e Sam sono B; Marco, Fede e Luca sono A.
+  await errore(() => g('salva_profilo', { p_nome: 'Giulia', p_anno: 1997, p_valori: [SIL] }), /una A .*o una B/, 'bisogna dire se si è una A o una B');
+  await errore(() => g('salva_profilo', { p_nome: 'Giulia', p_anno: 1997, p_valori: [SIL], p_ruolo: 'c' }), /una A .*o una B/, 'solo A o B');
+  const base = { p_nome: 'Giulia', p_anno: 1997, p_descrizione: 'Architetta', p_valori: [SIL], p_ruolo: 'b' };
   await errore(() => g('salva_profilo', { ...base, p_anno: 2015 }), /18 anni/, 'chi ha meno di 18 anni non entra');
   await errore(() => g('salva_profilo', { ...base, p_valori: [] }), /Scegli una voce per «Genere»/, 'il genere è obbligatorio');
   await errore(() => g('salva_profilo', { ...base, p_valori: [SIL, AND] }), /una sola voce/, 'una sola voce di genere');
@@ -45,28 +48,31 @@ export async function copione(X, vero) {
   await errore(() => g('salva_profilo', { ...base, p_foto: [id.giulia + '/scatto-v.mp4'] }), /Foto non valida/, 'niente video');
   await errore(() => g('salva_profilo', { ...base, p_foto: [id.giulia + '/arte-a.jpg', id.giulia + '/arte-b.jpg'] }), /una sola foto d.arte/, 'una sola foto d\'arte');
   io = await g('salva_profilo', { ...base, p_nome: '  Giulia ', p_foto: [id.giulia + '/arte-a1.jpg', id.giulia + '/scatto-a2.jpg', id.giulia + '/scatto-a3.jpg'] });
-  vero(io.completo && io.nome === 'Giulia' && io.valori.join() === String(SIL) && io.eta >= 29 && io.foto.length === 3, 'profilo di Giulia salvato (una foto d\'arte e due scatti)');
+  vero(io.completo && io.nome === 'Giulia' && io.valori.join() === String(SIL) && io.eta >= 29 && io.foto.length === 3 && io.ruolo === 'b', 'profilo di Giulia salvato (una B, una foto d\'arte e due scatti)');
+  await errore(() => g('salva_profilo', { ...base, p_ruolo: 'a' }), /una volta sola/, 'A o B non si cambia');
+  vero((await g('salva_profilo', { ...base, p_ruolo: null })).ruolo === 'b', 'senza dirlo di nuovo il ruolo resta quello');
   vero(!('valutazione' in io) && !('valutazioni' in io), 'il proprio profilo non contiene valutazioni');
-  await m('salva_profilo', { p_nome: 'Marco', p_anno: 1996, p_descrizione: 'Cuoco', p_valori: [ANT] });
+  await m('salva_profilo', { p_nome: 'Marco', p_anno: 1996, p_descrizione: 'Cuoco', p_valori: [ANT], p_ruolo: 'a' });
   await errore(() => m('salva_profilo', { p_nome: 'GIULIA', p_anno: 1996, p_valori: [ANT] }), /già usato/, 'due persone non possono avere lo stesso nome d\'arte');
-  await s('salva_profilo', { p_nome: 'Sam', p_anno: 2000, p_valori: [AND] });
-  await f('salva_profilo', { p_nome: 'Fede', p_anno: 1988, p_valori: [ANT] });
-  await l('salva_profilo', { p_nome: 'Luca', p_anno: 1998, p_valori: [ANT], p_visibile: false });
+  await s('salva_profilo', { p_nome: 'Sam', p_anno: 2000, p_valori: [AND], p_ruolo: 'b', p_visibile: false });
+  await f('salva_profilo', { p_nome: 'Fede', p_anno: 1988, p_valori: [ANT], p_ruolo: 'a' });
+  await l('salva_profilo', { p_nome: 'Luca', p_anno: 1998, p_valori: [ANT], p_ruolo: 'a' });
 
-  // ---------- ricerca ----------
+  // ---------- ricerca: le A cercano, si trovano solo le B ----------
   let r = await m('cerca_profili', { p_valori: [SIL] });
   vero(ids(r) === id.giulia, 'Marco cerca «Silvia» e trova Giulia');
+  r = await m('cerca_profili', { p_valori: [] });
+  vero(ids(r) === id.giulia, 'senza filtri: solo le B, non le altre A (Fede, Luca), non sé stessi e non chi è in pausa (Sam)');
+  vero(await m('conta_profili', { p_valori: [AND] }) === 0, 'conta: nessuna «Andrea» visibile (Sam è in pausa)');
+  await s('salva_profilo', { p_nome: 'Sam', p_anno: 2000, p_valori: [AND], p_visibile: true });
   r = await m('cerca_profili', { p_valori: [SIL, AND] });
   vero(ids(r) === [id.giulia, id.sam].sort().join(), 'Silvia oppure Andrea: Giulia e Sam');
-  r = await m('cerca_profili', { p_valori: [] });
-  vero(ids(r) === [id.giulia, id.sam, id.fede].sort().join(), 'senza filtri: tutti tranne sé stessi e chi è in pausa');
-  vero(r.every((x) => x.valutazione && x.valutazione.numero === 0 && x.valutazione.media === null), 'le schede portano la valutazione (ancora nessuna)');
-  vero(await m('conta_profili', { p_valori: [ANT] }) === 1, 'conta: un solo Antonio visibile (Luca è in pausa)');
+  vero(r.every((x) => x.ruolo === 'b' && x.valutazione && x.valutazione.numero === 0 && x.valutazione.media === null), 'le schede dicono che sono B e portano la valutazione (ancora nessuna)');
+  vero((await g('cerca_profili', { p_valori: [] })).length === 0 && (await g('conta_profili', { p_valori: [] })) === 0, 'le B non cercano: per loro Scopri è vuoto');
   r = await m('cerca_profili', { p_valori: [], p_escludi: [id.giulia] });
   vero(!r.some((x) => x.id === id.giulia), 'chi è già nel mazzo non torna due volte');
   r = await m('cerca_profili', { p_valori: [], p_limite: 1 });
   vero(r.length === 1, 'si caricano a blocchi');
-  await l('salva_profilo', { p_nome: 'Luca', p_anno: 1998, p_valori: [ANT], p_visibile: true });
   await m('salva_ricerca', { p_valori: [SIL, AND, SIL] });
   vero((await m('io_profilo')).ricerca.join() === [SIL, AND].sort((x, y) => x - y).join(), 'i filtri di ricerca restano salvati');
 
@@ -127,6 +133,18 @@ export async function copione(X, vero) {
   vero((await m('i_miei_preferiti')).length === 1, 'sbloccata, torna tra i preferiti');
   await m('annulla_scelta', { p_id: id.sam });
   vero((await m('cerca_profili', { p_valori: [] })).some((x) => x.id === id.sam), 'annullato lo scarto, Sam torna nel mazzo');
+
+  // ---------- le regole di A e B ----------
+  await errore(() => g('scegli', { p_id: id.marco, p_tipo: 'preferito' }), /Le B non scelgono/, 'le B non sfogliano e non scelgono');
+  await errore(() => m('scegli', { p_id: id.fede, p_tipo: 'preferito' }), /solo tra le B/, 'una A sceglie solo tra le B');
+  await errore(() => g('richiedi_chat', { p_id: id.marco, p_testo: 'Ciao' }), /Scrivono per prime solo le A/, 'una B non contatta mai per prima');
+  await errore(() => m('richiedi_chat', { p_id: id.fede, p_testo: 'Ciao' }), /solo alle B/, 'una A scrive solo alle B');
+  await errore(() => m('la_mia_vetrina'), /vetrina è per le B/, 'la vetrina è delle B');
+  const vt = await g('la_mia_vetrina');
+  vero(vt.preferiti === 1 && vt.richieste === 0, 'nella vetrina Giulia vede che una A l\'ha messa tra i preferiti (senza sapere chi)');
+  vero(vt.cercano === 1 && vt.piu_cercate.map((x) => x.id + ':' + x.volte + ':' + x.mio).join() === [SIL + ':1:true', AND + ':1:false'].join(),
+    'e cosa cercano le A: «Silvia» ce l\'ha, «Andrea» no');
+  vero(stabile(vt).indexOf(id.marco) < 0, 'senza sapere chi cerca');
 
   // ---------- richiesta di chat: chi riceve vede la valutazione di chi scrive ----------
   const rq = await f('richiedi_chat', { p_id: id.giulia, p_testo: 'Ciao bella' });
@@ -283,10 +301,10 @@ export async function copione(X, vero) {
   const tanti = [];
   for (let i = 0; i < 12; i++) {
     const t = await X.nuovo('persona' + i + '@prova.it');
-    await X.chiama(t, 'salva_profilo', { p_nome: 'Persona ' + i, p_anno: 1995, p_valori: [AND], p_visibile: true });
+    await X.chiama(t, 'salva_profilo', { p_nome: 'Persona ' + i, p_anno: 1995, p_valori: [AND], p_visibile: true, p_ruolo: i === 11 ? 'a' : 'b' });
     tanti.push(t);
   }
-  const sp = tanti.pop();
+  const sp = tanti.pop(); // una A che scrive a 11 B
   const q = (fn, p) => X.chiama(sp, fn, p || {});
   vero((await q('vedi_profilo', { p_id: tanti[0] })).richieste_rimaste === 10, 'all\'inizio ognuno ha 10 richieste al giorno');
   let primaRichiesta = null;
@@ -295,10 +313,9 @@ export async function copione(X, vero) {
   await errore(() => q('richiedi_chat', { p_id: tanti[10], p_testo: 'Ciao 10' }), /al massimo 10 richieste al giorno/, 'l\'undicesima è rifiutata');
   await q('annulla_richiesta', { p_chat: primaRichiesta.chat_id });
   await errore(() => q('richiedi_chat', { p_id: tanti[10] }), /al massimo 10/, 'ritirarne una non ridà la richiesta: conta lo stesso');
-  const verso = await X.chiama(tanti[10], 'richiedi_chat', { p_id: sp, p_testo: 'Ciao!' });
-  const risposta = await q('richiedi_chat', { p_id: tanti[10], p_testo: 'Ti rispondo' });
-  vero(risposta.chat_id === verso.chat_id, 'rispondere a chi ti ha scritto non conta come richiesta');
-  await q('scrivi', { p_chat: verso.chat_id, p_testo: 'E continuo a scrivere' });
+  await errore(() => X.chiama(tanti[10], 'richiedi_chat', { p_id: sp, p_testo: 'Ciao!' }), /Scrivono per prime solo le A/, 'e la B non può scriverle per prima');
+  const risposta = await X.chiama(tanti[1], 'richiedi_chat', { p_id: sp, p_testo: 'Ti rispondo' });
+  vero(risposta.chat_id > 0 && (await X.chiama(tanti[1], 'apri_chat', { p_chat: risposta.chat_id })).stato === 'attiva', 'la B risponde a chi le ha scritto: la chat si apre');
   vero((await a('vedi_profilo', { p_id: tanti[1], p_come: sp })).richieste_rimaste === 0, 'l\'amministratore vede quante richieste restano');
   return id;
 }
