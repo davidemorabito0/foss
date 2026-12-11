@@ -10,7 +10,7 @@
   let statoChat = '';
   let schedaUtente = 'ricevute';
 
-  const SEZIONI = [['controllo', 'Controllo', 'admin-controllo'], ['persone', 'Persone', 'admin'], ['valutazioni', 'Valutazioni', 'admin-valutazioni'], ['chat', 'Chat', 'admin-chat'], ['filtri', 'Filtri', 'admin-filtri']];
+  const SEZIONI = [['controllo', 'Controllo', 'admin-controllo'], ['segnalazioni', 'Segnalazioni', 'admin-segnalazioni'], ['persone', 'Persone', 'admin'], ['valutazioni', 'Valutazioni', 'admin-valutazioni'], ['chat', 'Chat', 'admin-chat'], ['filtri', 'Filtri', 'admin-filtri']];
   function testata(attiva, titolo, sotto) {
     return '<header class="testata"><div><span class="occhiello">Amministrazione</span><h1>' + A.esc(titolo) + '</h1>' + (sotto ? '<p class="tenue">' + sotto + '</p>' : '') + '</div></header>' +
       '<nav class="sotto-schede" aria-label="Sezioni amministrazione">' + SEZIONI.map(function (s) {
@@ -208,7 +208,7 @@
         return sep + '<div class="bolla ' + (m.autore === c.da.id ? 'sua' : 'mia') + (m.nascosto ? ' nascosta' : '') + '">' +
           '<span class="bolla-autore">' + A.esc(nome(daChi)) + '</span>' +
           (m.tipo === 'gif' ? '<img class="gif" src="' + A.esc(A.gifUrl(m.testo)) + '" alt="GIF" loading="lazy">'
-            : m.svanito ? '<p class="sparito">⏱️ Messaggio a tempo, sparito</p>'
+            : m.svanito ? '<p>⏱️ <i class="tenue">(messaggio a tempo, già sparito per le due persone)</i><br>' + A.testoLungo(m.testo) + '</p>'
               : '<p>' + (m.tipo === 'effimero' ? '⏱️ ' : '') + A.testoLungo(m.testo) + '</p>') +
           '<span class="bolla-meta">' + A.ora(m.creato_il) + (m.nascosto ? ' · nascosto: inviato dopo il blocco, l\u2019altra persona non l\u2019ha mai visto' : '') + '</span></div>';
       }).join('');
@@ -395,6 +395,8 @@
           return '<li><a href="#admin-utente-' + u.id + '">' + A.esc(u.nome || 'Profilo da completare') + '</a>' +
             '<span class="tenue">' + (u.ruolo ? u.ruolo.toUpperCase() + ' · ' : '') + A.tempoFa(u.creato_il) + '</span></li>';
         }).join('') + '</ul></section>' +
+        '<section class="riquadro"><h2>Segnalazioni</h2><div class="tessere-numeri">' + n(k.segnalazioni_aperte, 'da controllare') + '</div>' +
+        '<a class="bottone secondario piccolo" href="#admin-segnalazioni">Vai alle segnalazioni</a></section>' +
         '<section class="riquadro"><h2>Chi cerca e chi si fa trovare</h2><div class="tessere-numeri">' + n(k.ruoli.a, 'A · cercano') + n(k.ruoli.b, 'B · si fanno trovare') + '</div></section>' +
         '<section class="riquadro"><h2>Lingue</h2><div class="tessere-numeri">' + Object.keys(LINGUE).map((l) => n(k.lingue[l] || 0, LINGUE[l])).join('') + '</div></section>' +
         '<section class="riquadro"><h2>Privacy</h2><div class="tessere-numeri">' +
@@ -418,6 +420,42 @@
       });
     }, function (e) { if (giro === app.giro) document.getElementById('controllo').innerHTML = A.vuoto('info', 'Non riesco a caricare', e.message); });
   }
+  /* ---------- segnalazioni ---------- */
+  const MOTIVO = { falso: 'Profilo falso', offensivo: 'Offese o molestie', minorenne: 'Sembra minorenne', illegale: 'Illegale', spam: 'Spam o soldi', altro: 'Altro' };
+  let statoSegnalazioni = 'aperta';
+  function segnalazioni(giro) {
+    app.vista().innerHTML = pagina(testata('segnalazioni', 'Segnalazioni', 'Profili, chat e commenti segnalati dalle persone. Chi segnala non viene mai rivelato a chi è segnalato.') + '<div id="segnalazioni">' + A.caricamento() + '</div>');
+    return D.chiama('admin_segnalazioni', { p_stato: statoSegnalazioni }).then(function (r) {
+      if (giro !== app.giro) return;
+      document.getElementById('segnalazioni').innerHTML =
+        '<nav class="sotto-schede" aria-label="Stato">' + [['aperta', 'Da controllare', r.aperte], ['chiusa', 'Chiuse', r.chiuse]].map((x) =>
+          '<button type="button" class="' + (statoSegnalazioni === x[0] ? 'attiva' : '') + '" data-a="admin-segnalazioni-stato" data-s="' + x[0] + '">' + x[1] + ' <span class="conta">' + x[2] + '</span></button>').join('') + '</nav>' +
+        (r.elenco.length ? r.elenco.map(function (s) {
+          return '<article class="segnalazione"><div class="segnalazione-testa"><span class="bollino motivo">' + A.esc(MOTIVO[s.motivo] || s.motivo) + '</span>' +
+            '<span>' + (s.autore ? '<a href="#admin-utente-' + s.autore.id + '">' + A.esc(nome(s.autore)) + '</a>' : 'Account eliminato') + ' ha segnalato <a href="#admin-utente-' + s.segnalato.id + '"><b>' + A.esc(nome(s.segnalato)) + '</b></a></span>' +
+            (s.segnalato.sospeso ? '<span class="bollino rosso">sospeso</span>' : '') + '<span class="tenue">' + A.tempoFa(s.creato_il) + '</span></div>' +
+            (s.testo ? '<p>«' + A.testoLungo(s.testo) + '»</p>' : '') +
+            (s.valutazione ? '<p class="nota">Commento segnalato (' + s.valutazione.voto + '/10): «' + A.testoLungo(s.valutazione.commento) + '»</p>' : '') +
+            (s.nota ? '<p class="nota">Nota: ' + A.esc(s.nota) + '</p>' : '') +
+            '<div class="fila">' + (s.chat_id ? '<a class="bottone secondario piccolo" href="#admin-conversazione-' + s.chat_id + '">' + A.icona('chat') + 'Apri la chat</a>' : '') +
+            '<a class="bottone secondario piccolo" href="#admin-utente-' + s.segnalato.id + '">' + A.icona('profilo') + 'Vai alla persona</a>' +
+            (s.stato === 'aperta' ? '<button type="button" class="bottone primario piccolo" data-a="admin-chiudi-segnalazione" data-id="' + s.id + '">' + A.icona('spunta') + 'Chiudi</button>' : '') + '</div></article>';
+        }).join('') : '<p class="tenue">' + (statoSegnalazioni === 'aperta' ? 'Nessuna segnalazione da controllare.' : 'Nessuna segnalazione chiusa.') + '</p>');
+    }, function (e) { if (giro === app.giro) document.getElementById('segnalazioni').innerHTML = A.vuoto('info', 'Non riesco a caricare', e.message); });
+  }
+  app.azioni['admin-segnalazioni-stato'] = function (b) { statoSegnalazioni = b.dataset.s; segnalazioni(app.giro); };
+  app.azioni['admin-chiudi-segnalazione'] = function (b) {
+    A.finestra({ titolo: 'Chiudere la segnalazione?', html: '<label class="campo"><span>Nota per te (facoltativa)</span><textarea id="nota-segnalazione" rows="2" maxlength="500" placeholder="Es. avvisato, sospeso, niente di grave"></textarea></label>',
+      si: 'Chiudi', valore: (f) => A.$('#nota-segnalazione', f).value }).then(function (nota) {
+      if (nota === false) return;
+      app.esegui(b, function () { return D.chiama('admin_chiudi_segnalazione', { p_id: Number(b.dataset.id), p_nota: nota || '' }); }).then(function (r) {
+        if (r === app.ERRORE) return;
+        A.avviso('Segnalazione chiusa');
+        segnalazioni(app.giro);
+      });
+    });
+  };
+
   app.azioni['admin-limite-via'] = function (b) {
     app.esegui(b, function () { return D.chiama('admin_limite_iscrizioni', { p_quante: null }); }).then(function (r) {
       if (r === app.ERRORE) return;
@@ -429,6 +467,7 @@
   app.schermate.admin = function (r, giro) {
     window.scrollTo(0, 0);
     if (r.sezione === 'controllo') return controllo(giro);
+    if (r.sezione === 'segnalazioni') return segnalazioni(giro);
     if (r.sezione === 'utente') { if (!U || U.id !== r.id) schedaUtente = 'ricevute'; return utente(r, giro); }
     if (r.sezione === 'conversazione') return conversazione(r, giro);
     if (r.sezione === 'valutazioni') return valutazioni(giro);

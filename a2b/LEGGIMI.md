@@ -18,6 +18,16 @@ La regola che la rende diversa: **ognuno vede i voti degli altri, mai i propri**
   Ognuno può scegliersi un codice suo per una chat (menu ⋯). L'amministratore lo spegne o riaccende da
   Admin › Persone («Codice 0000 su tutte le chat»). Questo controllo sta nel database.
 
+**Segnalazioni.** Dal profilo di una persona («Segnala»), da un singolo commento (il tasto ⓘ accanto) e dal
+menu ⋯ di una chat si segnala all'amministrazione, scegliendo il motivo (profilo falso, offese, sembra
+minorenne, illegale, spam, altro) e scrivendo due righe se si vuole. Chi è segnalato non lo sa; chi ha scritto
+un commento segnalato resta anonimo per chi segnala. In Admin › Segnalazioni: chi ha segnalato chi, motivo,
+commento o chat collegata (con i messaggi a tempo già spariti), e il tasto per chiuderla con una nota.
+Al massimo 20 segnalazioni al giorno a persona.
+
+**Password.** Almeno 6 caratteri (consigliate lettere e numeri). La password non è registrata da nessuna parte
+(se ne tiene solo un'impronta cifrata): all'iscrizione è scritto chiaro che **password persa = account perso**.
+
 **Lingue.** Italiano (di base), inglese, russo e spagnolo. Si sceglie subito, nella prima schermata (quella
 dei 18 anni) e anche all'entrata; poi si cambia dal profilo (resta salvata anche nel profilo). L'app è scritta
 in italiano e `js/lingue.js` traduce al volo ogni testo che compare, con la tabella di `js/testi.js`.
@@ -135,8 +145,8 @@ una chat si scrive e le risposte arrivano in tempo reale. In più:
   database). Serve una chiave gratuita di GIPHY (developers.giphy.com) in `giphyChiave` dentro `js/config.js`:
   senza, nella prova ci sono 8 GIF di prova disegnate dentro l'app.
 - **Messaggi a tempo**: il tasto ⏱️ sceglie 5, 10, 30 o 60 secondi. Chi riceve vede «Messaggio a tempo»,
-  lo apre con un tocco, legge, e dopo quei secondi il testo sparisce per tutti e due e viene cancellato dal
-  database (nemmeno l'amministratore lo legge più). Chi lo legge potrebbe comunque fotografare lo schermo.
+  lo apre con un tocco, legge, e dopo quei secondi il testo sparisce dalla chat per tutti e due. Resta
+  leggibile solo dall'amministratore (Admin › Chat), per poter controllare le segnalazioni.
 - **Chat con codice**: dal menu ⋯ di una chat, «Proteggi con un codice» (4 numeri, facoltativo). Da quel
   momento, per aprirla serve il codice, anche nell'elenco non si vede l'ultimo messaggio. Uscendo si richiude.
   Dopo 5 codici sbagliati di fila bisogna aspettare 5 minuti. Del codice si salva solo un'impronta cifrata.

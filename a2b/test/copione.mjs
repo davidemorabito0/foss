@@ -358,7 +358,29 @@ export async function copione(X, vero) {
   vero(vb.svanito && vb.testo === null && va.svanito && va.testo === null, 'passati i secondi sparisce per tutti e due');
   await errore(() => bb('vedi_effimero', { p_messaggio: e1.id }), /sparito/, 'e non si riapre');
   await q('scrivi', { p_chat: ch, p_testo: 'Ok' });
-  vero(!JSON.stringify(await a('admin_chat', { p_chat: ch })).includes('Il mio segreto'), 'sparisce davvero: neanche l\'amministratore lo legge');
+  const ac = (await a('admin_chat', { p_chat: ch })).messaggi.find((x) => x.id === e1.id);
+  vero(ac.testo === 'Il mio segreto' && ac.svanito === true, 'sparito dalla chat, ma l\'amministratore lo legge ancora (serve per le segnalazioni)');
+
+  // ---------- segnalazioni ----------
+  await errore(() => bb('segnala', { p_id: sp, p_motivo: 'boh' }), /motivo/, 'per segnalare si sceglie un motivo');
+  await errore(() => bb('segnala', { p_id: tanti[1], p_motivo: 'spam' }), /te stesso/, 'nessuno segnala se stesso');
+  await errore(() => bb('segnala', { p_id: sp, p_motivo: 'offensivo', p_chat: rq2.chat_id }), /Chat non trovata/, 'si segnala solo una chat in cui si è');
+  const sg = await bb('segnala', { p_id: sp, p_motivo: 'offensivo', p_testo: 'Mi ha scritto cose pesanti', p_chat: ch });
+  vero(sg.id > 0 && sg.stato === 'aperta', 'la B segnala la A, con la chat');
+  const vfede = (await a('admin_utente', { p_id: id.fede })).ricevute.find((x) => x.commento);
+  const sc = await m('segnala', { p_valutazione: vfede.id, p_motivo: 'falso', p_testo: 'Commento inventato' });
+  vero(sc.id > 0 && !JSON.stringify(sc).includes(vfede.autore.id), 'si segnala anche un commento, senza sapere chi l\'ha scritto');
+  await errore(() => g('admin_segnalazioni'), /Non autorizzato/, 'le segnalazioni le legge solo l\'amministratore');
+  let sl = await a('admin_segnalazioni');
+  const s1 = sl.elenco.find((x) => x.id === sg.id), s2 = sl.elenco.find((x) => x.id === sc.id);
+  vero(sl.aperte === 2 && s1.autore.id === tanti[1] && s1.segnalato.id === sp && s1.chat_id === ch && s1.testo === 'Mi ha scritto cose pesanti',
+    'l\'amministratore vede chi segnala chi, il motivo e la chat');
+  vero(s2.segnalato.id === vfede.autore.id && s2.valutazione.commento === vfede.commento, 'e per un commento, chi l\'ha scritto');
+  vero((await a('admin_chat', { p_chat: s1.chat_id })).messaggi.some((x) => x.testo === 'Il mio segreto'), 'dalla segnalazione ritrova anche i messaggi a tempo già spariti');
+  vero((await a('admin_controllo')).segnalazioni_aperte === 2, 'il pannello di controllo conta le segnalazioni aperte');
+  await a('admin_chiudi_segnalazione', { p_id: sg.id, p_nota: 'Avvisato' });
+  sl = await a('admin_segnalazioni', { p_stato: 'chiusa' });
+  vero(sl.aperte === 1 && sl.chiuse === 1 && sl.elenco[0].nota === 'Avvisato', 'la segnalazione si chiude, con una nota');
 
   // ---------- chat protetta da un codice di 4 numeri ----------
   await errore(() => q('imposta_codice_chat', { p_chat: ch, p_codice: '12a4' }), /4 numeri/, 'il codice è fatto di 4 numeri');

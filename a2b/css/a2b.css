@@ -998,3 +998,14 @@ body.con-fotocamera { overflow: hidden; }
 .scegli-lingua button.attiva { border-color: var(--marca); background: var(--marca-tenue); color: var(--marca-testo); }
 .accesso-marchio .scegli-lingua { justify-content: flex-start; }
 .lingua-profilo .scegli-lingua { justify-content: flex-start; margin: 8px 0 0; }
+
+/* segnalazioni */
+.motivi-segnala { border: 0; padding: 0; margin: 8px 0; display: grid; gap: 6px; text-align: left; }
+.motivi-segnala legend { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+.segnala-commento { margin-left: auto; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--tenue); cursor: pointer; display: grid; place-items: center; }
+.segnala-commento .icona { width: 15px; height: 15px; }
+.segnalazione { background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+.segnalazione-testa { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
+.segnalazione p { margin: 6px 0 0; }
+.segnalazione .fila { margin-top: 8px; }
+.bollino.motivo { background: var(--rosso-tenue); color: var(--rosso); }

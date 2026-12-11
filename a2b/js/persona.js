@@ -63,6 +63,7 @@
   function commento(c) {
     return '<li class="commento' + (c.mio ? ' mio' : '') + '"><div class="commento-testa">' + A.stelle(c.voto) +
       '<b>' + c.voto + '/10</b><span>· ' + A.tempoFa(c.data) + '</span>' + A.contattoEtichetta(c.contatto) + (c.mio ? '<span class="etichetta piccola">il tuo</span>' : '') +
+      (!c.mio && P && !P.e_me ? '<button type="button" class="segnala-commento" data-a="persona-segnala-commento" data-id="' + c.id + '" aria-label="Segnala questo commento">' + A.icona('info') + '</button>' : '') +
       '</div><p translate="no">' + A.testoLungo(c.commento) + '</p></li>';
   }
 
@@ -150,7 +151,8 @@
       '<button type="button" class="bottone ' + (pref ? 'cuore-on' : 'secondario') + '" data-a="persona-preferito" aria-pressed="' + pref + '">' + A.icona('cuore') + (pref ? 'Nei preferiti' : 'Aggiungi ai preferiti') + '</button>' +
       (p.scelta === 'scartato' ? '<button type="button" class="bottone testo" data-a="persona-riprendi">Avevi detto no · rimetti in Scopri</button>' : '') +
       '</div>') +
-      (p.bloccato_da_me ? '' : '<button type="button" class="bottone testo pericolo" data-a="persona-blocca">' + A.icona('blocca') + 'Blocca ' + A.esc(p.nome) + '</button>') +
+      '<div class="fila">' + (p.bloccato_da_me ? '' : '<button type="button" class="bottone testo pericolo" data-a="persona-blocca">' + A.icona('blocca') + 'Blocca ' + A.esc(p.nome) + '</button>') +
+      '<button type="button" class="bottone testo" data-a="persona-segnala">' + A.icona('info') + 'Segnala</button></div>' +
       '</section>';
   }
 
@@ -195,6 +197,8 @@
       mini.forEach(function (x, k) { x.classList.toggle('su', k === i); if (k === i) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
     }, 40), { passive: true });
   }
+  app.azioni['persona-segnala'] = function () { if (P) A.segnala({ id: P.id, nome: P.nome, chat: P.chat ? P.chat.id : null }); };
+  app.azioni['persona-segnala-commento'] = function (b) { A.segnala({ valutazione: Number(b.dataset.id) }); };
   app.azioni['galleria-vai'] = function (btn) {
     const b = document.getElementById('binario');
     if (b) b.scrollTo({ left: Number(btn.dataset.i) * b.clientWidth, behavior: 'smooth' });

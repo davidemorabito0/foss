@@ -12,7 +12,7 @@
   const PRIVACY = [
     ['Chi tratta i tuoi dati', '<p>Il titolare del trattamento è <b>' + TITOLARE + '</b>. Per qualsiasi domanda o richiesta sui tuoi dati scrivi a ' + CONTATTO + '.</p>'],
     ['Quali dati raccogliamo', '<ul>' +
-      '<li><b>Account</b>: nome d’arte e password (della password si conserva solo un’impronta cifrata: nessuno può leggerla). Non chiediamo l’email.</li>' +
+      '<li><b>Account</b>: nome d’arte e password (della password si conserva solo un’impronta cifrata: nessuno può leggerla). Non chiediamo l’email. Per la tua privacy la password non viene registrata in nessun sistema: per questo, se la perdi, l’account non si può più recuperare.</li>' +
       '<li><b>Profilo</b>: un <b>nome d’arte</b> inventato (non chiediamo mai nome e cognome veri), solo l’anno di nascita (per l’età e per verificare che tu sia maggiorenne), foto, descrizione e le caratteristiche che scegli nei filtri (per esempio città, altezza, peso).</li>' +
       '<li><b>Attività</b>: le persone che metti tra i preferiti o scarti, le richieste di chat, i messaggi, i blocchi.</li>' +
       '<li><b>Valutazioni</b>: i voti e i commenti che dai e che ricevi, con l’indicazione se vi siete solo scritti o anche visti dal vivo.</li>' +
@@ -35,7 +35,7 @@
       '<p>Se pensi che i tuoi dati siano trattati in modo scorretto puoi fare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it).</p>'],
     ['Età minima', '<p>Hey U! è solo per maggiorenni: per iscriverti devi avere almeno 18 anni. Se scopriamo un account di un minore lo eliminiamo.</p>'],
     ['Cookie e memoria del browser', '<p>Hey U! non usa cookie di profilazione né strumenti di pubblicità o statistica. Salva nel tuo browser solo ciò che serve a farlo funzionare (per esempio restare collegato). I caratteri tipografici sono dentro l’app: aprendola non contatti server di terzi. Solo se cerchi una GIF in chat, la ricerca passa da <b>GIPHY</b> (servizio esterno), che riceve le parole cercate e il tuo indirizzo di rete.</p>'],
-    ['Messaggi a tempo e codici', '<p>I messaggi a tempo vengono cancellati dal sistema pochi secondi dopo che chi li riceve li ha aperti: da quel momento non li vede più nessuno, nemmeno l’amministratore. Ricorda però che chi li legge potrebbe fotografare lo schermo. Il codice di 4 numeri delle chat protette non è salvato in chiaro: teniamo solo un’impronta cifrata.</p>'],
+    ['Messaggi a tempo e codici', '<p>I messaggi a tempo spariscono dalla chat pochi secondi dopo che chi li riceve li ha aperti: da quel momento le due persone non li vedono più. Restano leggibili solo dall’amministrazione, per poter controllare eventuali segnalazioni. Ricorda però che chi li legge potrebbe fotografare lo schermo. Il codice di 4 numeri delle chat protette non è salvato in chiaro: teniamo solo un’impronta cifrata.</p>'],
     ['Sicurezza', '<p>I collegamenti sono cifrati. Nessuno può leggere i dati direttamente: l’app passa da controlli che verificano chi sei, e le tue valutazioni non arrivano mai al tuo telefono.</p>'],
     ['Modifiche', '<p>Se cambiamo questa informativa lo diremo nell’app. Ultimo aggiornamento: ' + AGGIORNATO + '.</p>']
   ];
@@ -45,7 +45,7 @@
     ['Chi può iscriversi', '<ul><li>Solo maggiorenni (almeno 18 anni).</li><li>Una persona, un account. Le foto e le caratteristiche devono corrispondere a te.</li>' +
       '<li><b>Solo nome d’arte</b>: è vietato usare il proprio nome vero o quello di altri, e scrivere nel profilo o nelle chat cognome, telefono, indirizzo, social o altri dati che riconoscono una persona.</li>' +
       '<li><b>Foto</b>: solo foto, niente video. Puoi allegare una sola «foto d’arte»; tutte le altre vanno scattate con la fotocamera dentro l’app, devono ritrarre te e non altre persone.</li>' +
-      '<li>Sei responsabile della tua password e di quello che succede con il tuo account.</li></ul>'],
+      '<li>Sei responsabile della tua password e di quello che succede con il tuo account. La password non viene registrata da nessuna parte: <b>password persa = account perso</b>, nessuno può recuperarla.</li></ul>'],
     ['Le regole della comunità', '<ul>' +
       '<li>Rispetto sempre: niente insulti, minacce, molestie, discriminazioni, contenuti sessuali espliciti o illegali.</li>' +
       '<li>Niente spam, pubblicità o richieste di denaro. Puoi mandare al massimo <b>10 richieste di chat al giorno</b> e <b>2 GIF ogni 5 minuti</b>.</li>' +

@@ -567,6 +567,45 @@ async function parteA(b) {
     await p.context().close();
   });
 
+  await scena('Segnalazioni: profilo, commento, chat e coda dell\'amministratore', async () => {
+    const p = await nuova(b);
+    await entra(p, 'Marco');
+    const idC = await idDi(p, 'Chiara');
+    await vai(p, '#persona-' + idC);
+    await p.click('[data-a="persona-segnala"]'); await attendi(p, 300);
+    vero((await c(p, '.finestra input[name=motivo]')) === 6, 'si sceglie il motivo tra sei');
+    let t = await conToast(p, () => p.click('.finestra [data-f="si"]'));
+    vero(/motivo/.test(t), 'senza motivo non parte: «' + t + '»');
+    await p.click('[data-a="persona-segnala"]'); await attendi(p, 300);
+    await p.check('.finestra input[value=falso]'); await p.fill('#segnala-testo', 'Le foto sembrano di un\'altra persona');
+    t = await conToast(p, () => p.click('.finestra [data-f="si"]'));
+    vero(/Segnalazione inviata/.test(t), 'segnalazione del profilo inviata');
+    if (await p.$('[data-a="persona-segnala-commento"]')) {
+      await p.click('[data-a="persona-segnala-commento"]'); await attendi(p, 300);
+      await p.check('.finestra input[value=offensivo]');
+      t = await conToast(p, () => p.click('.finestra [data-f="si"]'));
+      vero(/Segnalazione inviata/.test(t), 'si segnala anche un singolo commento');
+    }
+    await entra(p, 'Giulia');
+    await vai(p, '#chat'); await p.click('.riga-chat:has-text("Luca")'); await attendi(p, 600);
+    await p.click('[data-a="chat-menu"]'); await attendi(p, 300);
+    await p.click('.finestra [data-f="segnala"]'); await attendi(p, 400);
+    await p.check('.finestra input[value=spam]');
+    t = await conToast(p, () => p.click('.finestra [data-f="si"]'));
+    vero(/Segnalazione inviata/.test(t), 'dalla chat: segnalazione con la chat allegata');
+    await entra(p, 'Amministratore');
+    await vai(p, '#admin-segnalazioni'); await attendi(p, 500);
+    const r = await api(p, 'admin_segnalazioni');
+    vero(r.aperte >= 2 && (await c(p, '.segnalazione')) === r.elenco.length, 'l\'amministratore vede le segnalazioni da controllare: ' + r.aperte);
+    vero(/Profilo falso/.test(await T(p, '#segnalazioni')) && /Giulia/.test(await T(p, '#segnalazioni')) && !!(await p.$('.segnalazione a[href^="#admin-conversazione-"]')),
+      'con il motivo, chi ha segnalato chi e il collegamento alla chat');
+    await p.click('.segnalazione [data-a="admin-chiudi-segnalazione"]'); await attendi(p, 300);
+    await p.fill('#nota-segnalazione', 'Controllato'); await p.click('.finestra [data-f="si"]'); await attendi(p, 600);
+    vero((await api(p, 'admin_segnalazioni')).aperte === r.aperte - 1, 'una segnalazione chiusa');
+    senzaErrori(p, 'segnalazioni');
+    await p.context().close();
+  });
+
   await scena('Blocco invisibile in una chat già aperta (Giulia blocca Luca)', async () => {
     const p = await nuova(b);
     await entra(p, 'Luca');
@@ -676,6 +715,8 @@ async function parteA(b) {
     let t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
     vero(/una A .*o una B/.test(t), 'senza scegliere A o B: «' + t + '»');
     await p.check('input[name=ruolo][value=b]');
+    vero(/Password persa = account perso/.test(await T(p, '.avviso-password')) && /non viene registrata in nessun sistema/.test(await T(p, '.avviso-password')) && /almeno 6 caratteri/.test(await T(p, '.avviso-password')),
+      'all\'iscrizione si avvisa: la password non è registrata da nessuna parte, persa = account perso; consigliati almeno 6 caratteri');
     t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
     vero(/nome d.arte/.test(t), 'senza promettere il nome d\'arte: «' + t + '»');
     await p.check('input[name=anonimo]');
@@ -687,7 +728,7 @@ async function parteA(b) {
     await p.fill('#modulo-accesso input[name=nome]', 'Prova');
     await p.fill('#modulo-accesso input[name=password]', 'corta');
     t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
-    vero(/almeno 8 caratteri/.test(t), 'password corta: «' + t + '»');
+    vero(/almeno 6 caratteri/.test(t), 'password corta: «' + t + '»');
     await p.fill('#modulo-accesso input[name=password]', 'segreta123');
     await p.click('#modulo-accesso [type=submit]'); await attendi(p, 700);
     await sblocca(p);
@@ -890,7 +931,7 @@ async function parteB(b) {
     vero(/Nome d.arte o password sbagliati/.test(t), 'password sbagliata: «' + t + '»');
     await p.fill('input[name=password]', 'corta');
     t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
-    vero(/almeno 8 caratteri/.test(t), 'password corta: «' + t + '»');
+    vero(/almeno 6 caratteri/.test(t), 'password corta: «' + t + '»');
     await p.fill('input[name=password]', 'password123');
     await p.click('#modulo-accesso [type=submit]');
     await sblocca(p);

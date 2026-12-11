@@ -31,11 +31,11 @@
 
   function vuoto() {
     return {
-      versione: 6,
-      seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0 },
+      versione: 7,
+      seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0, segnalazione: 0 },
       utenti: [], admin: [], profili: {}, filtri: [], valori: [], pf: [],
       scelte: [], valutazioni: [], blocchi: [], chat: [], messaggi: [], letture: [], avvisi: [],
-      contatti: [], richieste: [], uso_filtri: [], codici_chat: [],
+      contatti: [], richieste: [], uso_filtri: [], codici_chat: [], segnalazioni: [],
       impostazioni: { codice_chat: '0000', limite_iscrizioni: 5 } // codice per tutte le chat (null = spento); iscrizioni ogni 2 minuti
     };
   }
@@ -88,7 +88,7 @@
       if (archivio) {
         try {
           const s = archivio.leggi(CHIAVE);
-          if (s) { const d = JSON.parse(s); if (d && d.versione === 6) return d; }
+          if (s) { const d = JSON.parse(s); if (d && d.versione === 7) return d; }
         } catch (e) { /* archivio illeggibile: si riparte */ }
       }
       // niente di salvato: si crea il mondo di prova e lo si salva SUBITO,
@@ -132,7 +132,7 @@
         scade_il: tipoDi(m) === 'effimero' && m.visto_il != null ? piuSecondi(m.visto_il, m.secondi) : null, creato_il: m.creato_il
       };
     }
-    function pulisciATempo() { db.messaggi.forEach(function (m) { if (tipoDi(m) === 'effimero' && !m.svanito && m.visto_il != null && svanito(m)) { m.testo = ''; m.svanito = true; } }); }
+    function pulisciATempo() { db.messaggi.forEach(function (m) { if (tipoDi(m) === 'effimero' && !m.svanito && m.visto_il != null && svanito(m)) m.svanito = true; }); }
     const GIF_OK = /^https:\/\/media\.giphy\.com\/media\/[A-Za-z0-9]{1,40}\/200\.gif$/;
     const GIF_PROVA = /^gen:gif:[a-z]{1,20}$/;
     // il codice delle chat: si tiene solo un'impronta (qui basta una semplice, il database usa sha256)
@@ -273,6 +273,8 @@
     }
     function togliProfilo(u) {
       db.chat.filter((c) => c.da === u || c.a === u).forEach((c) => togliChat(c.id));
+      db.segnalazioni = db.segnalazioni.filter((x) => x.segnalato !== u);
+      db.segnalazioni.forEach(function (x) { if (x.autore === u) x.autore = null; });
       delete db.profili[u];
       db.pf = db.pf.filter((x) => x[0] !== u);
       db.scelte = db.scelte.filter((s) => s.autore !== u && s.destinatario !== u);
@@ -785,7 +787,7 @@
       if (!c) throw Errore('Chat non trovata');
       const j = adminChatRiga(c);
       j.messaggi = db.messaggi.filter((m) => m.chat_id === c.id).sort((x, y) => x.id - y.id)
-        .map((m) => ({ id: m.id, autore: m.autore, tipo: tipoDi(m), testo: svanito(m) ? null : m.testo, svanito: svanito(m), creato_il: m.creato_il, nascosto: m.nascosto }));
+        .map((m) => ({ id: m.id, autore: m.autore, tipo: tipoDi(m), testo: m.testo, svanito: svanito(m), creato_il: m.creato_il, nascosto: m.nascosto }));
       return j;
     };
 
@@ -794,6 +796,53 @@
       if (['it', 'en', 'ru', 'es'].indexOf(p.p_lingua) < 0) throw Errore('Lingua non disponibile');
       if (profilo(u)) profilo(u).lingua = p.p_lingua;
       return p.p_lingua;
+    };
+
+    const MOTIVI = ['falso', 'offensivo', 'minorenne', 'illegale', 'spam', 'altro'];
+    F.segnala = function (p) {
+      const u = ioCompleto();
+      const t = trim(p.p_testo);
+      if (MOTIVI.indexOf(p.p_motivo) < 0) throw Errore('Scegli il motivo della segnalazione');
+      if (lung(t) > 500) throw Errore('La segnalazione può avere al massimo 500 caratteri');
+      let chi = p.p_id == null ? null : p.p_id;
+      if (p.p_valutazione != null) {
+        const v = db.valutazioni.find((x) => x.id === p.p_valutazione && x.commento !== '');
+        if (!v) throw Errore('Commento non trovato');
+        chi = v.autore;
+      }
+      if (chi == null || !profilo(chi) || !profilo(chi).completo) throw Errore('Profilo non trovato');
+      if (chi === u) throw Errore('Non puoi segnalare te stesso');
+      if (p.p_chat != null && !db.chat.some((c) => c.id === p.p_chat && ((c.da === u && c.a === chi) || (c.a === u && c.da === chi)))) throw Errore('Chat non trovata');
+      if (db.segnalazioni.filter((x) => x.autore === u && x.creato_il > menoMinuti(T, 24 * 60)).length >= 20) throw Errore('Hai fatto troppe segnalazioni oggi: riprova domani');
+      const s = { id: ++db.seq.segnalazione, autore: u, segnalato: chi, chat_id: p.p_chat == null ? null : p.p_chat, valutazione_id: p.p_valutazione == null ? null : p.p_valutazione,
+        motivo: p.p_motivo, testo: t, stato: 'aperta', nota: '', creato_il: T, chiusa_il: null };
+      db.segnalazioni.push(s);
+      return { id: s.id, stato: s.stato };
+    };
+    F.admin_segnalazioni = function (p) {
+      soloAdmin();
+      const stato = p.p_stato == null ? 'aperta' : p.p_stato;
+      const elenco = db.segnalazioni.filter((s) => s.stato === stato && profilo(s.segnalato))
+        .sort((x, y) => (x.creato_il < y.creato_il ? 1 : x.creato_il > y.creato_il ? -1 : y.id - x.id)).slice(0, 200)
+        .map(function (s) {
+          const a = s.autore && profilo(s.autore), b = profilo(s.segnalato);
+          const v = s.valutazione_id == null ? null : db.valutazioni.find((x) => x.id === s.valutazione_id);
+          return { id: s.id, motivo: s.motivo, testo: s.testo, stato: s.stato, nota: s.nota, creato_il: s.creato_il, chiusa_il: s.chiusa_il,
+            chat_id: s.chat_id && db.chat.some((c) => c.id === s.chat_id) ? s.chat_id : null,
+            autore: a ? { id: a.id, nome: a.nome } : null,
+            segnalato: { id: b.id, nome: b.nome, sospeso: b.sospeso },
+            valutazione: v ? { id: v.id, voto: v.voto, commento: v.commento, destinatario: v.destinatario } : null };
+        });
+      return { aperte: db.segnalazioni.filter((s) => s.stato === 'aperta').length, chiuse: db.segnalazioni.filter((s) => s.stato === 'chiusa').length, elenco: elenco };
+    };
+    F.admin_chiudi_segnalazione = function (p) {
+      soloAdmin();
+      const nota = p.p_nota == null ? '' : p.p_nota;
+      if (lung(nota) > 500) throw Errore('La nota può avere al massimo 500 caratteri');
+      const s = db.segnalazioni.find((x) => x.id === p.p_id);
+      if (!s) throw Errore('Segnalazione non trovata');
+      s.stato = 'chiusa'; s.chiusa_il = T; s.nota = trim(nota);
+      return null;
     };
 
     F.admin_limite_iscrizioni = function (p) {
@@ -824,6 +873,7 @@
         codice_chat: predefinito() != null,
         codici_personali: db.codici_chat.filter((k) => !k.predefinito).length,
         a_tempo: { totale: aTempo.length, da_leggere: aTempo.filter((m) => m.visto_il == null && !m.svanito).length, spariti: aTempo.filter(svanito).length },
+        segnalazioni_aperte: db.segnalazioni.filter((s) => s.stato === 'aperta').length,
         gif_giorno: db.messaggi.filter((m) => tipoDi(m) === 'gif' && m.creato_il > prima(24 * 60)).length,
         richieste_giorno: db.richieste.filter((x) => x.creato_il > prima(24 * 60)).length,
         filtri_piu_usati: usati

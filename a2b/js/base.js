@@ -229,6 +229,25 @@
     });
   };
   A.conferma = (opz) => A.finestra(opz);
+
+  // segnalare all'amministrazione una persona, una chat o un commento: motivo + due righe facoltative
+  A.MOTIVI = [['falso', 'Profilo falso o foto non sue'], ['offensivo', 'Offese, minacce o molestie'], ['minorenne', 'Sembra minorenne'],
+    ['illegale', 'Contenuti o richieste illegali'], ['spam', 'Spam, pubblicità o richieste di soldi'], ['altro', 'Altro']];
+  A.segnala = function (opz) {
+    return A.finestra({
+      titolo: opz.valutazione ? 'Segnala questo commento' : 'Segnala ' + (opz.nome || ''),
+      html: '<p class="nota">La segnalazione arriva solo all’amministrazione, che controlla anche la chat. ' + (opz.valutazione ? 'Chi ha scritto il commento non saprà chi l’ha segnalato.' : A.esc(opz.nome || '') + ' non saprà che l’hai segnalato.') + '</p>' +
+        '<fieldset class="motivi-segnala"><legend>Perché?</legend>' + A.MOTIVI.map((m) => '<label class="spunta"><input type="radio" name="motivo" value="' + m[0] + '"><span>' + m[1] + '</span></label>').join('') + '</fieldset>' +
+        '<label class="campo"><span>Racconta in breve (facoltativo)</span><textarea id="segnala-testo" rows="3" maxlength="500"></textarea></label>',
+      si: 'Invia la segnalazione', no: 'Annulla',
+      valore: function (f) { const r = A.$('input[name=motivo]:checked', f); return { motivo: r ? r.value : null, testo: A.$('#segnala-testo', f).value }; }
+    }).then(function (v) {
+      if (!v) return null;
+      if (!v.motivo) { A.avviso('Scegli il motivo della segnalazione', 'errore'); return null; }
+      return A.Dati.chiama('segnala', { p_id: opz.valutazione ? null : opz.id, p_motivo: v.motivo, p_testo: v.testo, p_chat: opz.chat || null, p_valutazione: opz.valutazione || null })
+        .then(function (r) { A.avviso('Segnalazione inviata: grazie, la controlliamo'); return r; }, function (e) { A.errore(e); return null; });
+    });
+  };
   // il tastierino del codice di 4 numeri (come nel clone di WhatsApp): quattro pallini e i tasti da 0 a 9
   A.tastiera = function (id) {
     return '<div class="tastiera-codice" id="' + id + '"><div class="pallini" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +

@@ -76,12 +76,15 @@
       (reg ? A.avvisoAnonimo() : '') +
       '<form class="modulo" id="modulo-accesso" novalidate>' +
       '<label class="campo"><span>Nome d’arte</span><input name="nome" maxlength="40" autocomplete="username" autocapitalize="off" spellcheck="false" required' + (reg ? ' placeholder="Es. Lupo Blu, Stella23"' : '') + '></label>' +
-      '<label class="campo"><span>Password' + (reg ? ' <small class="tenue">almeno 8 caratteri</small>' : '') + '</span><input type="password" name="password" minlength="8" required autocomplete="' + (reg ? 'new-password' : 'current-password') + '"></label>' +
+      '<label class="campo"><span>Password' + (reg ? ' <small class="tenue">almeno 6 caratteri</small>' : '') + '</span><input type="password" name="password" minlength="6" required autocomplete="' + (reg ? 'new-password' : 'current-password') + '"></label>' +
       (reg ? A.sceltaRuolo(null) + '<label class="spunta"><input type="checkbox" name="anonimo" required><span>Userò solo un nome d’arte: niente nome vero, cognome o altri dati che mi riconoscono</span></label>' +
         '<label class="spunta"><input type="checkbox" name="termini" required><span>Ho letto e accetto i <a href="#termini">Termini d’uso</a> e l’<a href="#privacy">Informativa privacy</a></span></label>' : '') +
       '<button type="submit" class="bottone primario largo">' + (reg ? 'Crea l’account' : 'Entra') + '</button>' +
       '</form>' +
-      '<p class="nota">' + A.icona('lucchetto') + ' Non serve l’email. Ricorda bene nome d’arte e password: per ora non si possono recuperare.</p>' +
+      (reg ? '<p class="avviso-primo avviso-password">' + A.icona('lucchetto') + '<span><b>Password persa = account perso.</b> Per la tua privacy la password non viene registrata in nessun sistema: ' +
+        'ne teniamo solo un’impronta cifrata, da cui non si può risalire. Nessuno può recuperarla o cambiarla al posto tuo: segnala in un posto sicuro. ' +
+        'Consigliata: almeno 6 caratteri, con lettere e numeri, difficile da indovinare.</span></p>'
+        : '<p class="nota">' + A.icona('lucchetto') + ' La password non è registrata da nessuna parte: se la perdi, l’account non si può recuperare.</p>') +
       A.linkLegali() + '</section>' +
       (D.modo === 'prova' ? pannelloProva() : '') +
       '</div></div>';
@@ -90,7 +93,7 @@
       e.preventDefault();
       const nome = f.nome.value.trim(), pw = f.password.value;
       if (!nome) { A.avviso('Scrivi il tuo nome d’arte', 'errore'); f.nome.focus(); return; }
-      if (pw.length < 8) { A.avviso('La password deve avere almeno 8 caratteri', 'errore'); f.password.focus(); return; }
+      if (pw.length < 6) { A.avviso('La password deve avere almeno 6 caratteri', 'errore'); f.password.focus(); return; }
       const ruolo = reg && f.querySelector('input[name=ruolo]:checked') ? f.querySelector('input[name=ruolo]:checked').value : null;
       if (reg && !ruolo) { A.avviso('Scegli se sei una A (cerchi) o una B (ti fai trovare)', 'errore'); return; }
       if (reg && !f.anonimo.checked) { A.avviso('Su Hey U! si usa solo un nome d’arte: conferma che non userai il tuo nome vero', 'errore'); return; }
@@ -106,11 +109,11 @@
   app.schermate.nuovaPassword = function () {
     A.finestra({
       titolo: 'Scegli una nuova password',
-      html: '<label class="campo"><span>Nuova password (almeno 8 caratteri)</span><input type="password" id="nuova-pw" minlength="8" autocomplete="new-password"></label>',
+      html: '<label class="campo"><span>Nuova password (almeno 6 caratteri)</span><input type="password" id="nuova-pw" minlength="6" autocomplete="new-password"></label>',
       si: 'Salva', no: false,
       valore: (f) => A.$('#nuova-pw', f).value
     }).then(function (pw) {
-      if (typeof pw !== 'string' || pw.length < 8) { A.avviso('La password deve avere almeno 8 caratteri', 'errore'); app.schermate.nuovaPassword(); return; }
+      if (typeof pw !== 'string' || pw.length < 6) { A.avviso('La password deve avere almeno 6 caratteri', 'errore'); app.schermate.nuovaPassword(); return; }
       D.nuovaPassword(pw).then(function () { A.avviso('Password cambiata'); }, A.errore);
     });
   };

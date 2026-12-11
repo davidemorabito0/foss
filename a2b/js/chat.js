@@ -415,11 +415,13 @@
       titolo: o.nome,
       html: '<div class="menu-azioni"><a class="bottone secondario largo" href="#persona-' + o.id + '" data-f="no">' + A.icona('profilo') + 'Vedi il profilo e le valutazioni</a>' +
         '<button type="button" class="bottone secondario largo" data-f="codice">' + A.icona('lucchetto') + (pr ? 'Cambia il codice' : 'Proteggi con un codice') + '</button>' +
-        (pr ? '<button type="button" class="bottone testo largo" data-f="togli-codice">Togli il codice</button>' : '') + '</div>' +
+        (pr ? '<button type="button" class="bottone testo largo" data-f="togli-codice">Togli il codice</button>' : '') +
+        '<button type="button" class="bottone testo largo" data-f="segnala">' + A.icona('info') + 'Segnala ' + A.esc(o.nome) + '</button></div>' +
         '<p class="nota">Con il codice di 4 numeri nessun altro che usa il tuo telefono può aprire questa chat. Se blocchi ' + A.esc(o.nome) + ', non lo saprà.</p>',
       si: 'Blocca', no: 'Chiudi', pericolo: true
     }).then(function (scelta) {
       if (scelta === 'codice') nuovoCodice();
+      else if (scelta === 'segnala') A.segnala({ id: o.id, nome: o.nome, chat: aperta.id });
       else if (scelta === 'togli-codice') togliCodice();
       else if (scelta === true) blocca(b);
     });

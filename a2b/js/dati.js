@@ -87,7 +87,7 @@
     return Promise.resolve('f' + h.toString(16));
   }
   function controllaPassword(password) {
-    if (typeof password !== 'string' || password.length < 8) return Promise.reject(new Error('La password deve avere almeno 8 caratteri'));
+    if (typeof password !== 'string' || password.length < 6) return Promise.reject(new Error('La password deve avere almeno 6 caratteri'));
     return null;
   }
 
@@ -177,7 +177,7 @@
     if (/Email not confirmed/i.test(m)) return 'Account non attivo: scrivi all’amministrazione';
     if (/Database error saving new user|Troppe iscrizioni/i.test(m)) return 'Troppe iscrizioni in questo momento: riprova tra due minuti';
     if (/User already registered/i.test(m)) return 'Questo nome d’arte è già preso: scegline un altro';
-    if (/Password should be at least/i.test(m)) return 'La password deve avere almeno 8 caratteri';
+    if (/Password should be at least/i.test(m)) return 'La password deve avere almeno 6 caratteri';
     if (/rate limit|too many/i.test(m)) return 'Troppi tentativi: aspetta qualche minuto';
     if (/JWT expired|invalid JWT/i.test(m)) return 'Sessione scaduta: accedi di nuovo';
     return m;

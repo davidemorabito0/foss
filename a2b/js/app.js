@@ -30,7 +30,7 @@
     if (h === 'modifica' || h === 'benvenuto') return { nome: 'modifica' };
     if ((m = new RegExp('^persona-' + UUID + '$').exec(h))) return { nome: 'persona', id: m[1] };
     if (h === 'admin') return { nome: 'admin', sezione: 'persone' };
-    if ((m = /^admin-(valutazioni|chat|filtri|controllo)$/.exec(h))) return { nome: 'admin', sezione: m[1] };
+    if ((m = /^admin-(valutazioni|chat|filtri|controllo|segnalazioni)$/.exec(h))) return { nome: 'admin', sezione: m[1] };
     if ((m = new RegExp('^admin-utente-' + UUID + '$').exec(h))) return { nome: 'admin', sezione: 'utente', id: m[1] };
     if ((m = /^admin-conversazione-(\d+)$/.exec(h))) return { nome: 'admin', sezione: 'conversazione', id: Number(m[1]) };
     return { nome: 'scopri' };
