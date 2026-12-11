@@ -9,10 +9,10 @@
   function marchio() {
     return '<div class="accesso-marchio">' +
       '<div class="logo enorme" aria-label="A2B">A<i>2</i>B</div>' +
-      '<p class="slogan">Trova persone nuove.<br>Parla solo qui dentro.</p>' +
+      '<p class="slogan">Trova le persone con le caratteristiche che cerchi.<br>Parla solo qui dentro.</p>' +
       '<ul class="punti">' +
-      '<li>' + A.icona('filtri') + '<span>Scegli chi cercare con i filtri</span></li>' +
-      '<li>' + A.icona('stella') + '<span>Ognuno vede i voti degli altri, mai i propri</span></li>' +
+      '<li>' + A.icona('filtri') + '<span>Scegli le caratteristiche con i filtri</span></li>' +
+      '<li>' + A.icona('stella') + '<span>Voti solo da chi ti ha conosciuto, mai visibili a te</span></li>' +
       '<li>' + A.icona('chat') + '<span>Le chat partono solo su richiesta</span></li>' +
       '</ul></div>';
   }
@@ -20,7 +20,7 @@
   /* ---------- prova ---------- */
   function etichettaPersona(p) {
     if (p.admin && !p.completo) return 'Vede e controlla tutto';
-    const g = A.nomiVoci(p.valori).join(', ');
+    const g = A.nomiVoci(p.valori).slice(0, 2).join(', ');
     return p.completo ? (g || 'Profilo') + (p.admin ? ' · admin' : '') : 'Profilo da completare';
   }
   function schermataProva() {
@@ -46,7 +46,7 @@
       '<div class="fila">' +
       '<button type="button" class="bottone secondario" data-a="prova-nuovo">' + A.icona('piu') + 'Crea un profilo nuovo</button>' +
       '<button type="button" class="bottone testo" data-a="prova-ricomincia">' + A.icona('ricomincia') + 'Ricomincia da capo</button>' +
-      '</div></section></div>';
+      '</div>' + A.linkLegali() + '</section></div>';
   }
 
   app.azioni['prova-entra'] = function (b) { D.prova.entra(b.dataset.id); };
@@ -74,12 +74,13 @@
       '<label class="campo"><span>Email</span><input type="email" name="email" autocomplete="email" inputmode="email" required></label>' +
       (modo === 'recupera' ? '' :
         '<label class="campo"><span>Password</span><input type="password" name="password" minlength="8" required autocomplete="' + (modo === 'registrati' ? 'new-password' : 'current-password') + '"></label>') +
-      (modo === 'registrati' ? '<label class="spunta"><input type="checkbox" name="maggiorenne" required><span>Ho almeno 18 anni e accetto che il mio profilo sia visibile alle altre persone iscritte</span></label>' : '') +
+      (modo === 'registrati' ? '<label class="spunta"><input type="checkbox" name="maggiorenne" required><span>Ho almeno 18 anni e accetto che il mio profilo sia visibile alle altre persone iscritte</span></label>' +
+        '<label class="spunta"><input type="checkbox" name="termini" required><span>Ho letto e accetto i <a href="#termini">Termini d’uso</a> e l’<a href="#privacy">Informativa privacy</a></span></label>' : '') +
       '<button type="submit" class="bottone primario largo">' + (modo === 'accedi' ? 'Accedi' : modo === 'registrati' ? 'Crea l’account' : 'Mandami il link') + '</button>' +
       '</form>' +
       (modo === 'accedi' ? '<button type="button" class="bottone testo" data-a="accesso-modo" data-modo="recupera">Password dimenticata?</button>' : '') +
       (modo === 'recupera' ? '<button type="button" class="bottone testo" data-a="accesso-modo" data-modo="accedi">' + A.icona('indietro') + 'Torna all’accesso</button>' : '') +
-      '<p class="esito" id="esito-accesso" role="status" aria-live="polite"></p>' +
+      '<p class="esito" id="esito-accesso" role="status" aria-live="polite"></p>' + A.linkLegali() +
       '</section></div>';
     const f = document.getElementById('modulo-accesso');
     f.addEventListener('submit', function (e) {
@@ -90,6 +91,7 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { A.avviso('Scrivi un’email valida', 'errore'); f.email.focus(); return; }
       if (modo !== 'recupera' && pw.length < 8) { A.avviso('La password deve avere almeno 8 caratteri', 'errore'); f.password.focus(); return; }
       if (modo === 'registrati' && !f.maggiorenne.checked) { A.avviso('Per iscriverti devi avere almeno 18 anni', 'errore'); return; }
+      if (modo === 'registrati' && !f.termini.checked) { A.avviso('Per iscriverti devi accettare i termini d’uso e l’informativa privacy', 'errore'); return; }
       const b = f.querySelector('[type=submit]');
       app.esegui(b, function () {
         if (modo === 'accedi') return D.accedi(email, pw);

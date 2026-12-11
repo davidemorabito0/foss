@@ -4,6 +4,9 @@
    PICTURE: la scheda della persona a tutta altezza (foto, nome, età, voto), il resto le sta intorno.
    COLOUR e TYPE: bianco caldo, corallo deciso come unico colore forte, oro solo per le stelle; Outfit per i titoli, Figtree per il testo.
    LAYOUT: telefono con schede in basso; da 820px barra a sinistra; chat su due colonne da 980px. */
+/* caratteri dentro l'app (licenza SIL OFL 1.1, vedi caratteri/): nessun collegamento a server esterni */
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400 800; font-display: swap; src: url('../caratteri/figtree.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-style: normal; font-weight: 400 800; font-display: swap; src: url('../caratteri/outfit.woff2') format('woff2'); }
 :root {
   --sfondo: #fff7f3;
   --superficie: #ffffff;
@@ -620,3 +623,42 @@ body.fuori .toast, body.in-conversazione .toast { bottom: calc(24px + var(--sott
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* voto solo dopo un contatto: come vi siete conosciuti */
+.voti-contatti { display: flex; align-items: center; gap: 6px; }
+.voti-contatti .icona { width: 16px; height: 16px; flex-shrink: 0; }
+.voti-contatti b { color: var(--inchiostro); }
+.contatto-vivo { background: var(--verde-tenue); color: var(--verde); }
+.scelta-contatto { border: 0; padding: 0; margin: 4px 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.scelta-contatto legend { font-weight: 700; font-size: 14px; margin-bottom: 8px; padding: 0; }
+.pillola-scelta { position: relative; display: inline-flex; cursor: pointer; }
+.pillola-scelta input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pillola-scelta span { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--linea); background: var(--superficie); font-weight: 700; font-size: 14px; }
+.pillola-scelta input:checked + span { background: var(--marca-tenue); border-color: var(--marca); color: var(--marca-testo); }
+.pillola-scelta input:focus-visible + span { outline: 3px solid rgba(255, 79, 94, .55); outline-offset: 2px; }
+.avviso-voto { display: flex; gap: 10px; align-items: flex-start; margin: 0; color: var(--tenue); font-size: 14px; }
+.avviso-voto .icona { flex-shrink: 0; margin-top: 2px; color: var(--marca-testo); }
+.bottone[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* privacy e termini */
+.legale .riquadro h2 { font-size: 19px; margin: 0 0 8px; }
+.legale .riquadro p, .legale .riquadro li { line-height: 1.55; }
+.legale .riquadro ul { padding-left: 20px; margin: 6px 0; }
+.legale .riquadro li + li { margin-top: 6px; }
+.avviso-legale { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--giallo-tenue); color: var(--inchiostro); font-size: 14px; margin: 0 0 14px; }
+.avviso-legale .icona { flex-shrink: 0; color: var(--giallo); }
+.link-legali { text-align: center; font-size: 13px; color: var(--tenue); margin: 16px 0 0; }
+
+/* voci senza spiegazione (città, altezza, peso…): pillole che vanno a capo, così 10 gruppi stanno in poco spazio */
+.tessere.compatte { display: flex; flex-wrap: wrap; gap: 8px; }
+.tessere.compatte .tessera { min-height: 44px; padding: 8px 14px; border-radius: 999px; flex-direction: row; align-items: center; }
+.tessere.compatte .tessera b { font-family: var(--testo); font-size: 15px; }
+.tessere.compatte .tessera-spunta { position: static; width: 0; height: 20px; margin: 0; overflow: hidden; transition: width .15s, margin .15s; transform: none; }
+.tessere.compatte .tessera.attiva .tessera-spunta { width: 20px; height: 20px; margin-left: 8px; }
+.gruppo-filtro + .gruppo-filtro { margin-top: 6px; }
+
+/* caratteristiche di una persona, gruppo per gruppo */
+.caratteristiche { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 14px; margin: 0; }
+.caratteristiche div { min-width: 0; }
+.caratteristiche dt { font-size: 12px; font-weight: 700; color: var(--tenue); text-transform: uppercase; letter-spacing: .04em; }
+.caratteristiche dd { margin: 2px 0 0; font-weight: 700; }

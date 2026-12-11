@@ -29,7 +29,7 @@
     ['Matteo', 25, 'm', 6.2, 75, 'Barista, collezionista di vinili e di serie TV mai finite.', ['ritratto:78', 'caffe:14']],
     ['Alex', 29, 'a', 7.9, 70, 'Sviluppo videogiochi. Parliamo di tutto, tranne che di calcio.', ['ritratto:89', 'citta:17', 'monti:18']],
     ['Martina', 29, 'f', 5.4, 900, 'Insegnante di yoga. Ritmi lenti, idee chiare.', ['ritratto:91', 'foglie:19']],
-    ['Simone', 34, 'm', 3.9, 1400, 'Viaggio spesso per lavoro, cerco compagnia per chiacchierare la sera.', ['ritratto:102', 'mare:22']],
+    ['Simone', 34, 'm', 3.9, 1400, 'Viaggio spesso per lavoro, cerco persone del posto che mi consiglino dove andare.', ['ritratto:102', 'mare:22']],
     ['Noa', 24, 'a', 8.8, 25, 'Musicista: suono il violoncello e ascolto di tutto, dal barocco alla techno.', ['ritratto:113', 'monti:24', 'foglie:25']],
     ['Elena', 35, 'f', 7.1, 130, 'Avvocata, lettrice compulsiva, pessima cuoca. Consigliami un libro e ti dirò chi sei.', ['ritratto:124', 'caffe:26']],
     ['Alessandro', 27, 'm', 8.0, 160, "Fisioterapista. Montagna d'estate, montagna d'inverno.", ['ritratto:135', 'monti:27', 'monti:28']],
@@ -83,13 +83,30 @@
     ]
   ];
   const fascia = (v) => (v >= 9 ? 0 : v >= 7 ? 1 : v >= 5 ? 2 : v >= 3 ? 3 : 4);
+  // commenti che raccontano un incontro di persona
+  const DAL_VIVO = /visti|caffè|Puntualità|nelle foto|Foto poco|aperitivo|compagnia/;
+  const CITTA = { Giulia: 'Milano', Luca: 'Milano', Chiara: 'Milano', Sara: 'Milano', Marco: 'Torino', Federico: 'Roma', Valentina: 'Bologna', Alice: 'Napoli', Alessandro: 'Torino', Matteo: 'Bari' };
+  const LAVORO = {
+    Giulia: 'Libero professionista', Marco: 'Dipendente', Sam: 'Libero professionista', Luca: 'Dipendente', Sara: 'Dipendente',
+    Federico: 'Imprenditore', Chiara: 'Studente', Matteo: 'Dipendente', Alex: 'Dipendente', Martina: 'Libero professionista',
+    Simone: 'Dipendente', Noa: 'Libero professionista', Elena: 'Libero professionista', Alessandro: 'Libero professionista',
+    Francesca: 'Dipendente', Robin: 'Libero professionista', Lorenzo: 'Studente', Valentina: 'Dipendente', Giorgio: 'In cerca di lavoro',
+    Alice: 'Studente', Eli: 'Dipendente', Nicola: 'In cerca di lavoro'
+  };
 
   M.semina = function (db) {
     const r = caso(20261211);
     const ADESSO = Date.now();
     const fa = (min) => new Date(ADESSO - Math.round(min * 60000)).toISOString();
+    const menoGiorni = (iso, g) => new Date(new Date(iso).getTime() - g * 86400000).toISOString();
     const valore = (descr) => (db.valori.find((v) => v.descrizione === descr) || {}).id;
     const GEN = { m: valore('maschio'), f: valore('femmina'), a: valore('altro') };
+    const voce = function (gruppo, nome) {
+      const f = db.filtri.find((x) => x.nome === gruppo);
+      const v = f && db.valori.find((x) => x.filtro_id === f.id && x.nome === nome);
+      return v ? v.id : null;
+    };
+    const pesca = (elenco) => elenco[Math.floor(r() * elenco.length)];
     const uid = () => {
       if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
       let s = '';
@@ -115,6 +132,20 @@
         creato_il: creato, aggiornato_il: fa(60 * 24 * (2 + r() * 15)), ultimo_accesso: fa(g[4])
       };
       if (GEN[g[2]]) db.pf.push([id, GEN[g[2]]]);
+      // le altre caratteristiche (filtri provvisori), sempre uguali a ogni nuova prova
+      const alto = g[2] === 'm' ? ['170–179 cm', '180–189 cm', '180–189 cm', '190 cm e più'] : ['Meno di 160 cm', '160–169 cm', '160–169 cm', '170–179 cm'];
+      const peso = g[2] === 'm' ? ['70–84 kg', '70–84 kg', '85–99 kg', '100 kg e più'] : ['Meno di 55 kg', '55–69 kg', '55–69 kg', '70–84 kg'];
+      const scelte = [
+        ['Città', CITTA[g[0]] || pesca(['Milano', 'Milano', 'Roma', 'Napoli', 'Torino', 'Bologna', 'Bari'])],
+        ['Altezza', pesca(alto)], ['Peso', pesca(peso)],
+        ['Occhi', pesca(['Castani', 'Castani', 'Azzurri', 'Verdi', 'Grigi'])],
+        ['Capelli', pesca(['Neri', 'Castani', 'Castani', 'Biondi', 'Rossi', 'Grigi o bianchi', 'Rasati'])],
+        ['Studi', LAVORO[g[0]] === 'Studente' ? 'Diploma' : pesca(['Diploma', 'Laurea', 'Laurea', 'Dottorato', 'Licenza media'])],
+        ['Lavoro', LAVORO[g[0]]], ['Fumo', pesca(['Non fumo', 'Non fumo', 'Ogni tanto', 'Fumo'])],
+        ['Lingue', 'Italiano']
+      ];
+      ['Inglese', 'Spagnolo', 'Francese', 'Tedesco'].forEach(function (l, i) { if (r() < [0.7, 0.25, 0.2, 0.1][i]) scelte.push(['Lingue', l]); });
+      scelte.forEach(function (x) { const v = voce(x[0], x[1]); if (v && !db.pf.some((y) => y[0] === id && y[1] === v)) db.pf.push([id, v]); });
       P[g[0]] = { id: id, media: g[3] };
     });
     const admin = uid();
@@ -144,11 +175,21 @@
           }
         }
         const quando = fa(60 * 24 * (0.3 + r() * 55));
-        voti.push({ autore: P[a].id, destinatario: P[n].id, voto: voto, commento: commento, creato_il: quando, aggiornato_il: quando });
+        const contatto = DAL_VIVO.test(commento) || (!commento && r() < 0.35) ? 'dal_vivo' : 'chat';
+        voti.push({ autore: P[a].id, destinatario: P[n].id, voto: voto, commento: commento, contatto: contatto, creato_il: quando, aggiornato_il: quando });
       });
     });
-    voti.push({ autore: P.Giulia.id, destinatario: P.Luca.id, voto: 8, commento: 'Ironia e rispetto: chiacchierata davvero piacevole.', creato_il: fa(1400), aggiornato_il: fa(1400) });
+    voti.push({ autore: P.Giulia.id, destinatario: P.Luca.id, voto: 8, commento: 'Ironia e rispetto: chiacchierata davvero piacevole.', contatto: 'chat', creato_il: fa(1400), aggiornato_il: fa(1400) });
     voti.sort((x, y) => (x.creato_il < y.creato_il ? -1 : 1)).forEach(function (v) { v.id = ++db.seq.valutazione; db.valutazioni.push(v); });
+
+    // contatti: si vota solo chi si è conosciuto, quindi ogni voto viene da un contatto (chat di settimane fa)
+    function contatto(x, y, quando) {
+      const k = x < y ? [x, y] : [y, x];
+      const c = db.contatti.find((z) => z.a === k[0] && z.b === k[1]);
+      if (!c) db.contatti.push({ a: k[0], b: k[1], creato_il: quando });
+      else if (quando < c.creato_il) c.creato_il = quando;
+    }
+    voti.forEach(function (v) { contatto(v.autore, v.destinatario, menoGiorni(v.creato_il, 2)); });
 
     // swipe: Giulia ne ha fatti alcuni, gli altri qualcuno a caso (più cuori a chi ha voti alti)
     const scelta = (a, b, tipo, min) => db.scelte.push({ autore: P[a].id, destinatario: P[b].id, tipo: tipo, creato_il: fa(min) });
@@ -172,6 +213,7 @@
       if (stato === 'attiva') {
         const risposta = messaggi.find((m) => m[0] === a);
         c.accettata_il = fa(risposta ? risposta[2] : messaggi[0][2]);
+        contatto(c.da, c.a, c.accettata_il);
       }
       Object.keys(letti).forEach(function (n) { db.letture.push({ chat_id: c.id, utente: P[n].id, letto_fino: fa(letti[n]) }); });
       return c;
@@ -189,16 +231,16 @@
       ['Marco', 'Ciao Giulia! Ho visto che fotografi: io ho una vecchia reflex che non so usare 😄 Mi dai qualche consiglio?', 1300]
     ], { Marco: 1300 });
     chat('Federico', 'Giulia', 'in_attesa', [
-      ['Federico', 'Ciao bella, sei libera stasera? Dai rispondi che ti porto fuori io', 180]
+      ['Federico', 'Ciao, ho visto il tuo profilo. Rispondimi subito, è urgente', 180]
     ], { Federico: 180 });
     chat('Giulia', 'Matteo', 'in_attesa', [
       ['Giulia', 'Ciao Matteo! Anche io ascolto vinili: qual è l’ultimo che hai comprato?', 600]
     ], { Giulia: 600 });
     chat('Simone', 'Sara', 'in_attesa', [
-      ['Simone', 'Ciao Sara, sono spesso a Milano per lavoro. Ti va un aperitivo una di queste sere?', 4000]
+      ['Simone', 'Ciao Sara, sono spesso a Milano per lavoro. Mi consigli un posto tranquillo dove lavorare al computer?', 4000]
     ], { Simone: 4000 });
     chat('Federico', 'Chiara', 'in_attesa', [
-      ['Federico', 'Ciao, sei molto carina. Mi dai il tuo numero?', 3000]
+      ['Federico', 'Ciao, mi dai il tuo numero? Faccio prima a chiamarti.', 3000]
     ], { Federico: 3000, Chiara: 2990 });
     chat('Alessandro', 'Chiara', 'attiva', [
       ['Alessandro', 'Ciao Chiara! Anche tu in montagna questo weekend?', 2000],

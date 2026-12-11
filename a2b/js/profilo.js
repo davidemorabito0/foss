@@ -49,7 +49,7 @@
       '</div>' +
       filtri.map(function (f) {
         return '<fieldset class="gruppo-filtro"><legend>' + A.esc(f.domanda || f.nome) + (f.obbligatorio ? ' <small class="obbligo">obbligatorio</small>' : '') +
-          (f.tipo === 'multiplo' ? ' <small class="tenue">· puoi sceglierne più di uno</small>' : '') + '</legend><div class="tessere">' +
+          (f.tipo === 'multiplo' ? ' <small class="tenue">· puoi sceglierne più di uno</small>' : '') + '</legend><div class="tessere' + (f.valori.some((v) => v.descrizione) ? '' : ' compatte') + '">' +
           f.valori.map(function (v) {
             const on = M.valori.indexOf(v.id) >= 0;
             return '<button type="button" class="tessera' + (on ? ' attiva' : '') + '" aria-pressed="' + on + '" data-a="profilo-voce" data-filtro="' + f.id + '" data-id="' + v.id + '">' +
@@ -175,7 +175,7 @@
       html += '<div class="io-scheda">' +
         '<div class="io-foto">' + (io.foto.length ? '<img src="' + A.esc(A.foto(io.foto[0])) + '" alt="La tua foto principale">' : A.avatar(io, 'grande')) + '</div>' +
         '<div class="io-testo"><h2>' + A.esc(io.nome) + ' <span class="eta">' + (io.eta == null ? '' : io.eta) + '</span></h2>' +
-        '<div class="etichette">' + A.etichette(io.valori) + (io.visibile ? '' : '<span class="etichetta pausa">In pausa</span>') + '</div>' +
+        '<div class="etichette">' + A.etichette(io.valori, '', 2) + (io.visibile ? '' : '<span class="etichetta pausa">In pausa</span>') + '</div>' +
         (io.descrizione ? '<p class="descrizione corta">' + A.esc(io.descrizione) + '</p>' : '<p class="tenue">Nessuna descrizione.</p>') + '</div></div>' +
         '<section class="riquadro mistero piccolo">' +
         '<div class="mistero-segno" aria-hidden="true">?</div>' +
@@ -200,7 +200,7 @@
       } else {
         html += '<section class="riquadro"><h2>Account</h2><div class="fila">' +
           '<button type="button" class="bottone secondario" data-a="esci">' + A.icona('esci') + 'Esci</button>' +
-          '<button type="button" class="bottone testo pericolo" data-a="elimina-account">Elimina l’account</button></div></section>';
+          '<button type="button" class="bottone testo pericolo" data-a="elimina-account">Elimina l’account</button></div>' + A.linkLegali() + '</section>';
       }
       html += '<p class="nota centro versione">A2B ' + A.esc((window.A2B_CONFIG || {}).versione || '') + '</p>';
     }

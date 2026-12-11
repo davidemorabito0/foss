@@ -61,6 +61,8 @@ async function databaseDa(w) {
   await tabella('interno.messaggi', w.messaggi);
   await tabella('interno.letture', w.letture);
   await tabella('public.avvisi', w.avvisi);
+  await tabella('interno.contatti', w.contatti);
+  await tabella('interno.richieste', w.richieste);
   for (const t of ['interno.filtri', 'interno.filtri_valori', 'interno.valutazioni', 'interno.chat', 'interno.messaggi', 'public.avvisi']) {
     await q(`select setval(pg_get_serial_sequence('${t}', 'id'), greatest((select coalesce(max(id), 0) from ${t}), 1), (select count(*) > 0 from ${t}))`);
   }
@@ -203,18 +205,21 @@ function controllaTutto(R, etichetta) {
       const ultimi = vs.filter((v) => v.commento).sort((a, b) => (a.aggiornato_il < b.aggiornato_il ? 1 : a.aggiornato_il > b.aggiornato_il ? -1 : b.id - a.id)).slice(0, 5);
       const okV = V && (media === null ? V.media === null : Math.abs(V.media - media) < 1e-9) && V.numero === vs.length &&
         JSON.stringify(V.fasce) === JSON.stringify(fasce) && V.commenti === vs.filter((v) => v.commento).length &&
-        JSON.stringify(V.ultimi.map((x) => [x.id, x.voto, x.commento, x.mio])) === JSON.stringify(ultimi.map((v) => [v.id, v.voto, v.commento, v.autore === occhi]));
+        V.dal_vivo === vs.filter((v) => v.contatto === 'dal_vivo').length &&
+        JSON.stringify(V.ultimi.map((x) => [x.id, x.voto, x.commento, x.mio, x.contatto])) === JSON.stringify(ultimi.map((v) => [v.id, v.voto, v.commento, v.autore === occhi, v.contatto]));
       vero(okV, tag('valutazioni di ' + nomeDi(p.p_id) + ' viste da ' + nomeDi(occhi) + ': ' + JSON.stringify(V).slice(0, 200)));
       vero(Math.abs((res.r.valutazione ? res.r.valutazione.media : null) - media) < 1e-9 || (media === null && res.r.valutazione.media === null), tag('media nella scheda di ' + nomeDi(p.p_id)));
       voti++;
       const mia = mondo.valutazioni.find((v) => v.autore === occhi && v.destinatario === p.p_id);
       vero(mia ? res.r.mia_valutazione && res.r.mia_valutazione.voto === mia.voto && res.r.mia_valutazione.commento === mia.commento : res.r.mia_valutazione === null,
         tag('il proprio voto a ' + nomeDi(p.p_id) + ' visto da ' + nomeDi(occhi)));
+      const k = [occhi, p.p_id].sort();
+      vero(res.r.posso_votare === mondo.contatti.some((c) => c.a === k[0] && c.b === k[1]), tag('può votare ' + nomeDi(p.p_id) + ' solo dopo un contatto (' + nomeDi(occhi) + ')'));
     }
     if ((nome === 'vedi_profilo' || nome === 'commenti_profilo') && res.r) {
       const elenco = nome === 'commenti_profilo' ? res.r : (res.r.valutazioni ? res.r.valutazioni.ultimi : []);
       for (const c of elenco) {
-        vero(Object.keys(c).sort().join() === 'commento,data,id,mio,voto', tag('commento non anonimo: ' + Object.keys(c).join()));
+        vero(Object.keys(c).sort().join() === 'commento,contatto,data,id,mio,voto', tag('commento non anonimo: ' + Object.keys(c).join()));
         anonimi++;
       }
     }
@@ -269,6 +274,22 @@ function controllaTutto(R, etichetta) {
 console.log('— regole d\'oro sulle risposte');
 controllaTutto(RP, 'database');
 controllaTutto(RM, 'prova');
+
+/* ---------- si vota solo dopo un contatto ---------- */
+console.log('— voti solo dopo un contatto');
+{
+  const conosciuti = (x, y) => { const k = [x, y].sort(); return mondo.contatti.some((c) => c.a === k[0] && c.b === k[1]); };
+  vero(mondo.valutazioni.every((v) => conosciuti(v.autore, v.destinatario)), 'nel mondo della prova ogni voto viene da un contatto');
+  const prove = [];
+  for (const u of attivi) for (const q of attivi) if (u !== q && !conosciuti(u, q)) prove.push([u, 'valuta', { p_id: q, p_voto: 7, p_commento: 'prova', p_contatto: 'dal_vivo' }]);
+  const rp = await esegui(await databaseDa(mondo), prove), rm = await esegui(motoreDa(TESTO), prove);
+  const rifiutati = (r) => r.every((x) => x.e && /solo chi hai conosciuto/.test(x.e));
+  vero(rifiutati(rp), '[database] un voto senza contatto è sempre rifiutato');
+  vero(rifiutati(rm), '[prova] un voto senza contatto è sempre rifiutato');
+  console.log('    ' + prove.length + ' coppie senza contatto: voto rifiutato in tutte e due le versioni');
+  const vivo = mondo.valutazioni.filter((v) => v.contatto === 'dal_vivo').length;
+  console.log('    ' + mondo.contatti.length + ' contatti, ' + vivo + ' voti dal vivo e ' + (mondo.valutazioni.length - vivo) + ' solo in chat');
+}
 
 /* ---------- chi è bloccato vede tutto come prima ---------- */
 console.log('— blocco invisibile: chi è bloccato vede tutto identico, con e senza il blocco');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>A2B</title>
-<meta name="claude:search" content="Prova interattiva di A2B, un'app per conoscere persone nuove: scegli i filtri, scorri le schede dei profili a destra o a sinistra, apri foto e descrizione, dai voti da 1 a 10 con commenti e chiedi di chattare. Ognuno vede le valutazioni degli altri ma mai le proprie; chi riceve una richiesta vede il voto di chi scrive e può rispondere, lasciare in attesa o bloccare senza che l'altra persona lo sappia. Grafica da app per telefono, corallo su bianco, con pannello amministratore. Simile a un'app di incontri con swipe.">
+<meta name="claude:search" content="Prova interattiva di A2B, un'app per trovare persone con le caratteristiche che cerchi: scegli i filtri, scorri le schede dei profili a destra o a sinistra, apri foto e descrizione, dai voti da 1 a 10 con commenti e chiedi di chattare. Ognuno vede le valutazioni degli altri ma mai le proprie; chi riceve una richiesta vede il voto di chi scrive e può rispondere, lasciare in attesa o bloccare senza che l'altra persona lo sappia. Grafica da app per telefono, corallo su bianco, con pannello amministratore. Simile a un'app di incontri con swipe.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A2B: trova persone con i filtri, valutale e chatta solo dentro l'app.">
 <meta name="theme-color" content="#ff4f5e">
@@ -12,9 +12,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone/icona-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icone/icona-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap">
+<link rel="preload" href="caratteri/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="caratteri/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/a2b.css">
 </head>
 <body class="fuori">
@@ -42,6 +41,7 @@
 <script src="js/chat.js"></script>
 <script src="js/profilo.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/legale.js"></script>
 <script src="js/avvio.js"></script>
 </body>
 </html>

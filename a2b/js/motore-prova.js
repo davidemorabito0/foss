@@ -26,19 +26,36 @@
 
   function vuoto() {
     return {
-      versione: 1,
+      versione: 2,
       seq: { filtro: 0, valore: 0, valutazione: 0, chat: 0, messaggio: 0, avviso: 0 },
       utenti: [], admin: [], profili: {}, filtri: [], valori: [], pf: [],
-      scelte: [], valutazioni: [], blocchi: [], chat: [], messaggi: [], letture: [], avvisi: []
+      scelte: [], valutazioni: [], blocchi: [], chat: [], messaggi: [], letture: [], avvisi: [],
+      contatti: [], richieste: []
     };
   }
 
+  // i 10 filtri di partenza, con nomi provvisori (come in sql/a2b.sql)
+  const FILTRI_BASE = [
+    ['Genere', 'Tu sei', 'singolo', true, ['Antonio|maschio', 'Silvia|femmina', 'Andrea|altro']],
+    ['Città', 'Dove vivi', 'singolo', false, ['Milano', 'Roma', 'Napoli', 'Torino', 'Bologna', 'Bari']],
+    ['Altezza', 'Quanto sei alto', 'singolo', false, ['Meno di 160 cm', '160–169 cm', '170–179 cm', '180–189 cm', '190 cm e più']],
+    ['Peso', 'Quanto pesi', 'singolo', false, ['Meno di 55 kg', '55–69 kg', '70–84 kg', '85–99 kg', '100 kg e più']],
+    ['Occhi', 'Colore degli occhi', 'singolo', false, ['Castani', 'Azzurri', 'Verdi', 'Grigi']],
+    ['Capelli', 'Colore dei capelli', 'singolo', false, ['Neri', 'Castani', 'Biondi', 'Rossi', 'Grigi o bianchi', 'Rasati']],
+    ['Lingue', 'Che lingue parli', 'multiplo', false, ['Italiano', 'Inglese', 'Spagnolo', 'Francese', 'Tedesco']],
+    ['Studi', 'Titolo di studio', 'singolo', false, ['Licenza media', 'Diploma', 'Laurea', 'Dottorato']],
+    ['Lavoro', 'Che lavoro fai', 'singolo', false, ['Studente', 'Dipendente', 'Libero professionista', 'Imprenditore', 'In cerca di lavoro']],
+    ['Fumo', 'Fumi?', 'singolo', false, ['Non fumo', 'Ogni tanto', 'Fumo']]
+  ];
   function filtroBase(db) {
     if (db.filtri.length) return;
-    const f = { id: ++db.seq.filtro, nome: 'Genere', domanda: 'Tu sei', tipo: 'singolo', obbligatorio: true, ordine: 0, attivo: true };
-    db.filtri.push(f);
-    [['Antonio', 'maschio'], ['Silvia', 'femmina'], ['Andrea', 'altro']].forEach(function (x, i) {
-      db.valori.push({ id: ++db.seq.valore, filtro_id: f.id, nome: x[0], descrizione: x[1], ordine: i, attivo: true });
+    FILTRI_BASE.forEach(function (g, o) {
+      const f = { id: ++db.seq.filtro, nome: g[0], domanda: g[1], tipo: g[2], obbligatorio: g[3], ordine: o, attivo: true };
+      db.filtri.push(f);
+      g[4].forEach(function (x, i) {
+        const k = x.split('|');
+        db.valori.push({ id: ++db.seq.valore, filtro_id: f.id, nome: k[0], descrizione: k[1] || '', ordine: i, attivo: true });
+      });
     });
   }
 
@@ -65,7 +82,7 @@
       if (archivio) {
         try {
           const s = archivio.leggi(CHIAVE);
-          if (s) { const d = JSON.parse(s); if (d && d.versione === 1) return d; }
+          if (s) { const d = JSON.parse(s); if (d && d.versione === 2) return d; }
         } catch (e) { /* archivio illeggibile: si riparte */ }
       }
       // niente di salvato: si crea il mondo di prova e lo si salva SUBITO,
@@ -164,7 +181,14 @@
       };
     }
     const piuRecenti = (x, y) => (x.aggiornato_il < y.aggiornato_il ? 1 : x.aggiornato_il > y.aggiornato_il ? -1 : y.id - x.id);
-    const commentoJson = (w, viewer) => ({ id: w.id, voto: w.voto, commento: w.commento, data: w.aggiornato_il, mio: viewer == null ? null : w.autore === viewer });
+    const commentoJson = (w, viewer) => ({ id: w.id, voto: w.voto, commento: w.commento, data: w.aggiornato_il, mio: viewer == null ? null : w.autore === viewer, contatto: w.contatto });
+    const coppia = (x, y) => (x < y ? [x, y] : [y, x]);
+    const inContatto = (x, y) => { const k = coppia(x, y); return db.contatti.some((c) => c.a === k[0] && c.b === k[1]); };
+    function segnaContatto(x, y) { const k = coppia(x, y); if (!inContatto(x, y)) db.contatti.push({ a: k[0], b: k[1], creato_il: T }); }
+    function richiesteRimaste(u) {
+      const da = menoMinuti(T, 24 * 60);
+      return Math.max(10 - db.richieste.filter((r) => r.autore === u && r.creato_il > da).length, 0);
+    }
     function riepilogo(p, viewer) {
       const tutte = db.valutazioni.filter((v) => v.destinatario === p);
       const s = tutte.reduce((a, v) => a + v.voto, 0), n = tutte.length;
@@ -173,6 +197,7 @@
       const conTesto = tutte.filter((v) => v.commento !== '').sort(piuRecenti);
       return {
         media: n ? arrotonda(s, n) : null, numero: n, fasce: fasce, commenti: conTesto.length,
+        dal_vivo: tutte.filter((v) => v.contatto === 'dal_vivo').length,
         ultimi: conTesto.slice(0, 5).map((w) => commentoJson(w, viewer))
       };
     }
@@ -223,6 +248,8 @@
       db.blocchi = db.blocchi.filter((b) => b.autore !== u && b.bloccato !== u);
       db.messaggi = db.messaggi.filter((m) => m.autore !== u);
       db.letture = db.letture.filter((l) => l.utente !== u);
+      db.contatti = db.contatti.filter((c) => c.a !== u && c.b !== u);
+      db.richieste = db.richieste.filter((r) => r.autore !== u && r.destinatario !== u);
     }
     function adminChatRiga(c) {
       const msg = db.messaggi.filter((m) => m.chat_id === c.id);
@@ -325,13 +352,16 @@
       res.e_me = p.p_id === u;
       if (p.p_id === u) {
         res.valutazioni = null; res.mia_valutazione = null; res.scelta = null; res.bloccato_da_me = false; res.chat = null;
+        res.posso_votare = false; res.richieste_rimaste = null;
         return res;
       }
       const c = chatTra(u, p.p_id);
       const mia = db.valutazioni.find((v) => v.autore === u && v.destinatario === p.p_id);
       const s = db.scelte.find((x) => x.autore === u && x.destinatario === p.p_id);
       res.valutazioni = riepilogo(p.p_id, u);
-      res.mia_valutazione = mia ? { voto: mia.voto, commento: mia.commento, data: mia.aggiornato_il } : null;
+      res.mia_valutazione = mia ? { voto: mia.voto, commento: mia.commento, data: mia.aggiornato_il, contatto: mia.contatto } : null;
+      res.posso_votare = inContatto(u, p.p_id);
+      res.richieste_rimaste = richiesteRimaste(u);
       res.scelta = s ? s.tipo : null;
       res.bloccato_da_me = haBloccato(u, p.p_id);
       res.chat = c ? chatVista(c, u) : null;
@@ -355,11 +385,14 @@
       if (lung(commento) > 1000) throw Errore('Il commento può avere al massimo 1000 caratteri');
       const d = profilo(p.p_id);
       if (!d || !d.completo || d.sospeso) throw Errore('Profilo non trovato');
+      if (!inContatto(u, p.p_id)) throw Errore('Puoi votare solo chi hai conosciuto: prima dovete scrivervi in chat');
+      const contatto = p.p_contatto;
+      if (contatto !== 'chat' && contatto !== 'dal_vivo') throw Errore('Dicci se vi siete solo scritti o anche visti dal vivo');
       const nuovo = ++db.seq.valutazione; // come nel database: il numero si consuma anche quando si aggiorna
       const v = db.valutazioni.find((x) => x.autore === u && x.destinatario === p.p_id);
-      if (v) { v.voto = voto; v.commento = commento; v.aggiornato_il = T; }
-      else db.valutazioni.push({ id: nuovo, autore: u, destinatario: p.p_id, voto: voto, commento: commento, creato_il: T, aggiornato_il: T });
-      return { voto: voto, commento: commento };
+      if (v) { v.voto = voto; v.commento = commento; v.contatto = contatto; v.aggiornato_il = T; }
+      else db.valutazioni.push({ id: nuovo, autore: u, destinatario: p.p_id, voto: voto, commento: commento, contatto: contatto, creato_il: T, aggiornato_il: T });
+      return { voto: voto, commento: commento, contatto: contatto };
     };
 
     F.togli_valutazione = function (p) {
@@ -413,6 +446,10 @@
         }
         return { chat_id: c.id };
       }
+      if (richiesteRimaste(u) <= 0) throw Errore('Puoi mandare al massimo 10 richieste al giorno: riprova domani');
+      const vecchie = menoMinuti(T, 24 * 60);
+      db.richieste = db.richieste.filter((r) => !(r.autore === u && r.creato_il <= vecchie));
+      db.richieste.push({ autore: u, destinatario: p.p_id, creato_il: T });
       const muto = haBloccato(p.p_id, u);
       c = { id: ++db.seq.chat, da: u, a: p.p_id, stato: 'in_attesa', creata_il: T, accettata_il: null };
       db.chat.push(c);
@@ -429,6 +466,7 @@
       if (haBloccato(u, c.da)) throw Errore('Hai bloccato questa persona: sbloccala per scriverle');
       if (c.stato === 'in_attesa') {
         c.stato = 'attiva'; c.accettata_il = T;
+        segnaContatto(c.da, c.a);
         if (!haBloccato(c.da, u)) avvisa(c.da, 'accettata', c.id);
       }
       return chatVista(c, u);
@@ -447,6 +485,7 @@
       if (c.stato === 'in_attesa') {
         if (c.da === u) throw Errore('Aspetta la risposta: potrai scrivere di nuovo quando accetta la richiesta');
         c.stato = 'attiva'; c.accettata_il = T;
+        segnaContatto(c.da, c.a);
       }
       const muto = haBloccato(o, u);
       const m = { id: ++db.seq.messaggio, chat_id: c.id, autore: u, testo: t, nascosto: muto, creato_il: T };
@@ -605,9 +644,9 @@
         } : null,
         valutazione: riepilogo(p.p_id, null),
         ricevute: db.valutazioni.filter((v) => v.destinatario === p.p_id && profilo(v.autore)).sort(piuRecenti)
-          .map((v) => ({ id: v.id, voto: v.voto, commento: v.commento, data: v.aggiornato_il, autore: { id: v.autore, nome: nome(v.autore) } })),
+          .map((v) => ({ id: v.id, voto: v.voto, commento: v.commento, data: v.aggiornato_il, contatto: v.contatto, autore: { id: v.autore, nome: nome(v.autore) } })),
         date: db.valutazioni.filter((v) => v.autore === p.p_id && profilo(v.destinatario)).sort(piuRecenti)
-          .map((v) => ({ id: v.id, voto: v.voto, commento: v.commento, data: v.aggiornato_il, destinatario: { id: v.destinatario, nome: nome(v.destinatario) } })),
+          .map((v) => ({ id: v.id, voto: v.voto, commento: v.commento, data: v.aggiornato_il, contatto: v.contatto, destinatario: { id: v.destinatario, nome: nome(v.destinatario) } })),
         chat: db.chat.filter((c) => c.da === p.p_id || c.a === p.p_id)
           .sort((x, y) => (x.creata_il < y.creata_il ? 1 : x.creata_il > y.creata_il ? -1 : y.id - x.id)).map(adminChatRiga),
         blocchi_fatti: db.blocchi.filter((b) => b.autore === p.p_id && profilo(b.bloccato)).sort(data)
@@ -650,7 +689,7 @@
         elenco: db.valutazioni.slice().sort(piuRecenti).slice(da, da + limita(p.p_limite, 50, 200))
           .filter((v) => profilo(v.autore) && profilo(v.destinatario))
           .map((v) => ({
-            id: v.id, voto: v.voto, commento: v.commento, data: v.aggiornato_il,
+            id: v.id, voto: v.voto, commento: v.commento, data: v.aggiornato_il, contatto: v.contatto,
             autore: { id: v.autore, nome: profilo(v.autore).nome }, destinatario: { id: v.destinatario, nome: profilo(v.destinatario).nome }
           }))
       };
@@ -796,6 +835,8 @@
       chiama: chiama,
       nuovoUtente: nuovoUtente,
       rendiAdmin: function (id) { if (!eAdmin(id)) db.admin.push(id); salva(); },
+      // solo per le prove automatiche: due persone che si sono già conosciute in chat
+      conosci: function (x, y) { const k = x < y ? [x, y] : [y, x]; if (!db.contatti.some((c) => c.a === k[0] && c.b === k[1])) db.contatti.push({ a: k[0], b: k[1], creato_il: orologio() }); salva(); },
       utenti: function () {
         return db.utenti.map((u) => {
           const r = profilo(u.id);

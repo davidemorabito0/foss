@@ -94,12 +94,34 @@ create table if not exists interno.valutazioni (
   destinatario uuid not null references interno.profili(id) on delete cascade,
   voto smallint not null check (voto between 1 and 10),
   commento text not null default '' check (char_length(commento) <= 1000),
+  contatto text not null default 'chat' check (contatto in ('chat', 'dal_vivo')), -- vi siete solo scritti o anche visti?
   creato_il timestamptz not null default now(),
   aggiornato_il timestamptz not null default now(),
   unique (autore, destinatario),
   check (autore <> destinatario)
 );
 create index if not exists valutazioni_destinatario on interno.valutazioni (destinatario, aggiornato_il desc);
+alter table interno.valutazioni add column if not exists contatto text not null default 'chat'
+  check (contatto in ('chat', 'dal_vivo'));
+
+-- Chi si è conosciuto: nasce quando una chat diventa attiva e resta per sempre.
+-- Solo chi ha avuto un contatto può votare l'altra persona (e viceversa).
+create table if not exists interno.contatti (
+  a uuid not null references interno.profili(id) on delete cascade,
+  b uuid not null references interno.profili(id) on delete cascade,
+  creato_il timestamptz not null default now(),
+  primary key (a, b),
+  check (a < b)
+);
+create index if not exists contatti_b on interno.contatti (b);
+
+-- Le richieste di chat mandate (anche quelle poi ritirate): servono per il limite di 10 al giorno.
+create table if not exists interno.richieste (
+  autore uuid not null references interno.profili(id) on delete cascade,
+  destinatario uuid not null references interno.profili(id) on delete cascade,
+  creato_il timestamptz not null default now()
+);
+create index if not exists richieste_autore on interno.richieste (autore, creato_il);
 
 create table if not exists interno.blocchi (
   autore uuid not null references interno.profili(id) on delete cascade,
@@ -160,6 +182,8 @@ alter table interno.filtri_valori enable row level security;
 alter table interno.profili_filtri enable row level security;
 alter table interno.scelte enable row level security;
 alter table interno.valutazioni enable row level security;
+alter table interno.contatti enable row level security;
+alter table interno.richieste enable row level security;
 alter table interno.blocchi enable row level security;
 alter table interno.chat enable row level security;
 alter table interno.messaggi enable row level security;
@@ -169,16 +193,30 @@ alter table public.avvisi enable row level security;
 drop policy if exists avvisi_propri on public.avvisi;
 create policy avvisi_propri on public.avvisi for select to authenticated using (utente = (select auth.uid()));
 
--- Il primo filtro: il genere, con i nomi provvisori. Si rinominano dal pannello dell'amministratore.
+-- I filtri di partenza: 10 gruppi con nomi provvisori. Si rinominano e si cambiano dal pannello dell'amministratore.
 do $$
 declare
   f bigint;
+  g record;
 begin
   if not exists (select 1 from interno.filtri) then
-    insert into interno.filtri (nome, domanda, tipo, obbligatorio, ordine)
-    values ('Genere', 'Tu sei', 'singolo', true, 0) returning id into f;
-    insert into interno.filtri_valori (filtro_id, nome, descrizione, ordine)
-    values (f, 'Antonio', 'maschio', 0), (f, 'Silvia', 'femmina', 1), (f, 'Andrea', 'altro', 2);
+    for g in select * from (values
+      (0, 'Genere', 'Tu sei', 'singolo', true, array['Antonio|maschio', 'Silvia|femmina', 'Andrea|altro']),
+      (1, 'Città', 'Dove vivi', 'singolo', false, array['Milano', 'Roma', 'Napoli', 'Torino', 'Bologna', 'Bari']),
+      (2, 'Altezza', 'Quanto sei alto', 'singolo', false, array['Meno di 160 cm', '160–169 cm', '170–179 cm', '180–189 cm', '190 cm e più']),
+      (3, 'Peso', 'Quanto pesi', 'singolo', false, array['Meno di 55 kg', '55–69 kg', '70–84 kg', '85–99 kg', '100 kg e più']),
+      (4, 'Occhi', 'Colore degli occhi', 'singolo', false, array['Castani', 'Azzurri', 'Verdi', 'Grigi']),
+      (5, 'Capelli', 'Colore dei capelli', 'singolo', false, array['Neri', 'Castani', 'Biondi', 'Rossi', 'Grigi o bianchi', 'Rasati']),
+      (6, 'Lingue', 'Che lingue parli', 'multiplo', false, array['Italiano', 'Inglese', 'Spagnolo', 'Francese', 'Tedesco']),
+      (7, 'Studi', 'Titolo di studio', 'singolo', false, array['Licenza media', 'Diploma', 'Laurea', 'Dottorato']),
+      (8, 'Lavoro', 'Che lavoro fai', 'singolo', false, array['Studente', 'Dipendente', 'Libero professionista', 'Imprenditore', 'In cerca di lavoro']),
+      (9, 'Fumo', 'Fumi?', 'singolo', false, array['Non fumo', 'Ogni tanto', 'Fumo'])
+    ) as x(ordine, nome, domanda, tipo, obbligatorio, voci) order by ordine loop
+      insert into interno.filtri (nome, domanda, tipo, obbligatorio, ordine)
+      values (g.nome, g.domanda, g.tipo, g.obbligatorio, g.ordine) returning id into f;
+      insert into interno.filtri_valori (filtro_id, nome, descrizione, ordine)
+      select f, split_part(v, '|', 1), split_part(v, '|', 2), i - 1 from unnest(g.voci) with ordinality as t(v, i);
+    end loop;
   end if;
 end $$;
 
@@ -248,6 +286,24 @@ language sql stable set search_path = '' as $$
   from interno.valutazioni v where v.destinatario = p
 $$;
 
+-- Vi siete conosciuti in chat (anche se poi uno ha bloccato l'altro)?
+create or replace function interno.in_contatto(x uuid, y uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from interno.contatti c where c.a = least(x, y) and c.b = greatest(x, y))
+$$;
+
+create or replace function interno.segna_contatto(x uuid, y uuid) returns void
+language sql set search_path = '' as $$
+  insert into interno.contatti (a, b) values (least(x, y), greatest(x, y)) on conflict do nothing
+$$;
+
+-- Quante richieste di chat può ancora mandare oggi (al massimo 10 nelle ultime 24 ore).
+create or replace function interno.richieste_rimaste(u uuid) returns int
+language sql stable set search_path = '' as $$
+  select greatest(10 - count(*)::int, 0) from interno.richieste r
+  where r.autore = u and r.creato_il > now() - interval '24 hours'
+$$;
+
 create or replace function interno.valori_di(p uuid) returns jsonb
 language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(pf.valore_id order by pf.valore_id), '[]'::jsonb)
@@ -277,8 +333,10 @@ language sql stable set search_path = '' as $$
       count(*) filter (where v.voto between 3 and 4),
       count(*) filter (where v.voto <= 2)),
     'commenti', count(*) filter (where v.commento <> ''),
+    'dal_vivo', count(*) filter (where v.contatto = 'dal_vivo'),
     'ultimi', coalesce((
-      select jsonb_agg(jsonb_build_object('id', w.id, 'voto', w.voto, 'commento', w.commento, 'data', w.aggiornato_il, 'mio', w.autore = viewer)
+      select jsonb_agg(jsonb_build_object('id', w.id, 'voto', w.voto, 'commento', w.commento, 'data', w.aggiornato_il, 'mio', w.autore = viewer,
+                                          'contatto', w.contatto)
                        order by w.aggiornato_il desc, w.id desc)
       from (select * from interno.valutazioni x where x.destinatario = p and x.commento <> ''
             order by x.aggiornato_il desc, x.id desc limit 5) w), '[]'::jsonb))
@@ -497,13 +555,15 @@ begin
   res := interno.scheda(p_id, u) || jsonb_build_object('e_me', p_id = u);
   if p_id = u then
     return res || jsonb_build_object('valutazioni', null, 'mia_valutazione', null, 'scelta', null,
-                                     'bloccato_da_me', false, 'chat', null);
+                                     'bloccato_da_me', false, 'chat', null, 'posso_votare', false, 'richieste_rimaste', null);
   end if;
   select * into c from interno.chat where least(da, a) = least(u, p_id) and greatest(da, a) = greatest(u, p_id);
   return res || jsonb_build_object(
     'valutazioni', interno.riepilogo(p_id, u),
-    'mia_valutazione', (select jsonb_build_object('voto', v.voto, 'commento', v.commento, 'data', v.aggiornato_il)
+    'mia_valutazione', (select jsonb_build_object('voto', v.voto, 'commento', v.commento, 'data', v.aggiornato_il, 'contatto', v.contatto)
                         from interno.valutazioni v where v.autore = u and v.destinatario = p_id),
+    'posso_votare', interno.in_contatto(u, p_id),
+    'richieste_rimaste', interno.richieste_rimaste(u),
     'scelta', (select s.tipo from interno.scelte s where s.autore = u and s.destinatario = p_id),
     'bloccato_da_me', exists (select 1 from interno.blocchi b where b.autore = u and b.bloccato = p_id),
     'chat', case when c.id is null then null else interno.chat_vista(c, u) end);
@@ -519,14 +579,17 @@ begin
     raise exception 'Le tue valutazioni le vedono solo gli altri';
   end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('id', w.id, 'voto', w.voto, 'commento', w.commento, 'data', w.aggiornato_il, 'mio', w.autore = u)
+    select jsonb_agg(jsonb_build_object('id', w.id, 'voto', w.voto, 'commento', w.commento, 'data', w.aggiornato_il, 'mio', w.autore = u,
+                                        'contatto', w.contatto)
                      order by w.aggiornato_il desc, w.id desc)
     from (select * from interno.valutazioni x where x.destinatario = p_id and x.commento <> ''
           order by x.aggiornato_il desc, x.id desc
           offset greatest(coalesce(p_offset, 0), 0) limit least(greatest(coalesce(p_limite, 20), 1), 100)) w), '[]'::jsonb);
 end $$;
 
-create or replace function public.valuta(p_id uuid, p_voto int, p_commento text default '') returns jsonb
+drop function if exists public.valuta(uuid, int, text);
+-- Si vota solo chi si è conosciuto in chat, dicendo se ci si è solo scritti o anche visti dal vivo.
+create or replace function public.valuta(p_id uuid, p_voto int, p_commento text default '', p_contatto text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   u uuid := interno.io_completo();
@@ -544,9 +607,16 @@ begin
   if not exists (select 1 from interno.profili where id = p_id and completo and not sospeso) then
     raise exception 'Profilo non trovato';
   end if;
-  insert into interno.valutazioni (autore, destinatario, voto, commento) values (u, p_id, p_voto, p_commento)
-  on conflict (autore, destinatario) do update set voto = excluded.voto, commento = excluded.commento, aggiornato_il = now();
-  return jsonb_build_object('voto', p_voto, 'commento', p_commento);
+  if not interno.in_contatto(u, p_id) then
+    raise exception 'Puoi votare solo chi hai conosciuto: prima dovete scrivervi in chat';
+  end if;
+  if p_contatto is null or p_contatto not in ('chat', 'dal_vivo') then
+    raise exception 'Dicci se vi siete solo scritti o anche visti dal vivo';
+  end if;
+  insert into interno.valutazioni (autore, destinatario, voto, commento, contatto) values (u, p_id, p_voto, p_commento, p_contatto)
+  on conflict (autore, destinatario) do update set voto = excluded.voto, commento = excluded.commento,
+    contatto = excluded.contatto, aggiornato_il = now();
+  return jsonb_build_object('voto', p_voto, 'commento', p_commento, 'contatto', p_contatto);
 end $$;
 
 create or replace function public.togli_valutazione(p_id uuid) returns void
@@ -646,6 +716,11 @@ begin
     end if;
     return jsonb_build_object('chat_id', c.id);
   end if;
+  if interno.richieste_rimaste(u) <= 0 then
+    raise exception 'Puoi mandare al massimo 10 richieste al giorno: riprova domani';
+  end if;
+  delete from interno.richieste where autore = u and creato_il <= now() - interval '24 hours';
+  insert into interno.richieste (autore, destinatario) values (u, p_id);
   muto := exists (select 1 from interno.blocchi where autore = p_id and bloccato = u);
   insert into interno.chat (da, a) values (u, p_id) returning * into c;
   if t <> '' then
@@ -673,6 +748,7 @@ begin
   end if;
   if c.stato = 'in_attesa' then
     update interno.chat set stato = 'attiva', accettata_il = now() where id = c.id returning * into c;
+    perform interno.segna_contatto(c.da, c.a);
     if not exists (select 1 from interno.blocchi where autore = c.da and bloccato = u) then
       perform interno.avvisa(c.da, 'accettata', c.id);
     end if;
@@ -712,6 +788,7 @@ begin
       raise exception 'Aspetta la risposta: potrai scrivere di nuovo quando accetta la richiesta';
     end if;
     update interno.chat set stato = 'attiva', accettata_il = now() where id = c.id;
+    perform interno.segna_contatto(c.da, c.a);
   end if;
   muto := exists (select 1 from interno.blocchi where autore = altro and bloccato = u);
   insert into interno.messaggi (chat_id, autore, testo, nascosto) values (c.id, u, t, muto) returning * into m;
@@ -928,12 +1005,12 @@ begin
     'valutazione', interno.riepilogo(p_id, null),
     'ricevute', coalesce((
       select jsonb_agg(jsonb_build_object('id', v.id, 'voto', v.voto, 'commento', v.commento, 'data', v.aggiornato_il,
-                                          'autore', jsonb_build_object('id', v.autore, 'nome', a.nome))
+                                          'contatto', v.contatto, 'autore', jsonb_build_object('id', v.autore, 'nome', a.nome))
                        order by v.aggiornato_il desc, v.id desc)
       from interno.valutazioni v join interno.profili a on a.id = v.autore where v.destinatario = p_id), '[]'::jsonb),
     'date', coalesce((
       select jsonb_agg(jsonb_build_object('id', v.id, 'voto', v.voto, 'commento', v.commento, 'data', v.aggiornato_il,
-                                          'destinatario', jsonb_build_object('id', v.destinatario, 'nome', d.nome))
+                                          'contatto', v.contatto, 'destinatario', jsonb_build_object('id', v.destinatario, 'nome', d.nome))
                        order by v.aggiornato_il desc, v.id desc)
       from interno.valutazioni v join interno.profili d on d.id = v.destinatario where v.autore = p_id), '[]'::jsonb),
     'chat', coalesce((select jsonb_agg(interno.admin_chat_riga(c) order by c.creata_il desc, c.id desc)
@@ -994,7 +1071,7 @@ begin
     'totale', (select count(*) from interno.valutazioni),
     'elenco', coalesce((
       select jsonb_agg(jsonb_build_object('id', v.id, 'voto', v.voto, 'commento', v.commento, 'data', v.aggiornato_il,
-                                          'autore', jsonb_build_object('id', v.autore, 'nome', a.nome),
+                                          'contatto', v.contatto, 'autore', jsonb_build_object('id', v.autore, 'nome', a.nome),
                                           'destinatario', jsonb_build_object('id', v.destinatario, 'nome', d.nome))
                        order by v.aggiornato_il desc, v.id desc)
       from (select * from interno.valutazioni order by aggiornato_il desc, id desc

@@ -20,7 +20,7 @@
       '<header class="testata"><div><span class="occhiello">Scopri</span><h1>Chi vuoi trovare?</h1></div></header>' +
       '<p class="tenue">Scegli i filtri: ti mostriamo le persone che li hanno attivi nel loro profilo. Dentro lo stesso gruppo puoi sceglierne più di uno.</p>' +
       gruppi.map(function (f) {
-        return '<fieldset class="gruppo-filtro"><legend>' + A.esc(f.nome) + '</legend><div class="tessere">' +
+        return '<fieldset class="gruppo-filtro"><legend>' + A.esc(f.nome) + '</legend><div class="tessere' + (f.valori.some((v) => v.descrizione) ? '' : ' compatte') + '">' +
           f.valori.map(function (v) {
             const on = S.scelti.indexOf(v.id) >= 0;
             return '<button type="button" class="tessera' + (on ? ' attiva' : '') + '" aria-pressed="' + on + '" data-a="scopri-voce" data-id="' + v.id + '">' +
@@ -111,7 +111,7 @@
       '<div class="carta-info">' +
       '<div class="carta-nome"><h2>' + A.esc(p.nome) + '</h2><span class="eta">' + (p.eta == null ? '' : p.eta) + '</span>' +
       (sopra ? '<button type="button" class="carta-piu" data-a="scopri-info" aria-label="Profilo completo di ' + A.esc(p.nome) + '">' + A.icona('info') + '</button>' : '') + '</div>' +
-      '<div class="carta-meta">' + A.etichette(p.valori, 'chiara') + A.pastiglia(p.valutazione) + '</div>' +
+      '<div class="carta-meta">' + A.etichette(p.valori, 'chiara', 2) + A.pastiglia(p.valutazione) + '</div>' +
       (p.descrizione ? '<p class="carta-descr">' + A.esc(p.descrizione) + '</p>' : '') +
       '</div></article>';
   }

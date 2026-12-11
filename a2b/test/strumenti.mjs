@@ -36,6 +36,7 @@ export function registrato(X) {
     registro,
     async nuovo(email) { const id = await X.nuovo(email); etichette.push([id, 'U' + (etichette.length + 1)]); return id; },
     rendiAdmin: (id) => X.rendiAdmin(id),
+    conosci: (x, y) => X.conosci(x, y),
     async chiama(u, nome, p) {
       const voce = { chi: norm(u), nome, parametri: norm(p) };
       registro.push(voce);
@@ -75,6 +76,7 @@ export async function databaseVero() {
       return id;
     },
     async rendiAdmin(id) { await db.query('insert into interno.amministratori (utente_id) values ($1)', [id]); },
+    async conosci(x, y) { await db.query('insert into interno.contatti (a, b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing', [x, y]); },
     async chiama(utente, nome, p) {
       const f = firme[nome];
       if (!f) throw new Error('funzione sconosciuta: ' + nome);

@@ -25,6 +25,7 @@
     if (h === 'chat') return { nome: 'chat' };
     if ((m = /^chat-(\d+)$/.exec(h))) return { nome: 'chat', id: Number(m[1]) };
     if (h === 'profilo') return { nome: 'profilo' };
+    if (h === 'privacy' || h === 'termini') return { nome: 'legale', pagina: h };
     if (h === 'modifica' || h === 'benvenuto') return { nome: 'modifica' };
     if ((m = new RegExp('^persona-' + UUID + '$').exec(h))) return { nome: 'persona', id: m[1] };
     if (h === 'admin') return { nome: 'admin', sezione: 'persone' };
@@ -79,8 +80,8 @@
     const barra = document.getElementById('barra'), banda = document.getElementById('banda');
     if (!dentro) { barra.innerHTML = ''; banda.innerHTML = ''; return; }
     barra.innerHTML =
-      '<a class="marchio" href="#scopri" aria-label="A2B, vai a Scopri"><span class="logo">A<i>2</i>B</span>' +
-      (D.modo === 'prova' ? '<span class="pillola-prova">prova</span>' : '') + '</a>' +
+      '<a class="marchio" href="#scopri" title="Vai a Scopri"><span class="logo">A<i>2</i>B</span>' +
+      (D.modo === 'prova' ? '<span class="pillola-prova"> prova</span>' : '') + '</a>' +
       '<nav class="schede" aria-label="Sezioni">' + schede().map(function (s) {
         const on = attiva === s[0];
         return '<a href="#' + s[0] + '" class="scheda' + (on ? ' attiva' : '') + '"' + (on ? ' aria-current="page"' : '') + ' data-scheda="' + s[0] + '">' +
@@ -121,7 +122,7 @@
     if (!D.utente()) {
       document.body.classList.remove('in-conversazione');
       disegnaGuscio(false);
-      return app.schermate.accesso(r, giro);
+      return r.nome === 'legale' ? app.schermate.legale(r, giro) : app.schermate.accesso(r, giro);
     }
     const pronto = app.io ? Promise.resolve() : Promise.all([app.aggiornaIo(), A.filtri.length ? null : app.aggiornaFiltri()]);
     return pronto.then(function () {
@@ -130,7 +131,7 @@
       // dove non si può stare si viene spostati, e l'indirizzo segue
       let altrove = null;
       if (r.nome === 'admin' && (!app.admin || D.anteprima)) altrove = 'scopri';
-      if (!io.completo) {
+      if (!io.completo && r.nome !== 'legale') {
         if (D.anteprima) { if (r.nome !== 'profilo') altrove = 'profilo'; }
         else if (app.admin) { if (['admin', 'profilo', 'modifica', 'persona'].indexOf(r.nome) < 0) altrove = 'admin'; }
         else if (r.nome !== 'modifica') altrove = 'benvenuto';

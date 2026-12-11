@@ -80,8 +80,18 @@
     A.filtri.forEach((f) => f.valori.forEach((v) => { A.voce[v.id] = { id: v.id, nome: v.nome, descrizione: v.descrizione, filtro: f }; }));
   };
   A.nomiVoci = (ids) => (ids || []).filter((id) => A.voce[id]).map((id) => A.voce[id].nome);
-  A.etichette = function (ids, classe) {
-    return A.nomiVoci(ids).map((n) => '<span class="etichetta ' + (classe || '') + '">' + A.esc(n) + '</span>').join('');
+  // le prime voci come etichette (di solito genere e città); tutte con «quante» assente
+  A.etichette = function (ids, classe, quante) {
+    const nomi = A.nomiVoci(ids);
+    return nomi.slice(0, quante || nomi.length).map((n) => '<span class="etichetta ' + (classe || '') + '">' + A.esc(n) + '</span>').join('');
+  };
+  // tutte le caratteristiche, gruppo per gruppo (Città: Milano · Lingue: Italiano, Inglese…)
+  A.caratteristiche = function (ids) {
+    const righe = A.filtri.map(function (f) {
+      const voci = f.valori.filter((v) => (ids || []).indexOf(v.id) >= 0).map((v) => v.nome);
+      return voci.length ? '<div><dt>' + A.esc(f.nome) + '</dt><dd>' + A.esc(voci.join(', ')) + '</dd></div>' : '';
+    }).join('');
+    return righe ? '<dl class="caratteristiche">' + righe + '</dl>' : '';
   };
 
   /* ---------- avvisi a comparsa ---------- */
@@ -143,6 +153,12 @@
   A.conferma = (opz) => A.finestra(opz);
 
   /* ---------- voto con le stelle (da 1 a 10, cioè mezze stelle) ---------- */
+  // «dal vivo» o «in chat»: come si sono conosciuti chi vota e chi è votato
+  A.contattoEtichetta = function (c) {
+    if (c === 'dal_vivo') return '<span class="etichetta piccola contatto-vivo">dal vivo</span>';
+    if (c === 'chat') return '<span class="etichetta piccola">in chat</span>';
+    return '';
+  };
   A.votoInput = function (valore) {
     return '<div class="voto-input" role="slider" tabindex="0" aria-label="Il tuo voto" aria-valuemin="1" aria-valuemax="10" aria-valuenow="' + (valore || 0) + '" data-voto="' + (valore || 0) + '">' +
       A.stelle(valore || 0, 'grandi') + '<span class="voto-input-testo">' + (valore ? valore + '/10 · ' + A.parolaVoto(valore) : 'Tocca le stelle') + '</span></div>';

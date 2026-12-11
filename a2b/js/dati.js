@@ -197,7 +197,7 @@
         return sb.auth.signInWithPassword({ email: email, password: password }).then(function (r) { if (r.error) throw errore(r.error); });
       };
       Dati.registrati = function (email, password) {
-        return sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: torna() } }).then(function (r) {
+        return sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: torna(), data: { termini_accettati: new Date().toISOString(), versione_termini: '2026-12-11' } } }).then(function (r) {
           if (r.error) throw errore(r.error);
           return { daConfermare: !r.data.session };
         });

@@ -1,7 +1,8 @@
 # A2B
 
-App per conoscere persone nuove. Si cerca con i filtri, si scorrono le schede come su Tinder, si chiede di
-chattare e la chat vive solo dentro l'app. Funziona da telefono e da computer (si può anche «installare»
+App per trovare persone con determinate caratteristiche (non è un'app di incontri). Si cerca con i filtri,
+si scorrono le schede (destra = preferiti, sinistra = non la vedo più), si chiede di chattare e la chat
+vive solo dentro l'app. Funziona da telefono e da computer (si può anche «installare»
 sulla schermata Home).
 
 La regola che la rende diversa: **ognuno vede i voti degli altri, mai i propri**.
@@ -29,14 +30,21 @@ browser e non vanno da nessuna parte.
 
 ## 2. Come funziona
 
-**Filtri.** Quando ti iscrivi scegli le tue voci. Quando cerchi accendi le voci che ti interessano e trovi
-solo chi le ha. Il primo filtro è il genere, con i nomi provvisori:
+**Filtri.** Quando ti iscrivi scegli le tue caratteristiche. Quando cerchi accendi quelle che ti
+interessano e trovi solo chi le ha. Si parte con 10 filtri, tutti con nomi provvisori:
 
-| Voce | Significa |
+| Filtro | Voci |
 |---|---|
-| **Antonio** | maschio |
-| **Silvia** | femmina |
-| **Andrea** | altro |
+| Genere (obbligatorio) | **Antonio** = maschio, **Silvia** = femmina, **Andrea** = altro |
+| Città | Milano, Roma, Napoli, Torino, Bologna, Bari |
+| Altezza | meno di 160 cm … 190 cm e più (5 fasce) |
+| Peso | meno di 55 kg … 100 kg e più (5 fasce) |
+| Occhi | castani, azzurri, verdi, grigi |
+| Capelli | neri, castani, biondi, rossi, grigi o bianchi, rasati |
+| Lingue (più d'una) | italiano, inglese, spagnolo, francese, tedesco |
+| Studi | licenza media, diploma, laurea, dottorato |
+| Lavoro | studente, dipendente, libero professionista, imprenditore, in cerca di lavoro |
+| Fumo | non fumo, ogni tanto, fumo |
 
 Dentro lo stesso filtro basta una delle voci accese; tra filtri diversi devono valere tutti. Nomi, voci e
 filtri nuovi si cambiano da **Admin › Filtri**, senza toccare il codice.
@@ -47,7 +55,11 @@ filtri nuovi si cambiano da **Admin › Filtri**, senza toccare il codice.
 - Tocco sulla scheda: tutte le foto, la descrizione e le valutazioni.
 - C'è il tasto per annullare l'ultima scelta. Da computer: frecce ← → ↑ e la barra spaziatrice.
 
-**Valutazioni.** Voto da 1 a 10 (cinque stelle, anche a metà) più un commento facoltativo. Una sola
+**Valutazioni.** Si vota **solo chi si è conosciuto**: A e B possono votarsi a vicenda solo dopo che una
+richiesta di chat tra loro è stata accettata. Il contatto resta per sempre, anche se poi uno blocca l'altro.
+Quando voti dici anche **come vi siete conosciuti: solo scritti in chat, o anche visti dal vivo**; sul
+profilo di ognuno si vede quanti voti vengono da chi l'ha visto dal vivo, e ogni commento ha l'etichetta
+«dal vivo» o «in chat». Voto da 1 a 10 (cinque stelle, anche a metà) più un commento facoltativo. Una sola
 valutazione per persona, che puoi cambiare o togliere quando vuoi. Sono anonime: chi le riceve non sa chi
 le ha date. Di ogni persona vedi media, quante valutazioni ha, come sono distribuite e i commenti. Sul tuo
 profilo invece c'è solo «La tua valutazione è un mistero», anche quando guardi il tuo profilo «visto dagli
@@ -60,6 +72,14 @@ alla valutazione di A e decide:
 - **Blocca**: vedi sotto.
 
 Finché B non risponde, A non può mandare altri messaggi (può solo ritirare la richiesta).
+Ognuno può mandare **al massimo 10 richieste al giorno** (nelle ultime 24 ore); una richiesta ritirata conta
+lo stesso. Rispondere a chi ti ha scritto non conta.
+
+**Privacy e termini.** Le pagine «Privacy» e «Termini d'uso» sono nell'app (in fondo all'entrata e al
+Profilo); per iscriversi bisogna accettarle. Il titolare indicato è Davide Morabito, P.IVA 03606720831.
+Il testo è **provvisorio**: prima di aprire l'app al pubblico va fatto controllare da un legale e va
+inserita l'email per la privacy (in `js/legale.js`). I caratteri sono dentro l'app: aprendola non si
+contattano server di terzi.
 
 **Blocco invisibile.** Chi viene bloccato non lo scopre mai: per lui la richiesta resta «in attesa di
 risposta», e se la chat era già aperta i suoi messaggi gli sembrano inviati ma non arrivano. Chi blocca non
@@ -79,7 +99,8 @@ Servono un progetto **Supabase** (database, accessi, foto) e un posto dove pubbl
 
 1. Crea un progetto su Supabase (regione Europa).
 2. Apri **SQL Editor**, incolla tutto `sql/a2b.sql` ed eseguilo. Crea tabelle, regole di sicurezza, la
-   cartella delle foto e il filtro Genere con Antonio, Silvia e Andrea. Si può rieseguire senza danni.
+   cartella delle foto e i 10 filtri di partenza. Si può rieseguire senza danni. La regione Europa serve
+anche perché l'informativa privacy dice che i dati stanno nell'Unione Europea.
 3. In **Authentication › URL Configuration** metti come *Site URL* l'indirizzo dove pubblicherai l'app.
 4. In `js/config.js` incolla l'indirizzo del progetto e la chiave **publishable** (o *anon*). Mai la chiave
    segreta (*service_role* o *secret*).
@@ -114,6 +135,8 @@ file `_headers` di FOSS).
 | `js/motore-prova.js` | il database finto della modalità prova: stesse regole di `sql/a2b.sql` |
 | `js/prova-gente.js`, `js/foto-finte.js` | persone e foto inventate |
 | `sql/a2b.sql` | il database vero: tutte le regole stanno qui |
+| `js/legale.js` | informativa privacy e termini d'uso |
+| `caratteri/` | i due caratteri dell'app (Outfit e Figtree, licenza libera SIL OFL) |
 | `test/` | prove automatiche: database, regole d'oro, app nel browser, carico |
 
 Sicurezza in breve: nessuno legge le tabelle direttamente. L'app chiama solo funzioni del database che
@@ -133,9 +156,8 @@ Prove automatiche (serve Node; una volta sola `cd a2b/test && npm install`). Ogn
 
 ## 5. Prossimi passi possibili
 
-- Altri filtri (età, città, interessi…): si aggiungono da Admin › Filtri.
+- Altri filtri o voci: si aggiungono da Admin › Filtri.
 - Distanza e posizione.
 - Notifiche sul telefono anche ad app chiusa.
 - Segnalazioni di profili e foto, con coda per l'amministratore.
-- Limite di richieste al giorno per chi ha valutazioni molto basse.
-- Nome, logo e dominio definitivi; privacy e termini d'uso.
+- Nome, logo e dominio definitivi; revisione legale di privacy e termini.

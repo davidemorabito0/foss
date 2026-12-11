@@ -21,6 +21,7 @@ function motoreProva() {
   return {
     nuovo: async (email) => m.nuovoUtente(email),
     rendiAdmin: async (id) => m.rendiAdmin(id),
+    conosci: async (x, y) => m.conosci(x, y),
     chiama: async (u, nome, p) => m.chiama(nome, p, u),
     motore: m
   };
@@ -65,6 +66,9 @@ await nega(G, 'select * from interno.valutazioni', 'leggere le valutazioni diret
 await nega(G, 'select * from interno.profili', 'leggere i profili direttamente');
 await nega(G, 'select * from interno.blocchi', 'leggere i blocchi direttamente');
 await nega(G, 'select * from interno.messaggi', 'leggere i messaggi direttamente');
+await nega(G, 'select * from interno.contatti', 'leggere i contatti direttamente');
+await nega(G, 'insert into interno.contatti (a, b) select id, id from interno.profili limit 1', 'inventarsi un contatto per poter votare');
+await nega(G, 'delete from interno.richieste', 'azzerare il conteggio delle richieste');
 await nega(G, 'select interno.valutazione($1::uuid)', 'chiamare la funzione interna della media sul proprio profilo', [G]);
 await nega(G, 'select interno.riepilogo($1::uuid, $1::uuid)', 'chiamare il riepilogo interno', [G]);
 await nega(G, "update interno.profili set sospeso = false", 'modificare i profili direttamente');

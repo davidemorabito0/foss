@@ -41,7 +41,8 @@
       '<div class="voti-sintesi">' +
       '<div class="voti-numero ' + A.fasciaVoto(v.media) + '"><b>' + A.media(v.media) + '</b><small>/10</small></div>' +
       '<div class="voti-dettaglio">' + A.stelle(v.media, 'grandi') +
-      '<p>' + v.numero + ' valutazion' + (v.numero === 1 ? 'e' : 'i') + (v.commenti ? ' · ' + v.commenti + ' comment' + (v.commenti === 1 ? 'o' : 'i') : '') + '</p></div>' +
+      '<p>' + v.numero + ' valutazion' + (v.numero === 1 ? 'e' : 'i') + (v.commenti ? ' · ' + v.commenti + ' comment' + (v.commenti === 1 ? 'o' : 'i') : '') + '</p>' +
+      '<p class="voti-contatti">' + A.icona('persone') + '<span><b>' + (v.dal_vivo || 0) + '</b> dal vivo · <b>' + (v.numero - (v.dal_vivo || 0)) + '</b> solo in chat</span></p></div>' +
       '</div>' +
       '<ul class="fasce" aria-label="Come si distribuiscono i voti">' + v.fasce.map(function (n, i) {
         return '<li><span>' + nomi[i] + '</span><i style="--q:' + Math.round(n / max * 100) + '%"></i><b>' + n + '</b></li>';
@@ -53,22 +54,31 @@
   }
   function commento(c) {
     return '<li class="commento' + (c.mio ? ' mio' : '') + '"><div class="commento-testa">' + A.stelle(c.voto) +
-      '<b>' + c.voto + '/10</b><span>· ' + A.tempoFa(c.data) + '</span>' + (c.mio ? '<span class="etichetta piccola">il tuo</span>' : '') +
+      '<b>' + c.voto + '/10</b><span>· ' + A.tempoFa(c.data) + '</span>' + A.contattoEtichetta(c.contatto) + (c.mio ? '<span class="etichetta piccola">il tuo</span>' : '') +
       '</div><p>' + A.testoLungo(c.commento) + '</p></li>';
   }
 
   function bloccoMioVoto(p) {
     if (p.e_me) return '';
     const m = p.mia_valutazione;
+    if (!m && !p.posso_votare) {
+      return '<section class="riquadro mio-voto chiuso"><h2>Voto</h2>' +
+        '<p class="avviso-voto">' + A.icona('lucchetto') + '<span>Potrai votare ' + A.esc(p.nome) + ' solo dopo un contatto: prima dovete scrivervi in chat. ' +
+        'Così ogni voto viene da chi l’ha conosciuto davvero.</span></p></section>';
+    }
     if (m && !modificaVoto) {
       return '<section class="riquadro mio-voto"><h2>Il tuo voto</h2>' +
-        '<div class="mio-voto-riga">' + A.stelle(m.voto, 'medie') + '<b>' + m.voto + '/10</b><span class="tenue">' + A.parolaVoto(m.voto) + '</span></div>' +
+        '<div class="mio-voto-riga">' + A.stelle(m.voto, 'medie') + '<b>' + m.voto + '/10</b><span class="tenue">' + A.parolaVoto(m.voto) + '</span>' + A.contattoEtichetta(m.contatto) + '</div>' +
         (m.commento ? '<p class="mio-voto-testo">«' + A.testoLungo(m.commento) + '»</p>' : '') +
         '<div class="fila"><button type="button" class="bottone secondario" data-a="voto-modifica">' + A.icona('matita') + 'Modifica</button>' +
         '<button type="button" class="bottone testo" data-a="voto-togli">Togli il voto</button></div></section>';
     }
     return '<section class="riquadro mio-voto"><h2>' + (m ? 'Cambia il tuo voto' : 'Dai un voto a ' + A.esc(p.nome)) + '</h2>' +
       '<form id="modulo-voto" novalidate>' + A.votoInput(m ? m.voto : 0) +
+      '<fieldset class="scelta-contatto"><legend>Come vi siete conosciuti?</legend>' +
+      [['chat', 'Solo scritti in chat'], ['dal_vivo', 'Anche visti dal vivo']].map(function (x) {
+        return '<label class="pillola-scelta"><input type="radio" name="contatto" value="' + x[0] + '"' + (m && m.contatto === x[0] ? ' checked' : '') + '><span>' + x[1] + '</span></label>';
+      }).join('') + '</fieldset>' +
       '<label class="campo"><span>Commento (facoltativo)</span><textarea name="commento" maxlength="1000" rows="3" placeholder="Com’è andata? Scrivi qualcosa di utile per gli altri">' + A.esc(m ? m.commento : '') + '</textarea></label>' +
       '<div class="fila"><button type="submit" class="bottone primario">' + A.icona('stella') + (m ? 'Salva' : 'Invia il voto') + '</button>' +
       (m ? '<button type="button" class="bottone testo" data-a="voto-annulla">Annulla</button>' : '') + '</div>' +
@@ -94,8 +104,11 @@
     } else {
       chat = '<form id="modulo-richiesta" class="modulo-richiesta" novalidate>' +
         '<label class="campo"><span>Scrivi a ' + A.esc(p.nome) + '</span><textarea name="testo" maxlength="2000" rows="3" placeholder="Presentati in poche righe…"></textarea></label>' +
-        '<button type="submit" class="bottone primario largo">' + A.icona('invia') + 'Chiedi di chattare</button>' +
-        '<p class="nota">' + A.esc(p.nome) + ' vedrà la tua valutazione prima di decidere se risponderti.</p></form>';
+        '<button type="submit" class="bottone primario largo"' + (p.richieste_rimaste === 0 ? ' disabled' : '') + '>' + A.icona('invia') + 'Chiedi di chattare</button>' +
+        '<p class="nota">' + A.esc(p.nome) + ' vedrà la tua valutazione prima di decidere se risponderti.</p>' +
+        (p.richieste_rimaste == null ? '' : '<p class="nota" id="richieste-rimaste">' + (p.richieste_rimaste > 0
+          ? 'Oggi puoi mandare ancora <b>' + p.richieste_rimaste + '</b> richiest' + (p.richieste_rimaste === 1 ? 'a' : 'e') + ' (massimo 10 al giorno).'
+          : 'Hai già mandato 10 richieste oggi: potrai mandarne altre domani.') + '</p>') + '</form>';
     }
     const pref = p.scelta === 'preferito';
     return '<section class="riquadro azioni-persona">' + chat +
@@ -115,8 +128,9 @@
       '<div class="persona-colonne"><div class="persona-sx">' + galleria(p) + '</div>' +
       '<div class="persona-dx">' +
       '<section class="persona-testa"><h1>' + A.esc(p.nome) + ' <span class="eta">' + (p.eta == null ? '' : p.eta) + '</span></h1>' +
-      '<div class="etichette">' + A.etichette(p.valori) + (p.e_me ? '<span class="etichetta">Sei tu</span>' : '') + '</div>' +
+      '<div class="etichette">' + A.etichette(p.valori, '', 2) + (p.e_me ? '<span class="etichetta">Sei tu</span>' : '') + '</div>' +
       (p.descrizione ? '<p class="descrizione">' + A.testoLungo(p.descrizione) + '</p>' : '') + '</section>' +
+      (A.caratteristiche(p.valori) ? '<section class="riquadro"><h2>Caratteristiche</h2>' + A.caratteristiche(p.valori) + '</section>' : '') +
       blocchoVoti(p) + bloccoMioVoto(p) + bloccoAzioni(p) +
       '</div></div></div>';
     preparaGalleria();
@@ -160,8 +174,10 @@
     const f = e.target;
     const voto = Number(A.$('.voto-input', f).dataset.voto);
     if (!voto) { A.avviso('Scegli quante stelle dare', 'errore'); A.$('.voto-input', f).focus(); return; }
+    const scelto = A.$('input[name=contatto]:checked', f);
+    if (!scelto) { A.avviso('Dicci se vi siete solo scritti o anche visti dal vivo', 'errore'); A.$('input[name=contatto]', f).focus(); return; }
     const b = A.$('[type=submit]', f);
-    app.esegui(b, function () { return D.chiama('valuta', { p_id: P.id, p_voto: voto, p_commento: f.commento.value }); }).then(function (r) {
+    app.esegui(b, function () { return D.chiama('valuta', { p_id: P.id, p_voto: voto, p_commento: f.commento.value, p_contatto: scelto.value }); }).then(function (r) {
       if (r === app.ERRORE) return;
       modificaVoto = false;
       A.avviso('Voto salvato');

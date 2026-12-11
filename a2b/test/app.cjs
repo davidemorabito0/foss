@@ -15,7 +15,7 @@ const path = require('path');
 const RADICE = path.join(__dirname, '..');
 const FOTO = process.argv.includes('--foto') ? process.argv[process.argv.indexOf('--foto') + 1] : null;
 const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 let BASE = '';
 
 let ok = 0, ko = 0;
@@ -221,6 +221,18 @@ async function parteA(b) {
       await p.click('[data-a="persona-commenti"]'); await attendi(p, 500);
       vero((await c(p, '.commento')) > prima, 'mostra altri commenti: ' + (await c(p, '.commento')));
     }
+    // si vota solo dopo un contatto: con chi non si è mai scritto il voto è chiuso
+    const tuttiId = await p.evaluate(() => A2B.Dati.prova.persone().filter((x) => x.completo && x.nome && x.nome !== 'Giulia' && x.nome !== 'Nicola').map((x) => x.id));
+    let estraneo = null;
+    for (const x of tuttiId) { const vx = await api(p, 'vedi_profilo', { p_id: x }); if (!vx.posso_votare && !vx.mia_valutazione) { estraneo = x; break; } }
+    vero(!!estraneo, 'c\'è almeno una persona che Giulia non ha mai conosciuto');
+    if (estraneo) {
+      await vai(p, '#persona-' + estraneo);
+      vero(!(await p.$('#modulo-voto')) && /solo dopo un contatto/.test(await T(p, '.mio-voto')), 'con chi non conosci non c\'è il voto, ma la spiegazione');
+      await vai(p, '#persona-' + id);
+    }
+    vero(v.posso_votare === true, 'Giulia e Chiara si sono già scritte: può votarla');
+    vero(/dal vivo/.test(await T(p, '.voti-contatti')), 'si vede quanti voti vengono da chi l\'ha vista dal vivo');
     // il mio voto
     await p.locator('.voto-input').scrollIntoViewIfNeeded();
     const s = await p.locator('.voto-input .stelle').boundingBox();
@@ -230,9 +242,13 @@ async function parteA(b) {
     vero((await p.getAttribute('.voto-input', 'data-voto')) === '8', 'freccia = 8');
     await p.fill('#modulo-voto textarea', 'Gentilezza e ironia: prova automatica');
     let t = await conToast(p, () => p.click('#modulo-voto [type=submit]'));
+    vero(/solo scritti o anche visti/.test(t), 'prima bisogna dire come vi siete conosciuti: «' + t + '»');
+    await p.click('.pillola-scelta:has-text("Anche visti dal vivo")');
+    t = await conToast(p, () => p.click('#modulo-voto [type=submit]'));
     vero(/salvat|voto/i.test(t), 'voto salvato: «' + t + '»');
     const dopo = await api(p, 'vedi_profilo', { p_id: id });
-    vero(dopo.mia_valutazione && dopo.mia_valutazione.voto === 8, 'il voto è nel database');
+    vero(dopo.mia_valutazione && dopo.mia_valutazione.voto === 8 && dopo.mia_valutazione.contatto === 'dal_vivo', 'il voto è nel database, «dal vivo»');
+    vero(/dal vivo/.test(await T(p, '.commento.mio')), 'il mio commento dice «dal vivo»');
     vero((await T(p, '.mio-voto')).includes('8/10'), 'si vede «Il tuo voto 8/10»');
     vero(/il tuo/i.test(await T(p, '.commento.mio')), 'il mio commento è segnato come mio');
     await p.click('[data-a="voto-modifica"]'); await attendi(p, 400);
@@ -254,6 +270,7 @@ async function parteA(b) {
     // richiesta di chat, poi ritirata
     await p.locator('#modulo-richiesta textarea').scrollIntoViewIfNeeded();
     vero(/vedrà la tua valutazione/i.test(await T(p, '#modulo-richiesta')), 'avvisa che Chiara vedrà la mia valutazione');
+    vero(/ancora 10 richieste/.test(await T(p, '#richieste-rimaste')), 'e quante richieste restano oggi: «' + (await T(p, '#richieste-rimaste')) + '»');
     await p.fill('#modulo-richiesta textarea', 'Ciao Chiara! Prova automatica.');
     await p.click('#modulo-richiesta [type=submit]'); await attendi(p, 800);
     const h = await hash(p);
@@ -436,7 +453,8 @@ async function parteA(b) {
     await p.click('.riga-admin:has-text("Federico")'); await attendi(p, 700);
     await foto(p, 'a21-admin-utente');
     vero(/federico@a2b\.prova/.test(await T(p, '.admin-utente')), 'si vede l\'email');
-    vero(/2,6|2,7|2,8|2,9|3,0/.test(await T(p, '.admin-utente')), 'l\'admin vede la media di Federico');
+    const mediaF = (await api(p, 'admin_utente', { p_id: await idDi(p, 'Federico') })).valutazione.media;
+    vero((await T(p, '.admin-utente')).includes(String(mediaF).replace('.', ',')), 'l\'admin vede la media di Federico: ' + mediaF);
     await p.click('[data-a="admin-scheda"][data-s="ricevute"]'); await attendi(p, 300);
     vero((await c(p, '.admin-dettaglio .riga-voto, .admin-dettaglio li')) > 0, 'voti ricevuti con chi li ha dati');
     await p.click('[data-a="admin-scheda"][data-s="blocchi"]'); await attendi(p, 300);
@@ -490,14 +508,14 @@ async function parteA(b) {
     await p.click('[data-a="filtro-nuovo"]'); await attendi(p, 300);
     await p.fill('#f-nome', 'Animali'); await p.fill('#f-domanda', 'Hai animali?'); await p.selectOption('#f-tipo', 'multiplo');
     await conferma(p);
-    vero((await c(p, '.filtro-admin')) === 2, 'nuovo filtro «Animali»');
+    vero((await c(p, '.filtro-admin')) === 11, 'nuovo filtro «Animali», dopo i 10 di partenza');
     for (const voce of ['Cane', 'Gatto']) {
       await p.click('.filtro-admin:has-text("Animali") [data-a="voce-nuova"]'); await attendi(p, 300);
       await p.fill('#v-nome', voce); await conferma(p);
     }
     vero(/Cane/.test(await T(p, '.filtro-admin:has-text("Animali")')) && /Gatto/.test(await T(p, '.filtro-admin:has-text("Animali")')), 'voci «Cane» e «Gatto»');
     await p.click('.filtro-admin:has-text("Animali") [data-a="filtro-su"]'); await attendi(p, 500);
-    vero(/Animali/.test(await T(p, '.filtro-admin:first-of-type h2')), 'filtro spostato in cima');
+    vero(/Animali/.test((await tutti(p, '.filtro-admin h2'))[9] || ''), 'filtro spostato su di un posto');
     await entra(p, 'Giulia');
     vero(/Animali/.test(await T(p, '.pagina')) && /Toni/.test(await T(p, '.pagina')), 'Giulia in Scopri vede il nuovo filtro e il nome nuovo');
     await vai(p, '#modifica');
@@ -507,7 +525,7 @@ async function parteA(b) {
     await p.click('.filtro-admin:has-text("Animali") [data-a="filtro-elimina"]'); await conferma(p);
     await p.click('.voci-admin li:has-text("Toni") [data-a="voce-modifica"]'); await attendi(p, 300);
     await p.fill('#v-nome', 'Antonio'); await conferma(p);
-    vero((await c(p, '.filtro-admin')) === 1 && /Antonio/.test(await T(p, '.voci-admin')), 'tutto rimesso com\'era');
+    vero((await c(p, '.filtro-admin')) === 10 && /Antonio/.test(await T(p, '.voci-admin')), 'tutto rimesso com\'era');
     senzaErrori(p, 'amministratore');
     await p.context().close();
   });
@@ -580,10 +598,19 @@ async function parteB(b) {
     const p = await nuova(b, { vera: true });
     await p.click('[data-a="accesso-modo"][data-modo="registrati"]'); await attendi(p);
     await foto(p, 'b03-registrati');
+    await p.click('#modulo-accesso a[href="#termini"]'); await attendi(p, 400);
+    vero(/Termini d.uso/.test(await T(p, 'h1')) && /10 richieste di chat al giorno/.test(await T(p, '.legale')), 'i termini d\'uso si leggono anche senza account');
+    await p.click('.legale p.centro a[href="#privacy"]'); await attendi(p, 400);
+    vero(/Informativa privacy/.test(await T(p, 'h1')) && /03606720831/.test(await T(p, '.legale')), 'e l\'informativa privacy, con il titolare');
+    await p.evaluate(() => { location.hash = ''; }); await attendi(p, 400);
+    await p.click('[data-a="accesso-modo"][data-modo="registrati"]'); await attendi(p);
     await p.fill('input[name=email]', 'nuova@prova.it'); await p.fill('input[name=password]', 'segreta123');
     let t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
     vero(/18 anni/.test(t), 'senza la casella dei 18 anni: «' + t + '»');
     await p.check('input[name=maggiorenne]');
+    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/accettare i termini/.test(t), 'senza accettare termini e privacy: «' + t + '»');
+    await p.check('input[name=termini]');
     await p.click('#modulo-accesso [type=submit]'); await attendi(p, 600);
     vero(/Ti abbiamo mandato un.email/.test(await T(p, '#esito-accesso')), 'iscritta: «controlla l\'email»');
     await p.click('[data-a="accesso-modo"][data-modo="accedi"]'); await attendi(p);

@@ -54,7 +54,7 @@
       const righe = r.elenco.map(function (u) {
         return '<a class="riga-admin" href="#admin-utente-' + u.id + '">' + A.avatar(u) +
           '<span class="riga-centro"><span class="riga-alto"><b>' + A.esc(nome(u)) + (u.eta != null ? ', ' + u.eta : '') + '</b>' + bollini(u) + '</span>' +
-          '<span class="riga-basso"><span class="tenue">' + A.esc(u.email || '') + '</span>' + A.etichette(u.valori, 'piccola') + '</span></span>' +
+          '<span class="riga-basso"><span class="tenue">' + A.esc(u.email || '') + '</span>' + A.etichette(u.valori, 'piccola', 2) + '</span></span>' +
           '<span class="riga-voto">' + votoTesto(u.valutazione) + '</span></a>';
       }).join('');
       if (da === 0) box.innerHTML = '<p class="nota">' + r.totale + (r.totale === 1 ? ' persona' : ' persone') + (cerca ? ' trovate per «' + A.esc(cerca) + '»' : '') + '</p><div class="elenco-admin" id="righe-persone">' + (righe || '<p class="tenue">Nessuno.</p>') + '</div>';
@@ -102,7 +102,7 @@
       '<div class="admin-utente">' +
       '<div class="admin-utente-testa">' + A.avatar(pers, 'grande') + '<div>' +
       '<p>' + A.esc(u.email || 'senza email') + '</p>' +
-      '<div class="etichette">' + (p ? A.etichette(p.valori) : '') + bollini({ admin: u.admin, sospeso: p && p.sospeso, completo: p && p.completo, visibile: p && p.visibile }) + '</div>' +
+      '<div class="etichette">' + (p ? A.etichette(p.valori, '', 2) : '') + bollini({ admin: u.admin, sospeso: p && p.sospeso, completo: p && p.completo, visibile: p && p.visibile }) + '</div>' +
       (p ? '<p class="nota">Iscrizione: ' + A.tempoFa(p.creato_il) + ' · ultimo accesso ' + A.tempoFa(p.ultimo_accesso) + '</p>' : '') +
       '</div></div>' +
       '<div class="griglia-bottoni">' +
@@ -113,6 +113,7 @@
       '</div>' +
       '<p class="nota">«Guarda l\u2019app come…» ti fa vedere tutto con i suoi occhi: il suo profilo (con la valutazione nascosta, come la vede chi la riceve), Scopri, preferiti e chat. Solo lettura.</p>' +
       (p && p.descrizione ? '<section class="riquadro"><h2>Descrizione</h2><p>' + A.testoLungo(p.descrizione) + '</p></section>' : '') +
+      (p && A.caratteristiche(p.valori) ? '<section class="riquadro"><h2>Caratteristiche</h2>' + A.caratteristiche(p.valori) + '</section>' : '') +
       '<section class="riquadro voti"><h2>La sua valutazione <span class="bollino">la vedi solo tu</span></h2>' +
       (v.numero ? '<div class="voti-sintesi"><div class="voti-numero ' + A.fasciaVoto(v.media) + '"><b>' + A.media(v.media) + '</b><small>/10</small></div><div class="voti-dettaglio">' + A.stelle(v.media, 'grandi') +
         '<p>' + v.numero + ' valutazion' + (v.numero === 1 ? 'e' : 'i') + ' · ' + v.commenti + ' comment' + (v.commenti === 1 ? 'o' : 'i') + '</p></div></div>' +
@@ -125,7 +126,7 @@
       '<div class="admin-dettaglio">' + corpo + '</div></div>');
   }
   function rigaVoto(x, chi, verso) {
-    return '<li class="voto-admin"><div class="voto-admin-testa">' + A.stelle(x.voto) + '<b>' + x.voto + '/10</b>' +
+    return '<li class="voto-admin"><div class="voto-admin-testa">' + A.stelle(x.voto) + '<b>' + x.voto + '/10</b>' + A.contattoEtichetta(x.contatto) +
       '<span>' + (verso === 'da' ? 'da ' : 'a ') + '<a href="#admin-utente-' + chi.id + '">' + A.esc(nome(chi)) + '</a></span>' +
       '<span class="tenue">' + A.tempoFa(x.data) + '</span>' +
       '<button type="button" class="tondo piccolo" data-a="admin-elimina-voto" data-id="' + x.id + '" aria-label="Elimina questo voto">' + A.icona('cestino') + '</button></div>' +
@@ -220,7 +221,7 @@
     return D.chiama('admin_elenco_valutazioni', { p_limite: 50, p_offset: da }).then(function (r) {
       if (giro !== app.giro) return;
       const righe = r.elenco.map(function (x) {
-        return '<li class="voto-admin"><div class="voto-admin-testa">' + A.stelle(x.voto) + '<b>' + x.voto + '/10</b>' +
+        return '<li class="voto-admin"><div class="voto-admin-testa">' + A.stelle(x.voto) + '<b>' + x.voto + '/10</b>' + A.contattoEtichetta(x.contatto) +
           '<span><a href="#admin-utente-' + x.autore.id + '">' + A.esc(nome(x.autore)) + '</a> → <a href="#admin-utente-' + x.destinatario.id + '">' + A.esc(nome(x.destinatario)) + '</a></span>' +
           '<span class="tenue">' + A.tempoFa(x.data) + '</span>' +
           '<button type="button" class="tondo piccolo" data-a="admin-elimina-voto" data-id="' + x.id + '" aria-label="Elimina questo voto">' + A.icona('cestino') + '</button></div>' +
