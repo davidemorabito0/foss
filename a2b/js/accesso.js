@@ -70,11 +70,13 @@
         '<button type="button" role="tab" aria-selected="' + (modo === 'accedi') + '" data-a="accesso-modo" data-modo="accedi">Accedi</button>' +
         '<button type="button" role="tab" aria-selected="' + (modo === 'registrati') + '" data-a="accesso-modo" data-modo="registrati">Registrati</button></div>') +
       '<h1>' + titoli[modo] + '</h1>' +
+      (modo === 'registrati' ? A.avvisoAnonimo() : '') +
       '<form class="modulo" id="modulo-accesso" novalidate>' +
       '<label class="campo"><span>Email</span><input type="email" name="email" autocomplete="email" inputmode="email" required></label>' +
       (modo === 'recupera' ? '' :
         '<label class="campo"><span>Password</span><input type="password" name="password" minlength="8" required autocomplete="' + (modo === 'registrati' ? 'new-password' : 'current-password') + '"></label>') +
       (modo === 'registrati' ? '<label class="spunta"><input type="checkbox" name="maggiorenne" required><span>Ho almeno 18 anni e accetto che il mio profilo sia visibile alle altre persone iscritte</span></label>' +
+        '<label class="spunta"><input type="checkbox" name="anonimo" required><span>Userò solo un nome d’arte: niente nome vero, cognome o altri dati che mi riconoscono</span></label>' +
         '<label class="spunta"><input type="checkbox" name="termini" required><span>Ho letto e accetto i <a href="#termini">Termini d’uso</a> e l’<a href="#privacy">Informativa privacy</a></span></label>' : '') +
       '<button type="submit" class="bottone primario largo">' + (modo === 'accedi' ? 'Accedi' : modo === 'registrati' ? 'Crea l’account' : 'Mandami il link') + '</button>' +
       '</form>' +
@@ -91,6 +93,7 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { A.avviso('Scrivi un’email valida', 'errore'); f.email.focus(); return; }
       if (modo !== 'recupera' && pw.length < 8) { A.avviso('La password deve avere almeno 8 caratteri', 'errore'); f.password.focus(); return; }
       if (modo === 'registrati' && !f.maggiorenne.checked) { A.avviso('Per iscriverti devi avere almeno 18 anni', 'errore'); return; }
+      if (modo === 'registrati' && !f.anonimo.checked) { A.avviso('Su A2B si usa solo un nome d’arte: conferma che non userai il tuo nome vero', 'errore'); return; }
       if (modo === 'registrati' && !f.termini.checked) { A.avviso('Per iscriverti devi accettare i termini d’uso e l’informativa privacy', 'errore'); return; }
       const b = f.querySelector('[type=submit]');
       app.esegui(b, function () {

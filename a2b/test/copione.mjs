@@ -38,9 +38,12 @@ export async function copione(X, vero) {
   await errore(() => g('salva_profilo', { ...base, p_valori: [SIL, AND] }), /una sola voce/, 'una sola voce di genere');
   await errore(() => g('salva_profilo', { ...base, p_valori: [999] }), /Filtro non valido/, 'voci inesistenti rifiutate');
   await errore(() => g('salva_profilo', { ...base, p_nome: '   ' }), /nome/, 'il nome non può essere vuoto');
-  await errore(() => g('salva_profilo', { ...base, p_foto: [id.marco + '/x.jpg'] }), /Foto non valida/, 'si usano solo foto della propria cartella');
-  io = await g('salva_profilo', { ...base, p_nome: '  Giulia ', p_foto: [id.giulia + '/a1.jpg', id.giulia + '/a2.jpg'] });
-  vero(io.completo && io.nome === 'Giulia' && io.valori.join() === String(SIL) && io.eta >= 29 && io.foto.length === 2, 'profilo di Giulia salvato');
+  await errore(() => g('salva_profilo', { ...base, p_foto: [id.marco + '/scatto-x.jpg'] }), /Foto non valida/, 'si usano solo foto della propria cartella');
+  await errore(() => g('salva_profilo', { ...base, p_foto: [id.giulia + '/x.jpg'] }), /Foto non valida/, 'ogni foto dice se è d\'arte o uno scatto');
+  await errore(() => g('salva_profilo', { ...base, p_foto: [id.giulia + '/scatto-v.mp4'] }), /Foto non valida/, 'niente video');
+  await errore(() => g('salva_profilo', { ...base, p_foto: [id.giulia + '/arte-a.jpg', id.giulia + '/arte-b.jpg'] }), /una sola foto d.arte/, 'una sola foto d\'arte');
+  io = await g('salva_profilo', { ...base, p_nome: '  Giulia ', p_foto: [id.giulia + '/arte-a1.jpg', id.giulia + '/scatto-a2.jpg', id.giulia + '/scatto-a3.jpg'] });
+  vero(io.completo && io.nome === 'Giulia' && io.valori.join() === String(SIL) && io.eta >= 29 && io.foto.length === 3, 'profilo di Giulia salvato (una foto d\'arte e due scatti)');
   vero(!('valutazione' in io) && !('valutazioni' in io), 'il proprio profilo non contiene valutazioni');
   await m('salva_profilo', { p_nome: 'Marco', p_nascita: '1996-02-10', p_descrizione: 'Cuoco', p_valori: [ANT] });
   await s('salva_profilo', { p_nome: 'Sam', p_nascita: '2000-09-01', p_valori: [AND] });
@@ -245,7 +248,7 @@ export async function copione(X, vero) {
   filtri = await g('elenco_filtri');
   vero(filtri.length === 11 && filtri[10].nome === 'Sport' && filtri[10].valori.length === 2, 'il nuovo filtro arriva a tutti');
   await a('admin_salva_valore', { p_id: ANT, p_nome: 'Antonio', p_descrizione: 'uomo' });
-  await g('salva_profilo', { ...base, p_foto: [id.giulia + '/a1.jpg'], p_valori: [SIL, NO] });
+  await g('salva_profilo', { ...base, p_foto: [id.giulia + '/scatto-a1.jpg'], p_valori: [SIL, NO] });
   vero(ids(await l('cerca_profili', { p_valori: [SIL, NO] })) === id.giulia, 'Silvia e niente sport: Giulia');
   vero((await l('cerca_profili', { p_valori: [SIL, SI] })).length === 0, 'Silvia e sport: nessuno');
   vero((await l('conta_profili', { p_valori: [NO, SI] })) === 1, 'nello stesso filtro basta una voce');

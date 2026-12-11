@@ -16,22 +16,26 @@
     const d = new Date(Date.UTC(o.getFullYear() - 18, o.getMonth(), o.getDate()));
     return d.toISOString().slice(0, 10);
   }
+  // foto: una sola «foto d'arte» caricata come allegato; le altre si scattano con la fotocamera (autentiche). Solo foto, niente video.
   function fotoGriglia() {
-    let html = '';
-    for (let i = 0; i < 6; i++) {
-      const f = M.foto[i];
-      if (f) {
-        html += '<div class="foto-casella piena">' +
-          '<img src="' + A.esc(A.foto(f)) + '" alt="Foto ' + (i + 1) + '">' +
-          (i === 0 ? '<span class="foto-prima">Principale</span>' : '<button type="button" class="foto-btn sx" data-a="foto-prima" data-i="' + i + '" aria-label="Metti come foto principale">' + A.icona('su') + '</button>') +
-          '<button type="button" class="foto-btn dx" data-a="foto-togli" data-i="' + i + '" aria-label="Togli questa foto">' + A.icona('chiudi') + '</button></div>';
-      } else if (i === M.foto.length) {
-        html += '<label class="foto-casella aggiungi' + (M.caricando ? ' occupato' : '') + '">' +
-          '<input type="file" accept="image/jpeg,image/png,image/webp" multiple id="scegli-foto" class="nascosto">' +
-          (M.caricando ? '<span class="rotella"></span>' : A.icona('foto') + '<span>Aggiungi</span>') + '</label>';
-      } else html += '<div class="foto-casella"></div>';
-    }
-    return html;
+    let html = M.foto.map(function (f, i) {
+      const arte = A.fotoArte(f);
+      return '<div class="foto-casella piena">' +
+        '<img src="' + A.esc(A.foto(f)) + '" alt="' + (arte ? 'Foto d’arte' : 'Foto scattata') + ', ' + (i + 1) + ' di ' + M.foto.length + '">' +
+        '<span class="foto-tipo' + (arte ? ' arte' : '') + '">' + (arte ? 'Arte' : A.icona('foto') + '<span class="nascosto">Scattata con il telefono</span>') + '</span>' +
+        (i === 0 ? '<span class="foto-prima">Principale</span>' : '<button type="button" class="foto-btn sx" data-a="foto-prima" data-i="' + i + '" aria-label="Metti come foto principale">' + A.icona('su') + '</button>') +
+        '<button type="button" class="foto-btn dx" data-a="foto-togli" data-i="' + i + '" aria-label="Togli questa foto">' + A.icona('chiudi') + '</button></div>';
+    }).join('');
+    if (M.caricando) html += '<div class="foto-casella"><span class="rotella"></span></div>';
+    return html || '<p class="foto-vuota tenue">Ancora nessuna foto.</p>';
+  }
+  function fotoComandi() {
+    const pieno = M.foto.length >= 6 || M.caricando, arte = M.foto.some(A.fotoArte);
+    return '<button type="button" class="bottone secondario piccolo" data-a="foto-scatta"' + (pieno ? ' disabled' : '') + '>' + A.icona('foto') + 'Scatta una foto</button>' +
+      (arte ? '<span class="nota-breve">Foto d’arte già messa</span>' :
+        '<label class="bottone secondario piccolo' + (pieno ? ' spento' : '') + '">' + A.icona('immagine') + 'Carica la foto d’arte' +
+        '<input type="file" accept="image/jpeg,image/png,image/webp" id="scegli-arte" class="nascosto"' + (pieno ? ' disabled' : '') + '></label>') +
+      (D.modo === 'prova' ? '<button type="button" class="bottone testo piccolo" data-a="foto-prova"' + (pieno ? ' disabled' : '') + '>' + A.icona('dado') + 'Scatto di prova</button>' : '');
   }
   function disegnaModulo() {
     const io = app.io || {};
@@ -41,10 +45,12 @@
       '<div class="pagina modifica">' +
       '<header class="testata">' + (benvenuto ? '' : '<a class="tondo" href="#profilo" aria-label="Torna al profilo">' + A.icona('indietro') + '</a>') +
       '<div><span class="occhiello">' + (benvenuto ? 'Primo passo' : 'Il tuo profilo') + '</span><h1>' + (benvenuto ? 'Crea il tuo profilo' : 'Modifica profilo') + '</h1></div></header>' +
-      (benvenuto ? '<p class="tenue">Bastano pochi dati. Gli altri vedranno nome, età, foto e descrizione. La tua valutazione la vedranno solo loro: tu no.</p>' : '') +
+      (benvenuto ? '<p class="tenue intro">Bastano pochi dati. Gli altri vedranno nome d’arte, età, foto e descrizione. La tua valutazione la vedranno solo loro: tu no.</p>' : '') +
+      A.avvisoAnonimo() +
       '<form class="modulo" id="modulo-profilo" novalidate>' +
       '<div class="due-colonne">' +
-      '<label class="campo"><span>Nome</span><input name="nome" maxlength="40" autocomplete="given-name" required value="' + A.esc(M.nome) + '"></label>' +
+      '<label class="campo"><span>Nome d’arte</span><input name="nome" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" required placeholder="Es. Lupo Blu, Stella23" aria-describedby="nota-nome" value="' + A.esc(M.nome) + '">' +
+      '<small class="nota" id="nota-nome">Un soprannome inventato: mai il tuo nome vero.</small></label>' +
       '<label class="campo"><span>Data di nascita</span><input name="nascita" type="date" required max="' + maxNascita() + '" min="1900-01-01" value="' + A.esc(M.nascita || '') + '"></label>' +
       '</div>' +
       filtri.map(function (f) {
@@ -56,12 +62,13 @@
               '<b>' + A.esc(v.nome) + '</b>' + (v.descrizione ? '<small>' + A.esc(v.descrizione) + '</small>' : '') + '<span class="tessera-spunta">' + A.icona('spunta') + '</span></button>';
           }).join('') + '</div></fieldset>';
       }).join('') +
-      '<fieldset class="gruppo-filtro"><legend>Foto <small class="tenue">· fino a 6, la prima è quella principale</small></legend>' +
+      '<fieldset class="gruppo-filtro"><legend>Foto <small class="tenue">· solo foto, fino a 6</small></legend>' +
+      '<p class="nota spiega-foto">Una sola <b>foto d’arte</b> si può caricare dal telefono o dal computer. Tutte le altre si <b>scattano qui</b> con la fotocamera: così sono vere.</p>' +
       '<div class="foto-griglia" id="foto-griglia">' + fotoGriglia() + '</div>' +
-      (D.modo === 'prova' ? '<button type="button" class="bottone testo" data-a="foto-prova">' + A.icona('dado') + 'Aggiungi una foto di prova</button>' : '') +
+      '<div class="foto-comandi" id="foto-comandi">' + fotoComandi() + '</div>' +
       '</fieldset>' +
       '<label class="campo"><span>Descrizione <small class="tenue" id="conta-descr">' + Array.from(M.descrizione).length + '/1000</small></span>' +
-      '<textarea name="descrizione" rows="5" maxlength="1000" placeholder="Racconta qualcosa di te: cosa ti piace, cosa cerchi…">' + A.esc(M.descrizione) + '</textarea></label>' +
+      '<textarea name="descrizione" rows="5" maxlength="1000" placeholder="Racconta qualcosa di te, senza dati personali (niente numeri, indirizzi, social)">' + A.esc(M.descrizione) + '</textarea></label>' +
       (benvenuto ? '' : '<div class="riquadro riga-interruttore"><div><b>Visibile in Scopri</b><p class="nota">Se lo spegni nessuno ti trova nelle ricerche. Le chat restano.</p></div>' +
         '<button type="button" class="interruttore" role="switch" aria-checked="' + M.visibile + '" data-a="modulo-visibile" aria-label="Visibile in Scopri"><i></i></button></div>') +
       '<div class="piede-modulo"><button type="submit" class="bottone primario largo grande">' + (benvenuto ? 'Entra in A2B' : 'Salva') + '</button>' +
@@ -75,17 +82,28 @@
       if (e.target.name === 'nascita') M.nascita = e.target.value;
       if (e.target.name === 'descrizione') { M.descrizione = e.target.value; document.getElementById('conta-descr').textContent = Array.from(M.descrizione).length + '/1000'; }
     });
-    f.addEventListener('change', function (e) { if (e.target.id === 'scegli-foto') aggiungiFile(e.target.files); });
+    f.addEventListener('change', function (e) {
+      if (e.target.id === 'scegli-arte') { const file = e.target.files && e.target.files[0]; e.target.value = ''; if (file) aggiungiFoto(file, 'arte'); }
+    });
   }
-  function ridisegnaFoto() { const g = document.getElementById('foto-griglia'); if (g) g.innerHTML = fotoGriglia(); }
-  function aggiungiFile(files) {
-    const lista = Array.prototype.slice.call(files || []).slice(0, 6 - M.foto.length);
-    if (!lista.length) return;
+  function ridisegnaFoto() {
+    const g = document.getElementById('foto-griglia'), c = document.getElementById('foto-comandi');
+    if (g) g.innerHTML = fotoGriglia();
+    if (c) c.innerHTML = fotoComandi();
+  }
+  function aggiungiFoto(file, tipo) {
+    if (!file) return;
+    if (M.foto.length >= 6) { A.avviso('Puoi mettere al massimo 6 foto', 'errore'); return; }
+    if (tipo === 'arte' && M.foto.some(A.fotoArte)) { A.avviso('Hai già la foto d’arte: le altre vanno scattate con il telefono', 'errore'); return; }
     M.caricando = true; ridisegnaFoto();
-    lista.reduce(function (p, file) {
-      return p.then(function () { return D.preparaFoto(file).then(function (rif) { if (M.foto.length < 6) M.foto.push(rif); ridisegnaFoto(); }); });
-    }, Promise.resolve()).catch(A.errore).then(function () { M.caricando = false; ridisegnaFoto(); });
+    D.preparaFoto(file, tipo).then(function (rif) {
+      if (M.foto.length < 6 && !(tipo === 'arte' && M.foto.some(A.fotoArte))) M.foto.push(rif);
+    }).catch(A.errore).then(function () { M.caricando = false; ridisegnaFoto(); });
   }
+  app.azioni['foto-scatta'] = function () {
+    if (M.foto.length >= 6) { A.avviso('Puoi mettere al massimo 6 foto', 'errore'); return; }
+    A.Fotocamera.scatta().then(function (blob) { if (blob && M) aggiungiFoto(blob, 'scatto'); });
+  };
   app.azioni['foto-togli'] = function (b) { M.foto.splice(Number(b.dataset.i), 1); ridisegnaFoto(); };
   app.azioni['foto-prima'] = function (b) { const i = Number(b.dataset.i); const f = M.foto.splice(i, 1)[0]; M.foto.unshift(f); ridisegnaFoto(); };
   app.azioni['foto-prova'] = function () {
@@ -116,7 +134,7 @@
     e.preventDefault();
     const f = e.target;
     if (M.caricando) { A.avviso('Aspetta che le foto finiscano di caricarsi'); return; }
-    if (!M.nome.trim()) { A.avviso('Scrivi il tuo nome', 'errore'); f.nome.focus(); return; }
+    if (!M.nome.trim()) { A.avviso('Scrivi il tuo nome d’arte', 'errore'); f.nome.focus(); return; }
     if (!M.nascita) { A.avviso('Scrivi la tua data di nascita', 'errore'); f.nascita.focus(); return; }
     const prima = (app.io && app.io.foto) || [];
     const b = A.$('[type=submit]', f);
@@ -182,8 +200,8 @@
         '<div><h2>La tua valutazione è un mistero</h2>' +
         '<p>Voti e commenti ricevuti li vedono solo gli altri. Nessuno può vedere i propri.</p></div></section>' +
         '<div class="griglia-bottoni">' +
-        '<a class="bottone secondario" href="#modifica">' + A.icona('matita') + 'Modifica profilo</a>' +
-        '<a class="bottone secondario" href="#persona-' + io.id + '">' + A.icona('occhio') + 'Il profilo visto dagli altri</a>' +
+        '<a class="bottone secondario" href="#modifica">' + A.icona('matita') + 'Modifica</a>' +
+        '<a class="bottone secondario" href="#persona-' + io.id + '">' + A.icona('occhio') + 'Come ti vedono</a>' +
         '<a class="bottone secondario" href="#preferiti">' + A.icona('cuore') + 'Preferiti</a>' +
         '</div>' +
         '<div class="riquadro riga-interruttore"><div><b>Visibile in Scopri</b><p class="nota">Se lo spegni nessuno ti trova nelle ricerche. Le chat restano.</p></div>' +

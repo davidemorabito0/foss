@@ -55,7 +55,7 @@
   /* ---------- foto: riduzione nel browser prima di salvarle ---------- */
   function riduci(file, lato, qualita) {
     return new Promise(function (ok, ko) {
-      if (!file || !/^image\//.test(file.type)) { ko(new Error('Scegli un’immagine (jpg, png o webp)')); return; }
+      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) { ko(new Error('Solo foto (jpg, png o webp): niente video')); return; }
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = function () {
@@ -117,11 +117,11 @@
       salvaSuDisco: !!locale
     };
     Dati.esci = function () { Dati.anteprima = null; utente = null; scrivi(sessione, CHI, null); emetti('utente', null); return Promise.resolve(); };
-    Dati.preparaFoto = function (file) {
+    Dati.preparaFoto = function (file, tipo) {
       return riduci(file, 720, 0.74).then(function (c) {
         let q = 0.74, s = c.toDataURL('image/jpeg', q);
         while (s.length > 260000 && q > 0.4) { q -= 0.1; s = c.toDataURL('image/jpeg', q); }
-        return s;
+        return (tipo === 'arte' ? 'arte-' : '') + s;
       });
     };
     Dati.togliFoto = function () { return Promise.resolve(); };
@@ -209,12 +209,12 @@
         return sb.auth.updateUser({ password: password }).then(function (r) { if (r.error) throw errore(r.error); });
       };
       Dati.esci = function () { Dati.anteprima = null; return sb.auth.signOut().then(function () { utente = null; emetti('utente', null); }); };
-      Dati.preparaFoto = function (file) {
+      Dati.preparaFoto = function (file, tipo) {
         if (!utente) return Promise.reject(new Error('Devi accedere per continuare'));
         return riduci(file, 1280, 0.82).then(function (c) {
           return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.82); });
         }).then(function (blob) {
-          const nome = utente + '/' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.floor(Math.random() * 1e6)) + '.jpg';
+          const nome = utente + '/' + (tipo === 'arte' ? 'arte-' : 'scatto-') + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.floor(Math.random() * 1e6)) + '.jpg';
           return sb.storage.from('foto').upload(nome, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false })
             .then(function (r) { if (r.error) throw errore(r.error); return nome; });
         });
@@ -230,6 +230,7 @@
   /* ---------- in comune ---------- */
   Dati.urlFoto = function (rif) {
     if (!rif) return '';
+    if (rif.indexOf('arte-') === 0) rif = rif.slice(5); // la foto d'arte nella prova
     if (rif.indexOf('gen:') === 0) return A.FotoFinte ? A.FotoFinte.url(rif) : '';
     if (rif.indexOf('data:') === 0) return rif;
     return C.supabaseUrl.replace(/\/+$/, '') + '/storage/v1/object/public/foto/' + rif.split('/').map(encodeURIComponent).join('/');

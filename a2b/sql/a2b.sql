@@ -463,7 +463,7 @@ begin
   p_foto := coalesce(p_foto, '{}');
   p_valori := coalesce(p_valori, '{}');
   if char_length(p_nome) < 1 or char_length(p_nome) > 40 then
-    raise exception 'Il nome deve avere da 1 a 40 caratteri';
+    raise exception 'Il nome d’arte deve avere da 1 a 40 caratteri';
   end if;
   if p_nascita is null or p_nascita < date '1900-01-01' then
     raise exception 'Scrivi una data di nascita valida';
@@ -478,8 +478,12 @@ begin
     raise exception 'Puoi mettere al massimo 6 foto';
   end if;
   if exists (select 1 from unnest(p_foto) x
-             where x is null or x !~ ('^' || u::text || '/[A-Za-z0-9_-]{1,80}\.(jpg|jpeg|png|webp)$')) then
+             where x is null or x !~ ('^' || u::text || '/(arte|scatto)-[A-Za-z0-9_-]{1,80}\.(jpg|jpeg|png|webp)$')) then
     raise exception 'Foto non valida';
+  end if;
+  -- una sola foto d'arte (caricata come allegato); le altre sono scatti fatti con il telefono
+  if (select count(*) from unnest(p_foto) x where x ~ '/arte-') > 1 then
+    raise exception 'Puoi mettere una sola foto d’arte: le altre vanno scattate con il telefono';
   end if;
   if exists (select 1 from unnest(p_valori) x where x is null or not exists (
       select 1 from interno.filtri_valori v join interno.filtri fi on fi.id = v.filtro_id

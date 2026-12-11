@@ -49,6 +49,22 @@ interessano e trovi solo chi le ha. Si parte con 10 filtri, tutti con nomi provv
 Dentro lo stesso filtro basta una delle voci accese; tra filtri diversi devono valere tutti. Nomi, voci e
 filtri nuovi si cambiano da **Admin › Filtri**, senza toccare il codice.
 
+**Nessun nome vero.** All'iscrizione e nel profilo c'è scritto chiaro: qui nessuno usa il proprio nome.
+C'è solo il campo **nome d'arte** (un soprannome inventato), niente nome e cognome; chi si iscrive spunta
+anche «userò solo un nome d'arte». Nel profilo e nelle chat non vanno scritti telefono, indirizzo, social
+o altri dati che riconoscono una persona. L'email serve solo per entrare e non la vede nessuno.
+
+**Foto.** Solo foto, niente video, al massimo 6, in una piccola galleria con le miniature sotto.
+- **Una sola «foto d'arte»** si può allegare dal telefono o dal computer.
+- **Tutte le altre si scattano con la fotocamera dentro l'app**, così sono vere. Se il browser non dà la
+  fotocamera, sul telefono si apre quella di sistema (mai la galleria).
+- Sul profilo ogni foto ha la sua etichetta: «Foto d'arte» oppure «Scattata col telefono».
+- Il database rifiuta una seconda foto d'arte. Che le altre siano davvero scattate al momento lo controlla
+  l'app: chi smanetta con il codice potrebbe aggirarlo (succede in tutte le app web).
+
+**Telefono prima di tutto.** Su schermi fino a 819px (iPhone, iPhone Pro Max) tutto è più piccolo e
+ordinato: testi da 15px, tasti bassi, riquadri sottili, galleria a metà schermo.
+
 **Scopri.** Prima scegli chi cercare, poi arrivano le schede.
 - Destra (o ♥): va nei **preferiti**.
 - Sinistra (o ✕): **non la vedi più** (si può rimettere dal Profilo).
@@ -132,6 +148,7 @@ file `_headers` di FOSS).
 | `js/profilo.js` | il tuo profilo, modifica, preferiti, bloccati |
 | `js/admin.js` | pannello amministratore |
 | `js/dati.js` | collegamento ai dati (prova o Supabase) e anteprima dell'amministratore |
+| `js/fotocamera.js` | la fotocamera dentro l'app per scattare le foto del profilo |
 | `js/motore-prova.js` | il database finto della modalità prova: stesse regole di `sql/a2b.sql` |
 | `js/prova-gente.js`, `js/foto-finte.js` | persone e foto inventate |
 | `sql/a2b.sql` | il database vero: tutte le regole stanno qui |

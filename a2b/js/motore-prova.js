@@ -134,12 +134,16 @@
       return d.getUTCFullYear() === x[0] && d.getUTCMonth() === x[1] - 1 && d.getUTCDate() === x[2];
     }
     const menoMinuti = (iso, m) => new Date(new Date(iso).getTime() - m * 60000).toISOString();
+    // foto: «arte-» davanti (o «<utente>/arte-…» nell'archivio) = l'unica foto d'arte caricata come allegato;
+    // tutte le altre sono scatti fatti con la fotocamera del telefono. Solo immagini, mai video.
     function fotoValida(x, u) {
       if (typeof x !== 'string') return false;
-      if (/^gen:[a-z]+:\d{1,9}$/.test(x)) return true;
-      if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)) return true;
-      return x.indexOf(u + '/') === 0 && /^[A-Za-z0-9_-]{1,80}\.(jpg|jpeg|png|webp)$/.test(x.slice(u.length + 1));
+      const y = x.indexOf('arte-') === 0 ? x.slice(5) : x;
+      if (/^gen:[a-z]+:\d{1,9}$/.test(y)) return true;
+      if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(y)) return true;
+      return x.indexOf(u + '/') === 0 && /^(arte|scatto)-[A-Za-z0-9_-]{1,80}\.(jpg|jpeg|png|webp)$/.test(x.slice(u.length + 1));
     }
+    const fotoArte = (x) => /^arte-|\/arte-/.test(x);
     function arrotonda(s, n) { return Math.floor((20 * s + n) / (2 * n)) / 10; }
 
     /* ---------- chi sta guardando (interno.io) ---------- */
@@ -302,12 +306,13 @@
       const nome = trim(p.p_nome), descr = trim(p.p_descrizione);
       const foto = p.p_foto == null ? [] : p.p_foto;
       const valori = p.p_valori == null ? [] : p.p_valori;
-      if (lung(nome) < 1 || lung(nome) > 40) throw Errore('Il nome deve avere da 1 a 40 caratteri');
+      if (lung(nome) < 1 || lung(nome) > 40) throw Errore('Il nome d’arte deve avere da 1 a 40 caratteri');
       if (!p.p_nascita || !dataValida(p.p_nascita) || p.p_nascita < '1900-01-01') throw Errore('Scrivi una data di nascita valida');
       if (p.p_nascita > menoAnni(oggi(), 18)) throw Errore('Devi avere almeno 18 anni');
       if (lung(descr) > 1000) throw Errore('La descrizione può avere al massimo 1000 caratteri');
       if (foto.length > 6) throw Errore('Puoi mettere al massimo 6 foto');
       if (foto.some((x) => !fotoValida(x, u))) throw Errore('Foto non valida');
+      if (foto.filter(fotoArte).length > 1) throw Errore('Puoi mettere una sola foto d’arte: le altre vanno scattate con il telefono');
       if (valori.some((x) => x == null || !valoreAttivo(x))) throw Errore('Filtro non valido');
       for (const f of db.filtri.filter((f) => f.attivo).sort(perOrdine)) {
         const n = db.valori.filter((v) => v.filtro_id === f.id && valori.indexOf(v.id) >= 0).length;

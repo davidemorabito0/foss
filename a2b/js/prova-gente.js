@@ -128,7 +128,7 @@
       db.utenti.push({ id: id, email: g[0].toLowerCase() + '@a2b.prova', created_at: creato });
       db.profili[id] = {
         id: id, nome: g[0], nascita: nascita(g[1]), descrizione: g[5],
-        foto: g[6].map((f) => 'gen:' + f), ricerca: [], visibile: true, sospeso: g[0] === 'Nicola', completo: true,
+        foto: g[6].map((f, i, t) => (t.length > 2 && i === t.length - 1 ? 'arte-' : '') + 'gen:' + f), ricerca: [], visibile: true, sospeso: g[0] === 'Nicola', completo: true,
         creato_il: creato, aggiornato_il: fa(60 * 24 * (2 + r() * 15)), ultimo_accesso: fa(g[4])
       };
       if (GEN[g[2]]) db.pf.push([id, GEN[g[2]]]);

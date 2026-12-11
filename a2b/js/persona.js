@@ -10,15 +10,23 @@
   let finiti = false;
   let modificaVoto = false;
 
+  // piccola galleria: la foto grande che scorre col dito + le miniature sotto. Ogni foto dice se è la «foto d'arte» o uno scatto col telefono.
   function galleria(p) {
-    const foto = p.foto.length ? p.foto.map(A.foto) : [A.FotoFinte.iniziali(p.nome, p.id.charCodeAt(0))];
-    return '<div class="galleria" id="galleria">' +
+    const vere = p.foto.length > 0;
+    const foto = vere ? p.foto : [null];
+    const src = (f) => f ? A.foto(f) : A.FotoFinte.iniziali(p.nome, p.id.charCodeAt(0));
+    const tipo = (f) => !f ? '' : A.fotoArte(f) ? '<span class="foto-tipo arte">Foto d’arte</span>' :
+      '<span class="foto-tipo">' + A.icona('foto') + 'Scattata col telefono</span>';
+    return '<div class="galleria-blocco"><div class="galleria" id="galleria">' +
       '<div class="galleria-binario" id="binario" tabindex="0" aria-label="Foto di ' + A.esc(p.nome) + '">' +
-      foto.map((src, i) => '<img src="' + A.esc(src) + '" alt="Foto ' + (i + 1) + ' di ' + foto.length + '" draggable="false" decoding="async"' + (i ? ' loading="lazy"' : '') + '>').join('') +
+      foto.map((f, i) => '<figure class="galleria-foto"><img src="' + A.esc(src(f)) + '" alt="Foto ' + (i + 1) + ' di ' + foto.length + (f && A.fotoArte(f) ? ' (foto d’arte)' : '') + '" draggable="false" decoding="async"' + (i ? ' loading="lazy"' : '') + '>' + tipo(f) + '</figure>').join('') +
       '</div>' +
       (foto.length > 1 ? '<div class="galleria-punti">' + foto.map((_, i) => '<i' + (i ? '' : ' class="su"') + '></i>').join('') + '</div>' +
         '<button type="button" class="galleria-freccia sx" data-a="galleria" data-passo="-1" aria-label="Foto precedente">' + A.icona('indietro') + '</button>' +
         '<button type="button" class="galleria-freccia dx" data-a="galleria" data-passo="1" aria-label="Foto successiva">' + A.icona('avanti') + '</button>' : '') +
+      '</div>' +
+      (foto.length > 1 ? '<div class="galleria-miniature">' + foto.map((f, i) => '<button type="button" class="miniatura' + (i ? '' : ' su') + '" data-a="galleria-vai" data-i="' + i + '" aria-label="Mostra la foto ' + (i + 1) + '"' + (i ? '' : ' aria-current="true"') + '>' +
+        '<img src="' + A.esc(src(f)) + '" alt="" loading="lazy" decoding="async"></button>').join('') + '</div>' : '') +
       '</div>';
   }
 
@@ -145,11 +153,17 @@
     if (!b) return;
     const punti = A.$$('#galleria .galleria-punti i');
     if (!punti.length) return;
+    const mini = A.$$('.galleria-miniature .miniatura');
     b.addEventListener('scroll', A.ritarda(function () {
       const i = Math.round(b.scrollLeft / Math.max(1, b.clientWidth));
       punti.forEach((x, k) => x.classList.toggle('su', k === i));
+      mini.forEach(function (x, k) { x.classList.toggle('su', k === i); if (k === i) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
     }, 40), { passive: true });
   }
+  app.azioni['galleria-vai'] = function (btn) {
+    const b = document.getElementById('binario');
+    if (b) b.scrollTo({ left: Number(btn.dataset.i) * b.clientWidth, behavior: 'smooth' });
+  };
   app.azioni['galleria'] = function (btn) {
     const b = document.getElementById('binario');
     if (b) b.scrollBy({ left: Number(btn.dataset.passo) * b.clientWidth, behavior: 'smooth' });

@@ -65,6 +65,14 @@
 
   /* ---------- foto ---------- */
   A.foto = function (rif) { return A.Dati.urlFoto(rif); };
+  // la foto d'arte (una sola, caricata come allegato); tutte le altre sono scatti fatti con il telefono
+  // il patto di A2B: nessun nome vero, nessun dato che riconosce la persona
+  A.avvisoAnonimo = function () {
+    return '<div class="avviso-anonimo">' + A.icona('lucchetto') + '<div><b>Qui nessuno usa il proprio nome.</b> ' +
+      'Usa solo un <b>nome d’arte</b>: mai nome vero, cognome, telefono, indirizzo, social o altro che ti riconosce. ' +
+      'L’email serve solo per entrare e nessuno la vede.</div></div>';
+  };
+  A.fotoArte = function (rif) { return /^arte-|\/arte-/.test(rif || ''); };
   A.avatar = function (persona, classe) {
     const f = persona && persona.foto && persona.foto[0];
     const src = f ? A.foto(f) : A.FotoFinte.iniziali((persona && persona.nome) || '?', ((persona && persona.id) || 'x').charCodeAt(0));

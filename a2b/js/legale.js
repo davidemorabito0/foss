@@ -12,11 +12,12 @@
   const PRIVACY = [
     ['Chi tratta i tuoi dati', '<p>Il titolare del trattamento è <b>' + TITOLARE + '</b>. Per qualsiasi domanda o richiesta sui tuoi dati scrivi a ' + CONTATTO + '.</p>'],
     ['Quali dati raccogliamo', '<ul>' +
-      '<li><b>Account</b>: email e password (la password è conservata cifrata e nessuno può leggerla).</li>' +
-      '<li><b>Profilo</b>: nome, data di nascita (per l’età), foto, descrizione e le caratteristiche che scegli nei filtri (per esempio città, altezza, peso).</li>' +
+      '<li><b>Account</b>: email e password (la password è conservata cifrata e nessuno può leggerla). L’email serve solo per entrare: nessuno la vede e puoi usarne una creata apposta.</li>' +
+      '<li><b>Profilo</b>: un <b>nome d’arte</b> inventato (non chiediamo mai nome e cognome veri), data di nascita (solo per verificare la maggiore età), foto, descrizione e le caratteristiche che scegli nei filtri (per esempio città, altezza, peso).</li>' +
       '<li><b>Attività</b>: le persone che metti tra i preferiti o scarti, le richieste di chat, i messaggi, i blocchi.</li>' +
       '<li><b>Valutazioni</b>: i voti e i commenti che dai e che ricevi, con l’indicazione se vi siete solo scritti o anche visti dal vivo.</li>' +
       '<li><b>Dati tecnici</b>: data di iscrizione e dell’ultimo accesso.</li></ul>' +
+      '<p><b>Su A2B tutto è fittizio.</b> Non registriamo nomi veri: non scrivere mai nel profilo o nelle chat nome, cognome, telefono, indirizzo, profili social o altri dati che permettono di riconoscerti.</p>' +
       '<p>Non chiediamo e non vogliamo dati sulla salute, sulle opinioni politiche o religiose o altri dati particolari: non inserirli nel profilo né nelle chat.</p>'],
     ['Perché li usiamo', '<ul>' +
       '<li>Per far funzionare A2B: mostrarti le persone che cerchi, le chat, le valutazioni (esecuzione del contratto, cioè di questi termini).</li>' +
@@ -40,7 +41,9 @@
 
   const TERMINI = [
     ['Cos’è A2B', '<p>A2B serve a trovare persone con le caratteristiche che cerchi, attraverso i filtri, e a parlarci solo dentro l’app. Il servizio è offerto da <b>' + TITOLARE + '</b>. Iscrivendoti accetti questi termini e l’<a href="#privacy">informativa privacy</a>.</p>'],
-    ['Chi può iscriversi', '<ul><li>Solo maggiorenni (almeno 18 anni).</li><li>Una persona, un account. Il profilo deve essere tuo e veritiero: nome, foto e caratteristiche devono corrispondere a te.</li>' +
+    ['Chi può iscriversi', '<ul><li>Solo maggiorenni (almeno 18 anni).</li><li>Una persona, un account. Le foto e le caratteristiche devono corrispondere a te.</li>' +
+      '<li><b>Solo nome d’arte</b>: è vietato usare il proprio nome vero o quello di altri, e scrivere nel profilo o nelle chat cognome, telefono, indirizzo, social o altri dati che riconoscono una persona.</li>' +
+      '<li><b>Foto</b>: solo foto, niente video. Puoi allegare una sola «foto d’arte»; tutte le altre vanno scattate con la fotocamera dentro l’app, devono ritrarre te e non altre persone.</li>' +
       '<li>Sei responsabile della tua password e di quello che succede con il tuo account.</li></ul>'],
     ['Le regole della comunità', '<ul>' +
       '<li>Rispetto sempre: niente insulti, minacce, molestie, discriminazioni, contenuti sessuali espliciti o illegali.</li>' +

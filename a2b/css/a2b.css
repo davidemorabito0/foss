@@ -304,18 +304,23 @@ body.in-conversazione .vista { padding-bottom: 0; }
 .interruttore[aria-checked="true"] i { transform: translateX(20px); }
 .riga-interruttore { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .riga-interruttore p { margin: 2px 0 0; }
-.foto-griglia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
-.foto-casella { position: relative; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: var(--superficie-2); border: 2px dashed var(--linea); }
-.foto-casella.piena { border: 0; }
+.foto-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.foto-casella { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: var(--superficie-2); display: grid; place-items: center; }
 .foto-casella img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.foto-casella.aggiungi { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: var(--marca-testo); font-weight: 700; font-size: 14px; border-color: var(--marca); background: var(--marca-tenue); }
-.foto-casella.aggiungi .icona { width: 28px; height: 28px; }
-.foto-casella.aggiungi:focus-within { outline: 3px solid rgba(255, 79, 94, .55); outline-offset: 2px; }
-.foto-btn { position: absolute; top: 6px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(20, 10, 18, .6); color: #fff; display: grid; place-items: center; cursor: pointer; }
-.foto-btn .icona { width: 16px; height: 16px; }
-.foto-btn.sx { left: 6px; }
-.foto-btn.dx { right: 6px; }
-.foto-prima { position: absolute; left: 6px; bottom: 6px; background: rgba(20, 10, 18, .6); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.foto-vuota { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.foto-btn { position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(20, 10, 18, .62); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.foto-btn .icona { width: 14px; height: 14px; }
+.foto-btn.sx { left: 4px; bottom: 4px; }
+.foto-btn.dx { right: 4px; top: 4px; }
+.foto-tipo { position: absolute; left: 4px; top: 4px; display: inline-flex; align-items: center; gap: 4px; background: rgba(20, 10, 18, .62); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
+.foto-tipo .icona { width: 12px; height: 12px; }
+.foto-tipo.arte { background: var(--marca-forte); }
+.foto-comandi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.foto-comandi label.bottone:focus-within { outline: 3px solid rgba(255, 79, 94, .55); outline-offset: 2px; }
+.bottone.spento { opacity: .4; pointer-events: none; }
+.nota-breve { font-size: 12px; color: var(--tenue); font-weight: 600; }
+.spiega-foto { margin: -4px 0 10px; }
+.foto-prima { position: absolute; left: 4px; bottom: 4px; background: rgba(20, 10, 18, .62); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
 .cerca { display: flex; gap: 8px; margin: 14px 0; }
 .cerca input { flex: 1; }
 
@@ -419,7 +424,14 @@ body.in-anteprima .scopri { height: calc(100dvh - var(--barra-h) - var(--sotto) 
 .galleria { position: relative; margin: -18px -16px 0; aspect-ratio: 3 / 4; max-height: 74vh; background: var(--superficie-2); overflow: hidden; }
 .galleria-binario { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .galleria-binario::-webkit-scrollbar { display: none; }
-.galleria-binario img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; -webkit-user-select: none; user-select: none; }
+.galleria-foto { position: relative; flex: 0 0 100%; width: 100%; height: 100%; margin: 0; scroll-snap-align: start; }
+.galleria-foto img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-select: none; user-select: none; }
+.galleria-foto .foto-tipo { top: auto; left: 10px; bottom: 10px; font-size: 11px; padding: 3px 8px; }
+.galleria-miniature { display: flex; gap: 6px; padding: 8px 0 0; overflow-x: auto; scrollbar-width: none; }
+.galleria-miniature::-webkit-scrollbar { display: none; }
+.miniatura { flex: 0 0 auto; width: 44px; height: 56px; padding: 0; border-radius: 8px; overflow: hidden; border: 2px solid transparent; background: var(--superficie-2); cursor: pointer; opacity: .7; }
+.miniatura img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.miniatura.su { border-color: var(--marca); opacity: 1; }
 .galleria-punti { position: absolute; top: 10px; left: 70px; right: 14px; display: flex; gap: 4px; pointer-events: none; }
 .galleria-punti i { flex: 1; height: 3.5px; border-radius: 2px; background: rgba(255, 255, 255, .45); }
 .galleria-punti i.su { background: #fff; }
@@ -662,3 +674,169 @@ body.fuori .toast, body.in-conversazione .toast { bottom: calc(24px + var(--sott
 .caratteristiche div { min-width: 0; }
 .caratteristiche dt { font-size: 12px; font-weight: 700; color: var(--tenue); text-transform: uppercase; letter-spacing: .04em; }
 .caratteristiche dd { margin: 2px 0 0; font-weight: 700; }
+
+/* il patto dell'anonimato: solo nome d'arte, nessun dato vero */
+.avviso-anonimo { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--superficie-2); border: 1px solid var(--linea); font-size: 13px; line-height: 1.4; margin: 0 0 12px; }
+.avviso-anonimo .icona { width: 18px; height: 18px; color: var(--marca-testo); margin-top: 1px; }
+
+/* la fotocamera dentro l'app */
+body.con-fotocamera { overflow: hidden; }
+.fotocamera { position: fixed; inset: 0; z-index: 200; background: #0b0609; color: #fff; display: flex; flex-direction: column; }
+.fotocamera-schermo { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
+.fotocamera video { width: 100%; height: 100%; object-fit: cover; }
+.fotocamera video.specchio { transform: scaleX(-1); }
+.fotocamera-stato { position: absolute; left: 20px; right: 20px; top: 50%; transform: translateY(-50%); margin: 0; text-align: center; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.fotocamera-stato:empty { display: none; }
+.fotocamera-comandi { display: flex; align-items: center; justify-content: space-around; padding: 14px 20px calc(14px + var(--sotto)); }
+.scatto { width: 64px; height: 64px; border-radius: 50%; border: 4px solid #fff; background: transparent; padding: 4px; cursor: pointer; }
+.scatto i { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; transition: transform .1s; }
+.scatto:active i { transform: scale(.88); }
+.scatto[disabled] { opacity: .4; }
+
+/* =====================================================================
+   TELEFONO COMPATTO (fino a 819px: iPhone, iPhone Pro Max…)
+   tutto più piccolo e ordinato: testi 15px, tasti bassi, riquadri sottili, foto che non mangiano lo schermo
+   ===================================================================== */
+@media (max-width: 819px) {
+  :root { --raggio: 14px; --barra-h: 54px; }
+  body { font-size: 15px; line-height: 1.4; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 17px; margin-bottom: 8px; }
+  h3 { font-size: 14px; margin: 14px 0 6px; }
+  .occhiello { font-size: 12px; margin-bottom: 0; }
+  .nota { font-size: 12px; margin-top: 6px; }
+  .icona { width: 18px; height: 18px; }
+
+  .pagina { padding: 12px 14px 18px; }
+  .testata { gap: 10px; margin-bottom: 10px; }
+  .testata p { margin-top: 4px; font-size: 14px; }
+  .riquadro { padding: 12px 14px; margin: 10px 0; }
+  .griglia-bottoni { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .griglia-bottoni .bottone { flex: 1 1 auto; min-height: 34px; padding: 5px 12px; font-size: 13px; }
+
+  .scheda { font-size: 10px; gap: 2px; }
+  .scheda .icona { width: 22px; height: 22px; }
+  .scheda .badge { top: 4px; }
+
+  .bottone { min-height: 38px; padding: 7px 14px; font-size: 14px; gap: 6px; }
+  .bottone.grande { min-height: 44px; font-size: 15px; }
+  .bottone.piccolo { min-height: 32px; padding: 5px 11px; font-size: 13px; }
+  .bottone.testo { min-height: 34px; padding: 6px 8px; }
+  .bottone.primario { box-shadow: 0 4px 12px rgba(255, 79, 94, .24); }
+  .tondo { width: 38px; height: 38px; }
+  .tondo.piccolo { width: 32px; height: 32px; }
+
+  .pastiglia.grande { font-size: 14px; padding: 3px 9px; }
+  .etichetta { font-size: 12px; padding: 2px 8px; }
+  .avatar { width: 40px; height: 40px; }
+  .avatar.grande { width: 64px; height: 64px; }
+
+  /* moduli */
+  .modulo { gap: 12px; }
+  .campo { gap: 4px; }
+  .campo > span { font-size: 13px; }
+  .campo input, .campo textarea, .campo select { padding: 9px 12px; border-radius: 10px; font-size: 16px; }
+  .campo textarea { min-height: 72px; }
+  .due-colonne { gap: 12px; }
+  .spunta { font-size: 13px; gap: 8px; }
+  .gruppo-filtro { margin-bottom: 12px; }
+  .gruppo-filtro legend { font-size: 14px; margin-bottom: 6px; }
+  .gruppo-filtro + .gruppo-filtro { margin-top: 2px; }
+  .tessere { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+  .tessera { min-height: 44px; padding: 6px 30px 6px 11px; border-radius: 12px; border-width: 1.5px; }
+  .tessera b { font-size: 15px; }
+  .tessera small { font-size: 11px; }
+  .tessera-spunta { right: 8px; width: 18px; height: 18px; margin-top: -9px; }
+  .tessera-spunta .icona { width: 12px; height: 12px; }
+  .tessere.compatte { gap: 6px; }
+  .tessere.compatte .tessera { min-height: 32px; padding: 4px 11px; }
+  .tessere.compatte .tessera b { font-size: 13px; }
+  .tessere.compatte .tessera.attiva .tessera-spunta { width: 16px; height: 16px; margin-left: 6px; }
+  .interruttore { width: 44px; height: 26px; }
+  .interruttore i { width: 20px; height: 20px; }
+  .chip { min-height: 32px; padding: 4px 11px; font-size: 13px; }
+
+  /* entrata */
+  .accesso { padding: 18px 14px 24px; gap: 16px; align-content: start; }
+  .logo.enorme { font-size: 56px; }
+  .slogan { font-size: 20px; margin: 8px 0 12px; }
+  .punti { gap: 6px; font-size: 14px; }
+  .pannello { padding: 16px 14px; border-radius: 18px; }
+  .accesso-pannello h1 { font-size: 20px; }
+  .persone-prova { gap: 6px; margin: 12px 0; }
+  .persona-prova { min-height: 48px; padding: 6px 8px; border-radius: 12px; }
+  .interruttore-due { margin-bottom: 12px; padding: 3px; }
+  .interruttore-due button { min-height: 36px; padding: 6px; font-size: 14px; }
+
+  /* scopri: filtri e mazzo */
+  .scopri-filtri .scopri-piede { padding: 20px 0 4px; }
+  .conteggio { font-size: 14px; }
+  .conteggio b { font-size: 17px; }
+  .titolo-scopri { font-size: 22px; }
+  .chip-filtri { min-height: 32px; padding: 4px 11px; font-size: 13px; }
+  .scopri { padding-bottom: 4px; min-height: 480px; }
+  .mazzo { min-height: 300px; }
+  .carta-info { padding: 12px 14px 14px; }
+  .carta-nome h2 { font-size: 24px; }
+  .carta-nome .eta { font-size: 19px; }
+  .carta-piu { width: 32px; height: 32px; }
+  .carta-descr { font-size: 13px; }
+  .comandi-mazzo { gap: 14px; padding: 10px 0 2px; }
+  .comandi-mazzo .tondo { width: 38px; height: 38px; }
+  .comandi-mazzo .tondo.grande { width: 52px; height: 52px; }
+  .comandi-mazzo .tondo.grande .icona { width: 24px; height: 24px; }
+
+  /* persona */
+  .galleria { aspect-ratio: auto; height: min(52vh, 120vw); max-height: none; margin: -12px -14px 0; }
+  .persona-testa { padding-top: 10px; }
+  .persona-testa h1 { font-size: 24px; }
+  .descrizione { font-size: 14px; }
+  .voti-sintesi { gap: 12px; margin-bottom: 10px; }
+  .voti-numero b { font-size: 38px; }
+  .voti-numero small { font-size: 14px; }
+  .voto-input .stelle { font-size: 30px; }
+  .stelle.grandi { font-size: 20px; }
+  .commento { padding: 9px 0; }
+  .commento.mio { padding: 9px; }
+  .caratteristiche { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px 10px; }
+  .caratteristiche dt { font-size: 10px; }
+  .caratteristiche dd { font-size: 14px; }
+  .mistero-segno { width: 64px; height: 64px; font-size: 38px; }
+  .mistero.piccolo { gap: 12px; }
+  .mistero.piccolo .mistero-segno { width: 44px; height: 44px; font-size: 24px; }
+  .mistero.piccolo h2 { font-size: 15px; }
+  .mistero.piccolo p { font-size: 13px; }
+
+  /* profilo e preferiti */
+  .io-scheda { grid-template-columns: 84px 1fr; gap: 12px; }
+  .io-foto img { width: 84px; height: 112px; border-radius: 12px; }
+  .io-testo h2 { font-size: 20px; margin-bottom: 4px; }
+  .griglia-schede { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .mini-info b { font-size: 15px; }
+  .elenco-persone li { padding: 8px 0; }
+
+  /* chat */
+  .chat-elenco { padding: 12px 8px 18px; }
+  .gruppo-chat h2 { font-size: 14px; margin: 12px 6px 2px; }
+  .riga-chat { gap: 10px; padding: 8px; border-radius: 12px; }
+  .riga-chat .avatar { width: 44px; height: 44px; }
+  .riga-testo { font-size: 13px; }
+  .testata-chat { padding: 8px 10px; }
+  .testata-chat .avatar { width: 36px; height: 36px; }
+  .messaggi { padding: 12px 10px 14px; gap: 4px; }
+  .bolla { padding: 7px 11px 5px; border-radius: 16px; font-size: 15px; }
+  .piede-chat { padding: 8px 10px calc(8px + var(--sotto)); }
+  .piede-chat textarea { min-height: 40px; padding: 9px 14px; border-radius: 20px; }
+  .tondo.invia { width: 40px; height: 40px; }
+  .richiesta { padding: 14px 12px 12px; border-radius: 16px; }
+  .richiesta h2 { font-size: 17px; }
+  .richiesta-voto { gap: 12px; margin: 10px 0 6px; padding: 10px; border-radius: 12px; }
+
+  /* admin */
+  .sotto-schede a, .sotto-schede button { min-height: 32px; padding: 4px 11px; font-size: 13px; }
+  .tessere-numeri { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .tessera-numero { padding: 8px 10px; border-radius: 12px; }
+  .tessera-numero b { font-size: 19px; }
+  .riga-admin { padding: 8px 10px; border-radius: 12px; gap: 10px; }
+  .voto-admin { padding: 8px 10px; border-radius: 12px; }
+}

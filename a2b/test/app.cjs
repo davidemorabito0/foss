@@ -5,7 +5,7 @@
 // Parte A: modalità prova, con le persone inventate.
 // Parte B: la versione «vera» con un Supabase finto (test/finto-supabase.js): accesso, iscrizione,
 //          password dimenticata, foto caricate, errori di rete.
-// Parte C: tutte le schermate a 7 larghezze, chiaro e scuro: niente esce dallo schermo, nessun errore.
+// Parte C: tutte le schermate a 8 larghezze (anche iPhone Pro Max 430×932), chiaro e scuro: niente esce dallo schermo, nessun errore.
 // Parte D: accessibilità (axe-core) su tutte le schermate, chiaro e scuro: testi leggibili, etichette, tastiera.
 const { chromium } = require('playwright');
 const http = require('http');
@@ -51,7 +51,7 @@ const PNG = fs.readFileSync(path.join(RADICE, 'icone', 'icona-512.png'));
 async function nuova(browser, opz) {
   opz = opz || {};
   const ctx = await browser.newContext({ viewport: opz.vista || { width: 390, height: 844 }, colorScheme: opz.scuro ? 'dark' : 'light',
-    hasTouch: !!opz.tocco, deviceScaleFactor: 1, locale: 'it-IT', timezoneId: 'Europe/Rome' });
+    hasTouch: !!opz.tocco, deviceScaleFactor: 1, locale: 'it-IT', timezoneId: 'Europe/Rome', permissions: ['camera'] });
   // fuori dal computer si va solo verso i caratteri di Google; nella versione vera, Supabase è finto
   await ctx.route(/^https:\/\//, (r) => {
     const u = r.request().url();
@@ -423,14 +423,27 @@ async function parteA(b) {
     await p.fill('input[name=nascita]', '1994-06-02');
     t = await conToast(p, () => p.click('#modulo-profilo [type=submit]'));
     vero(/Genere/.test(t), 'senza genere: «' + t + '»');
-    await p.setInputFiles('#scegli-foto', path.join(RADICE, 'icone', 'icona-512.png')); await attendi(p, 900);
+    vero(/nome d.arte/i.test(await T(p, '.avviso-anonimo')) && /Nome d.arte/.test(await T(p, 'label.campo:has(input[name=nome]) > span')), 'si chiede solo un nome d\'arte, con l\'avviso «nessun nome vero»');
+    vero(!(await p.$('input[type=file][multiple]')) && (await p.getAttribute('#scegli-arte', 'accept')) === 'image/jpeg,image/png,image/webp', 'si allega una sola foto, e solo immagini (niente video)');
+    await p.setInputFiles('#scegli-arte', path.join(RADICE, 'icone', 'icona-512.png')); await attendi(p, 900);
+    vero((await c(p, '.foto-casella.piena')) === 1 && (await c(p, '.foto-tipo.arte')) === 1, 'la foto d\'arte è caricata');
+    vero(!(await p.$('#scegli-arte')) && /già messa/.test(await T(p, '#foto-comandi')), 'una sola foto d\'arte: il tasto per allegarne un\'altra sparisce');
+    await p.click('[data-a="foto-scatta"]');
+    await p.waitForSelector('.fotocamera .scatto:not([disabled])', { timeout: 8000 });
+    vero(!!(await p.$('.fotocamera[role=dialog] video')), 'le altre foto si scattano con la fotocamera dentro l\'app');
+    await p.click('.fotocamera .scatto'); await attendi(p, 900);
+    vero(!(await p.$('.fotocamera')) && (await c(p, '.foto-casella.piena')) === 2, 'foto scattata e aggiunta');
+    await p.click('[data-a="foto-scatta"]'); await p.waitForSelector('.fotocamera'); await p.keyboard.press('Escape'); await attendi(p, 300);
+    vero(!(await p.$('.fotocamera')) && (await c(p, '.foto-casella.piena')) === 2, 'chiudendo la fotocamera non si aggiunge niente');
     await p.click('[data-a="foto-prova"]'); await attendi(p, 400);
-    vero((await c(p, '.foto-casella.piena')) === 2, 'due foto (una caricata, una di prova)');
+    vero((await c(p, '.foto-casella.piena')) === 3, 'tre foto (arte, scatto, scatto di prova)');
     const prima = await p.getAttribute('.foto-casella.piena img', 'src');
     await p.click('.foto-casella.piena:nth-child(2) [data-a="foto-prima"]'); await attendi(p, 300);
     vero((await p.getAttribute('.foto-casella.piena img', 'src')) !== prima, 'la seconda foto diventa la principale');
-    await p.click('.foto-casella.piena:nth-child(2) [data-a="foto-togli"]'); await attendi(p, 300);
-    vero((await c(p, '.foto-casella.piena')) === 1, 'una foto tolta');
+    await p.click('.foto-casella.piena:nth-child(3) [data-a="foto-togli"]'); await attendi(p, 300);
+    vero((await c(p, '.foto-casella.piena')) === 2, 'una foto tolta');
+    const mie = await p.$$eval('.foto-casella.piena .foto-tipo', (x) => x.map((e) => e.classList.contains('arte')));
+    vero(mie.filter(Boolean).length === 1, 'resta una sola foto d\'arte');
     await p.click('[data-a="profilo-voce"]:has-text("Andrea")');
     await p.fill('textarea[name=descrizione]', 'Profilo creato dalla prova automatica.');
     await p.click('#modulo-profilo [type=submit]'); await attendi(p, 800);
@@ -608,6 +621,10 @@ async function parteB(b) {
     let t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
     vero(/18 anni/.test(t), 'senza la casella dei 18 anni: «' + t + '»');
     await p.check('input[name=maggiorenne]');
+    vero(/nome d.arte/i.test(await T(p, '.avviso-anonimo')), 'all\'iscrizione si dice chiaro: nessuno usa il proprio nome');
+    t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
+    vero(/nome d.arte/.test(t), 'senza promettere il nome d\'arte: «' + t + '»');
+    await p.check('input[name=anonimo]');
     t = await conToast(p, () => p.click('#modulo-accesso [type=submit]'));
     vero(/accettare i termini/.test(t), 'senza accettare termini e privacy: «' + t + '»');
     await p.check('input[name=termini]');
@@ -622,9 +639,12 @@ async function parteB(b) {
     await p.waitForFunction(() => location.hash === '#benvenuto', null, { timeout: 5000 }).catch(() => {});
     vero((await hash(p)) === '#benvenuto', 'dopo la conferma: si completa il profilo');
     await p.fill('input[name=nome]', 'Nuova'); await p.fill('input[name=nascita]', '1990-01-01');
-    await p.setInputFiles('#scegli-foto', path.join(RADICE, 'icone', 'icona-512.png')); await attendi(p, 1200);
+    await p.setInputFiles('#scegli-arte', path.join(RADICE, 'icone', 'icona-512.png')); await attendi(p, 1200);
+    await p.click('[data-a="foto-scatta"]'); await p.waitForSelector('.fotocamera .scatto:not([disabled])', { timeout: 8000 });
+    await p.click('.fotocamera .scatto'); await attendi(p, 1200);
     const caricate = await p.evaluate(() => window.__finto.caricate.slice());
-    vero(caricate.length === 1 && /^[0-9a-f-]{36}\/[0-9a-f-]+\.jpg$/.test(caricate[0]), 'la foto va nella cartella della persona: ' + caricate[0]);
+    vero(caricate.length === 2 && /^[0-9a-f-]{36}\/arte-[0-9a-f-]+\.jpg$/.test(caricate[0]) && /^[0-9a-f-]{36}\/scatto-[0-9a-f-]+\.jpg$/.test(caricate[1]),
+      'le foto vanno nella cartella della persona, segnate arte/scatto: ' + caricate.join(' '));
     vero(/finto\.supabase\.co\/storage\/v1\/object\/public\/foto\//.test(await p.getAttribute('.foto-casella.piena img', 'src')), 'e si vede dal cloud');
     await p.click('[data-a="profilo-voce"]:has-text("Silvia")');
     await p.click('#modulo-profilo [type=submit]'); await attendi(p, 800);
@@ -673,7 +693,7 @@ async function parteB(b) {
  * PARTE C · tutte le schermate a tutte le larghezze, chiaro e scuro
  * ===================================================================== */
 async function parteC(b) {
-  const LARGHEZZE = [[320, 568], [375, 667], [390, 844], [768, 1024], [1024, 768], [1280, 800], [1920, 1080]];
+  const LARGHEZZE = [[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1920, 1080]];
   const fuori = () => {
     const W = document.documentElement.clientWidth;
     const r = [];
@@ -783,12 +803,12 @@ async function parteD(b) {
 (async () => {
   const server = await avviaServer();
   if (FOTO) fs.mkdirSync(FOTO, { recursive: true });
-  const b = await chromium.launch();
+  const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   const solo = process.argv.find((x) => /^--parte=/.test(x));
   const parti = solo ? solo.slice(8).split('') : ['A', 'B', 'C', 'D'];
   if (parti.includes('A')) await parteA(b);
   if (parti.includes('B')) await parteB(b);
-  if (parti.includes('C')) { console.log('— Tutte le schermate, 7 larghezze, chiaro e scuro'); await parteC(b); }
+  if (parti.includes('C')) { console.log('— Tutte le schermate, 8 larghezze, chiaro e scuro'); await parteC(b); }
   if (parti.includes('D')) { console.log('— Accessibilità: contrasto, etichette, tastiera (chiaro e scuro)'); await parteD(b); }
   await b.close();
   server.close();
