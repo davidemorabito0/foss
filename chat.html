@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <!-- Sicurezza: niente plugin, niente <base> cambiata, niente invio a siti terzi,
      e gli script possono arrivare solo da qui e dalle due librerie che usiamo. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<script>/* FOSS mini (app del Rabbit R1, 2.9.26): sullo schermo piccolissimo la chat si disegna larga 360 e si rimpicciolisce per starci */
+(function(){ try{ if(/FOSSmini/.test(navigator.userAgent) && Math.min(screen.width || 999, innerWidth || 999) < 340){
+  document.querySelector('meta[name=viewport]').setAttribute('content', 'width=360, viewport-fit=cover, interactive-widget=resizes-content');
+  document.documentElement.classList.add('mini'); } }catch(e){} })();</script>
 <script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('da-icona')}catch(e){}</script>
 <meta name="description" content="FOSS.chat: la chat del tuo team su FOSS.">
 <meta name="robots" content="noindex">
@@ -41,7 +45,7 @@
 </script>
 <script src="apri-app.js?v=93"></script>
 <title>FOSS.chat</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="lib/supabase/supabase.js"></script>
 <style>
 /* ================= FOSS.chat ================= */
 :root{
@@ -1606,7 +1610,7 @@ const SUPA_KEY = 'sb_publishable_f5Kjp6NHT9yTxr1bhWJjhg_4y72V-Kj';
 const VAPID_PUBBLICA = 'BNlGbW4nZrXmx8DioKxnl7ubULVOr5_6CAKvpuQYoiXeObmxYAzGU6UrkExx2zu1hACmtRNDcpoMh_ARQ0GSmlw';
 /* il server dei file sul NAS (es. 'https://media.foss.team'). Vuoto = si usa Supabase. */
 const MEDIA_NAS = 'https://media.foss.team';
-const VERSIONE = 'chat-2.9.25';
+const VERSIONE = 'chat-2.9.27';
 /* i temi colore: gli stessi di FOSS. Il predefinito per tutti è Brand (blu e giallo). */
 const TEMI_COLORE = [
   {id:'brand',   nome:'Brand',    ds:'Navy e ambra, il predefinito', c:['#0D1926','#1A3149','#FFAD01']},
@@ -2064,8 +2068,43 @@ function urlNasOk(u){
 async function urlMedia(m){
   if(!m) return '';
   if(m.locale) return m.locale;
-  if(m.url) return urlNasOk(m.url) ? m.url : '';
+  if(m.url) return !urlNasOk(m.url) ? '' : (MEDIA_NAS && m.url.startsWith(MEDIA_NAS + '/f/')) ? nasFresco(m.url) : m.url;
   return urlFirmata(m.path);
+}
+/* 2.9.27 (FOSS v104): sul NAS i link durano 7 giorni. Il messaggio conserva il primo link; per aprirlo l'app ne chiede
+   uno fresco al NAS (che controlla che io sia nella chat, o abbia ricevuto il file). Le richieste si raccolgono e partono
+   insieme; se il NAS e' ancora quello vecchio (senza /firma) si usa il link del messaggio come prima. */
+const nasLink = new Map(), nasAttesa = new Map();
+let nasTimer = 0, nasVecchio = false;
+function nasFresco(u){
+  const c = nasLink.get(u);
+  if(c && c.scade > Date.now()) return Promise.resolve(c.url);
+  if(nasVecchio) return Promise.resolve(u);
+  if(nasAttesa.has(u)) return nasAttesa.get(u).p;
+  let fatto; const p = new Promise(r => { fatto = r; });
+  nasAttesa.set(u, {p, fatto});
+  if(!nasTimer) nasTimer = setTimeout(nasChiedi, 25);
+  return p;
+}
+async function nasChiedi(){
+  nasTimer = 0;
+  const giro = [...nasAttesa.entries()].slice(0, 200);
+  giro.forEach(([u]) => nasAttesa.delete(u));
+  if(nasAttesa.size) nasTimer = setTimeout(nasChiedi, 25);
+  let risposta = null;
+  try{
+    const t = await token();
+    const r = await fetch(MEDIA_NAS + '/firma', {method: 'POST', headers: {Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'},
+      body: JSON.stringify({u: giro.map(([u]) => u)})});
+    if(r.status === 404 || r.status === 405){ nasVecchio = true; }
+    else if(r.ok) risposta = (await r.json()).u || {};
+  }catch(e){ risposta = null; }
+  const giorno = Date.now() + 24 * 3600 * 1000;
+  for(const [u, a] of giro){
+    const nuovo = risposta && risposta[u];
+    if(nuovo && urlNasOk(nuovo)){ nasLink.set(u, {url: nuovo, scade: giorno}); a.fatto(nuovo); }
+    else a.fatto(risposta ? '' : u);      /* il NAS dice no: niente file. NAS vecchio o irraggiungibile: provo il link di prima */
+  }
 }
 
 /* ---------- caricamento di un file, con la barra che avanza ---------- */
@@ -4823,7 +4862,7 @@ async function apriStickerEditor(blob){
 }
 /* togliere lo sfondo: tocchi il soggetto e un modello di Google (MediaPipe, licenza Apache)
    lo ritaglia direttamente nel browser. Nessuna foto esce dal dispositivo. */
-const MP_V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.2';
+const MP_V = new URL('lib/mediapipe', location.href).href.replace(/\/$/, '');   // v104: copiato su foss.team
 const MP_MODELLO = 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite';
 let segmentatore = null;
 async function preparaSegmentatore(){

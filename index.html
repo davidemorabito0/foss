@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Sicurezza: niente plugin, niente <base> cambiata, niente invio a siti terzi,
      e gli script possono arrivare solo da qui e dalle due librerie che usiamo. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('da-icona')}catch(e){}</script>
 <meta name="description" content="FOSS è il gestionale dei tuoi progetti, dal brief alla consegna: lavori, task, commenti, file e calendario del team in un unico posto.">
@@ -47,11 +47,11 @@
 <meta name="apple-mobile-web-app-title" content="FOSS">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="dark light">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap">
+<!-- v104: librerie e caratteri stanno qui su foss.team (cartella lib/), non piu' su siti esterni -->
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<script src="lib/leaflet/leaflet.js" defer></script>
+<script src="lib/supabase/supabase.js"></script>
+<link rel="stylesheet" href="lib/font/font.css">
 <style>
 /* ---------- TOKENS (dark-first: il gestionale vive in sala montaggio) ---------- */
 :root{
@@ -1058,6 +1058,7 @@ input,textarea,select{font:inherit;color:inherit}
 .gate-card .mark{width:42px;height:42px}
 .gate-card h1{font-size:23px;margin:14px 0 4px;letter-spacing:-.03em}
 .gate-legal{margin-top:16px;padding-top:12px;border-top:1px solid var(--line-soft);font-size:11.5px;line-height:1.5;color:var(--mute);text-align:center}
+.gate-solo-invito{margin-top:10px;font-size:12px;color:var(--mute)}
 .gate-legal a{color:var(--dim);text-decoration:underline;text-underline-offset:2px}
 .gate-legal a:hover{color:var(--amber-ink)}
 /* ---------- SCHEDA RIEPILOGO DEL PROGETTO ---------- */
@@ -1766,6 +1767,9 @@ body.sto-spostando .righe{overflow:visible}
 /* mentre la trascino la scheda sta incollata al dito, senza rincorrerlo */
 body.sto-spostando .preso{transition:box-shadow .12s ease-out}
 .rg.preso{background:var(--surface-2);border-radius:10px}
+/* v104: task e subtask tenute in mano */
+.sub.preso,.chk.preso{background:var(--surface-2);border-radius:10px;cursor:grabbing}
+.sub.preso:not(.buco),.chk.preso:not(.buco){transform:none}
 body.sto-spostando *{user-select:none!important}
 /* il contenitore sta fermo mentre tengo una scheda in mano */
 .fermo{overflow:hidden!important;touch-action:none!important;overscroll-behavior:contain;overflow-anchor:none}
@@ -2473,6 +2477,10 @@ a.btn.primary{color:var(--on-amber)}
 .hm-sez{display:flex;align-items:center;gap:10px;margin:30px 0 14px}
 .hm-sez h2{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .hm-sez h2 svg{width:17px;height:17px;color:var(--dim)}
+.hm-piu{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--amber);color:var(--on-amber);transition:transform .12s, filter .12s}
+.hm-piu:hover{filter:brightness(1.06);transform:scale(1.05)}
+.hm-piu:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.hm-piu svg{width:17px;height:17px}
 .hm-b-nuovo{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:13px;font-weight:600}
 .hm-b-nuovo:hover{background:var(--surface-2)}
 .hm-b-nuovo svg{width:15px;height:15px}
@@ -2530,6 +2538,39 @@ a.btn.primary{color:var(--on-amber)}
 .hm-freccia svg{width:16px;height:16px}
 
 .hm-tre{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-top:24px}
+/* v103: oggi e scadenze, un solo blocco */
+.hm-tre.uno{grid-template-columns:1fr}
+.hm-scad .hm-box-h{flex-wrap:wrap;row-gap:8px;justify-content:flex-start;gap:8px}
+.hm-scad .hm-box-h .spacer{flex:1}
+.hm-scad .hm-box-h .tit{flex:none}
+.hm-scad-n{display:inline-flex;gap:6px;margin-left:4px}
+.hm-scad-n b{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px}
+.hm-scad-n b.r{background:var(--alert-soft);color:var(--alert)} .hm-scad-n b.o{background:var(--amber-soft);color:var(--amber-ink)}
+.hm-scad-seg{flex:none}
+.hm-scad-cal{margin:4px 0 10px;padding:8px 10px 6px;border-radius:12px;background:var(--surface-2)}
+.hm-scad-et{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.hm-scad-et svg{width:13px;height:13px}
+.hm-vuoto.pic{padding:4px 2px 6px;font-size:12.5px}
+.hm-scad-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;align-items:start}
+.hm-pg{border:1px solid var(--line-soft);border-radius:12px;padding:4px 8px 6px;min-width:0}
+.hm-pg-h{display:flex;align-items:center;gap:8px;padding:8px 4px 6px;cursor:pointer;border-radius:8px;min-width:0}
+.hm-pg-h:hover{background:var(--surface-2)}
+.hm-pg-h .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c)}
+.hm-pg-h .nm{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.hm-pg-h .nm b{flex:0 1 auto;min-width:0;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-pg-h .nm span{flex:0 100 auto;min-width:0;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-pg-h .cons{flex:none;font-size:11.5px;color:var(--dim)} .hm-pg-h .cons.urg{color:var(--alert);font-weight:600}
+.hm-pg-h .n{flex:none;min-width:22px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--surface-3);color:var(--dim)}
+.hm-pg .hm-t{padding:8px 4px}
+.hm-pg .hm-t .q{white-space:nowrap}
+.hm-pg .hm-t .q.consegna{color:var(--mute);font-weight:500}
+.hm-t .box.chiuso{border-color:var(--line);color:var(--mute)} .hm-t .box.chiuso svg{opacity:1;width:11px;height:11px}
+.hm-pg-piu{display:inline-flex;align-items:center;gap:4px;margin:2px 4px 2px;padding:4px 6px;border-radius:7px;font-size:12px;font-weight:600;color:var(--amber-ink);background:none;border:0}
+.hm-pg-piu svg{width:12px;height:12px}
+.hm-scad.tel{padding:14px 12px 8px}
+.hm-scad.tel .hm-scad-g{grid-template-columns:1fr}
+.hm-scad.tel .hm-scad-seg{width:100%} .hm-scad.tel .hm-scad-seg button{flex:1}
+@media (max-width:820px){ .hm-scad-g{grid-template-columns:1fr} }
 .hm-box{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:16px 18px 10px;min-width:0}
 .hm-box-h{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:26px}
 .hm-box-h h3{font-size:16px;font-weight:700;letter-spacing:-.01em;flex:1}
@@ -3096,8 +3137,10 @@ button.tt-avs:hover{background:var(--surface-2)}
 .prio-b.bassa{background:color-mix(in srgb,var(--t-verde) 14%,var(--surface-2));color:var(--t-verde)}
 .prio-b.vuota{color:var(--mute);opacity:0;transition:opacity .14s}
 .prio-b.vuota::before{display:none}
-.tt-r:hover .prio-b.vuota,.prio-b.vuota:focus-visible{opacity:.85}
-@media (hover:none){.sc-b.vuota,.prio-b.vuota{opacity:.7}}   /* col dito non c'è il passaggio del mouse: «Aggiungi» resta a vista */
+.prio-b.vuota{gap:4px;border:1px dashed var(--line)} .prio-b.vuota svg{width:11px;height:11px}
+.tt-pr:hover .prio-b.vuota,.prio-b.vuota:focus-visible{opacity:.85}
+.prio-b.sm{padding:2px 8px;font-size:11px}
+@media (hover:none){.sc-b.vuota,.prio-b.vuota{opacity:.7} .tt-sub .prio-b.vuota{opacity:0}}   /* col dito non c'è il passaggio del mouse: «Aggiungi» resta a vista (la priorità della subtask si dà dal menu) */
 .tt-az{display:flex;align-items:center;justify-content:flex-end;gap:4px}
 .tt-n{min-width:30px;text-align:right;font-size:11px;color:var(--mute)}
 .sub.tt .sub-in{padding:0 0 10px;border-top:0}
@@ -3223,6 +3266,69 @@ button.lf-apri:hover{background:var(--surface-2)}
   .sub.tt .sub-in > .cl{margin-left:50px}
   .lav-pt > .btn,.lav-pt > label.btn{margin-left:0}
 }
+
+/* ============ v102: FOSS MINI (Rabbit R1 e schermi piccolissimi) ============ */
+html.mini .app{display:block;height:100dvh;min-height:0}
+html.mini .topbar, html.mini #phasebar, html.mini #tabbar, html.mini #bannerSlot, html.mini #drawer{display:none!important}
+html.mini .stage{height:100dvh;padding:0;overflow:hidden}
+html.mini body{font-size:13px}
+.mn{height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--text)}
+.mn-testa{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px 7px;border-bottom:1px solid var(--line-soft);background:var(--surface)}
+.mn-logo{width:22px;height:22px;flex:none;border-radius:7px;background:var(--amber);-webkit-mask:none}
+.mn-ind{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--surface-2);color:var(--text)}
+.mn-ind svg{width:16px;height:16px}
+.mn-tt{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.mn-tt b{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-tt span{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-corpo{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 8px 10px}
+.mn-sez{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 4px 4px}
+.mn-sez span{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.mn-sez button{font-size:11.5px;font-weight:600;color:var(--amber-ink);background:none;border:0;padding:4px 2px}
+.mn-r{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 8px;margin:3px 0;border-radius:10px;background:var(--surface);border:1px solid var(--line-soft);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mn-r:active{background:var(--surface-2)}
+.mn-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.mn-tx b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-tx > span{font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-box{width:22px;height:22px;flex:none;border-radius:7px;border:1.8px solid var(--line);display:grid;place-items:center;color:transparent;background:var(--surface-2)}
+.mn-box svg{width:13px;height:13px}
+.mn-r.fatta .mn-box{background:var(--ok);border-color:var(--ok);color:#fff}
+.mn-r.fatta .mn-tx b{color:var(--mute);text-decoration:line-through}
+.mn-q{flex:none;font-style:normal;font-size:10.5px;font-weight:600;color:var(--dim)}
+.mn-q.rosso{color:var(--alert)} .mn-q.giallo{color:var(--amber-ink)}
+.mn-n{flex:none;font-style:normal;font-size:10.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.mn-ic{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb, var(--c, var(--amber)) 22%, transparent);color:var(--c, var(--amber-ink))}
+.mn-ic svg{width:14px;height:14px}
+.mn-fr{flex:none;color:var(--mute);display:grid;place-items:center}
+.mn-fr svg{width:13px;height:13px}
+.mn-pb{display:block;height:3px;border-radius:3px;background:var(--surface-3);margin-top:5px;overflow:hidden}
+.mn-pb i{display:block;height:100%;background:var(--amber);border-radius:3px}
+.mn-st{width:8px;height:8px;flex:none;border-radius:50%;background:var(--t-blu, #5b8def)}
+.mn-st.st-corso{background:var(--amber)} .mn-st.st-fatta{background:var(--ok)}
+.mn-fasi{display:flex;gap:4px;padding:6px 2px 4px}
+.mn-fasi button{flex:1;min-width:0;height:28px;border-radius:8px;font-size:11.5px;font-weight:600;color:var(--dim);background:var(--surface);border:1px solid var(--line-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.mn-fasi button.on{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
+.mn-task.aperta > .mn-r{border-color:var(--amber);background:var(--amber-soft)}
+.mn-voci{margin:0 0 4px 14px;padding-left:6px;border-left:2px solid var(--line-soft)}
+.mn-v{min-height:36px;margin:2px 0}
+.mn-av.nuovo{border-color:var(--amber)}
+.mn-av .mn-ntx{white-space:normal;font-weight:500;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mn-vuoto{display:flex;align-items:center;gap:8px;padding:12px 8px;font-size:12px;color:var(--mute)}
+.mn-vuoto svg{width:16px;height:16px;flex:none}
+.mn-vuoto.pic{padding:6px 8px}
+.mn-barra{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:var(--surface)}
+.mn-barra button{position:relative;height:42px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);background:none;border:0;font-size:9.5px;font-weight:600}
+.mn-barra button svg{width:17px;height:17px}
+.mn-barra button.on{color:var(--amber-ink);background:var(--amber-soft)}
+.mn-bd{position:absolute;top:3px;left:calc(50% + 4px);min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--alert);color:#fff;font-style:normal;font-size:9px;font-weight:700;display:grid;place-items:center}
+html.mini .toasts{bottom:58px;left:8px;right:8px}
+html.mini .toast{font-size:12px}
+@media (min-width:420px){ .mn-corpo{padding:6px 12px 12px} .mn-tx b{font-size:13.5px} }
+html.mini .gate{padding:10px;place-items:start center}
+html.mini .gate-card{padding:16px 14px;border-radius:14px}
+html.mini .gate-card .mark{width:30px;height:30px}
+html.mini .gate-card h1{font-size:19px;margin:8px 0 2px}
+html.mini .gate-card p{margin:0 0 12px;font-size:11.5px}
+.mn-logo.mark{width:22px;height:22px;background:none;border-radius:0;margin:0}
 /* ---------- RITAGLIO DELLE COPERTINE ---------- */
 input.esca{position:absolute;left:-9999px;top:auto;width:1px;height:1px;opacity:0;pointer-events:none}
 img.rit{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
@@ -4302,6 +4408,8 @@ button.pf-p:hover{background:var(--surface-2);border-radius:10px}
   .ht-stat .l{font-size:10.5px;line-height:1.2;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .ht-sez{display:flex;align-items:center;gap:8px;padding:24px 16px 10px}
   .ht-sez h2{margin:0;flex:1;font:700 21px/1.2 Sora;letter-spacing:-.01em}
+  .ht-sez h2:has(+ .hm-piu){flex:0 0 auto}
+  .ht-sez .hm-piu{width:30px;height:30px}
   .ht-tutti{display:inline-flex;align-items:center;gap:4px;background:none;border:none;color:var(--dim);font-size:14px;font-weight:500;padding:6px 0}
   .ht-tutti svg{width:15px;height:15px}
   .ht-spazi{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 14px}
@@ -5416,7 +5524,7 @@ let state = {
     {id:'sp4', nome:'Cucine d\'Autore', desc:'Ristoranti e chef: video, foto e contenuti',
      icona:'spark', col:'#F2B3A0', tipo:'video', membri:['u1','u5','u7'], sfondo:null, note:[]}
   ],
-  me:{nome:'Davide', cognome:'Morabito', nick:'', email:'morabito1992@gmail.com',
+  me:{nome:'Davide', cognome:'Morabito', nick:'', email:'davide@esempio.it',
       ruolo:'Regia · Montaggio', foto:null},
   cfg:{boxFull:true, toast:false, soloMiei:false, snoozeMin:10, tema:'brand'},
   azioni:[
@@ -6959,7 +7067,7 @@ function renderProgetto(){
     const chi = [...new Set([s.assegnato || p.team[0]].concat(taggatiOk(s).map(x=>x && x.u)).filter(Boolean))];
     const desc = testoPiano(s.nota);
     const spunta = !state.ospite && !isLock(p) && !p.completato && puo('spunta');
-    h += '<div class="sub tt'+(s.aperto?' open':'')+'" id="sub_'+s.id+'">'+
+    h += '<div class="sub tt'+(s.aperto?' open':'')+(modT?' trasc':'')+'" id="sub_'+s.id+'" data-sid="'+s.id+'">'+
       '<div class="sub-h tt-r" role="button" tabindex="0" aria-expanded="'+(!!s.aperto)+'" data-action="toggle-sub" data-id="'+s.id+'">'+
         '<span class="tt-att">'+
           '<span class="caret" aria-hidden="true">'+(tot? svg('chev',2.6) : '')+'</span>'+
@@ -6981,7 +7089,7 @@ function renderProgetto(){
           chi.slice(0,3).map(id=>av(U(id),'sm')).join('')+(chi.length>3? '<span class="tt-piu">+'+(chi.length-3)+'</span>' : '')+(modT?'</button>':'</span>')+'</span>'+
         '<span class="tt-pr">'+(s.prio && PRIO[s.prio]
           ? '<'+(modT?'button':'span')+' class="prio-b '+s.prio+'"'+(modT?' data-action="prio-task" data-id="'+s.id+'" title="Cambia la priorità"':'')+'>'+PRIO[s.prio]+'</'+(modT?'button':'span')+'>'
-          : (modT? '<button class="prio-b vuota" data-action="prio-task" data-id="'+s.id+'" title="Dai una priorità">—</button>' : ''))+'</span>'+
+          : (modT? '<button class="prio-b vuota" data-action="prio-task" data-id="'+s.id+'" title="Dai una priorità">'+svg('plus',2.4)+'Priorità</button>' : ''))+'</span>'+
         '<span class="tt-az">'+tastoCommenti(p, stThr, s)+
           '<span class="tt-n mono" title="'+fatti+' subtask fatte su '+tot+'">'+fatti+'/'+tot+'</span>'+
           (state.ospite? '' : '<button class="v-menu tt-menu" data-action="menu-task" data-id="'+s.id+'" title="Altre azioni" aria-label="Altre azioni per '+esc(s.titolo)+'">'+svg('altro',2)+'</button>')+
@@ -6991,7 +7099,7 @@ function renderProgetto(){
         s.items.map((i,ix)=>{
           const ul = assDi(i).map(U), ua = ul[0] || null;
           const q = dataVoce(i), stv = statoVoce(i), fisso = state.ospite || isLock(p) || p.completato;
-          return '<div class="chk v2 tt-r tt-sub'+(i.done?' done':'')+'" role="button" tabindex="0" data-action="check-riga" data-id="'+s.id+'" data-i="'+ix+'">'+
+          return '<div class="chk v2 tt-r tt-sub'+(i.done?' done':'')+(modT?' trasc':'')+'" role="button" tabindex="0" data-action="check-riga" data-id="'+s.id+'" data-i="'+ix+'">'+
           '<span class="tt-att">'+
           '<span class="box" role="button" tabindex="-1" data-action="check" data-id="'+s.id+'" data-i="'+ix+'" '+
             'aria-label="'+(i.done?'Togli la spunta':'Segna come fatto')+'">'+svg('check',3.2)+'</span>'+
@@ -7008,7 +7116,10 @@ function renderProgetto(){
                'title="'+esc(ul.length>1? ul.map(u=>u.nome).join(', ') : ua.nome+' — '+ua.ruolo)+'. Tocca per cambiare.">'+ul.map(u=>av(u,'sm')).join('')+'</span>'
              : (state.ospite?'' : '<span class="chk-ass vuoto" data-action="assegna-sub" data-id="'+s.id+'" data-i="'+ix+'" role="button" tabindex="0" '+
                'title="Assegna questa subtask a qualcuno">'+svg('user',2.2)+'</span>'))+'</span></span>'+
-          '<span class="tt-pr"></span>'+
+          /* v101: anche la subtask ha la sua priorità; vuota, compare solo passandoci sopra */
+          '<span class="tt-pr">'+(i.prio && PRIO[i.prio]
+            ? '<'+(fisso?'span':'button')+' class="prio-b sm '+i.prio+'"'+(fisso?'':' data-action="prio-task" data-id="'+s.id+'" data-i="'+ix+'" title="Cambia la priorità"')+'>'+PRIO[i.prio]+'</'+(fisso?'span':'button')+'>'
+            : (fisso ? '' : '<button class="prio-b sm vuota" data-action="prio-task" data-id="'+s.id+'" data-i="'+ix+'" title="Dai una priorità" aria-label="Dai una priorità alla subtask">'+svg('plus',2.4)+'Priorità</button>'))+'</span>'+
           '<span class="tt-az">'+tastoCommenti(p, stThr, s, i)+
           (fisso? '' : '<button class="v-menu" data-action="menu-voce" title="Altre azioni" aria-label="Altre azioni">'+svg('altro',2)+'</button>')+
           pen('item','',s.id,ix)+'</span></div>'+
@@ -7913,18 +8024,37 @@ function sfondoSicuro(x){
   return urlSicura(s) || '';
 }
 /* le mie voci aperte, dalla consegna piu' vicina */
-function vociInScadenza(){
+/* v103: la scadenza vera di una subtask: la sua (giorno e ora), poi quella della task, poi la consegna del lavoro.
+   tutti = true: le subtask di tutti, su tutti i lavori, ma solo quelle con una data loro o della task */
+const ISO_D = /^\d{4}-\d{2}-\d{2}$/;
+function giorniIso(iso){ const [yy, mm, dd] = String(iso).split('-').map(Number); const g = Math.round((new Date(yy, mm-1, dd) - OGGI)/86400000); return isNaN(g) ? null : g; }
+function vociInScadenza(tutti){
   const out = [], io = state.utente;
   state.progetti.forEach(p=>{
     if(p.completato || !vedeProgetto(p)) return;
-    const g = giorniA(p.consegna);
+    const gc = giorniA(p.consegna);
     (p.subs||[]).forEach(s=>(s.items||[]).forEach((i, ix)=>{
       if(i.done) return;
       const mia = assHa(i, io) || (!assDi(i).length && s.assegnato===io);
-      if(mia) out.push({p, s, i, ix, g: g==null ? 9999 : g});
+      if(!tutti && !mia) return;
+      const sc = ISO_D.test(String(i.d||'')) ? {d:i.d, ora:oraVoce(i)} : ISO_D.test(String(s.d||'')) ? {d:s.d, ora:oraVoce(s)} : null;
+      const g = sc ? giorniIso(sc.d) : null;
+      if(tutti && g==null) return;
+      out.push({p, s, i, ix, mia, propria: g!=null, d: sc && sc.d, ora: (sc && sc.ora) || '', g: g!=null ? g : (gc==null ? 9999 : gc)});
     }));
   });
-  return out.sort((a,b)=>a.g-b.g || (PESO[a.p.prio]-PESO[b.p.prio]));
+  /* prima quelle con una data vera (in ordine di giorno e ora), poi quelle senza, per consegna del lavoro */
+  return out.sort((a,b)=>(a.propria?0:1)-(b.propria?0:1) || a.g-b.g || (a.ora||'99').localeCompare(b.ora||'99') || (PESO[a.p.prio]-PESO[b.p.prio]));
+}
+/* «Oggi», «Domani · 15:30», «In ritardo · 4 Dic», «12 Dic · 20:00» */
+function quandoVoce(x){
+  if(x.g===9999) return 'Senza data';
+  const conOra = t => x.ora ? t+' \u00b7 '+x.ora : t;
+  if(x.g<0){ const d = new Date(OGGI); d.setDate(d.getDate()+x.g); return 'In ritardo \u00b7 '+d.getDate()+' '+meseCap(d.getMonth()); }
+  if(x.g===0) return conOra('Oggi');
+  if(x.g===1) return conOra('Domani');
+  const d = new Date(OGGI); d.setDate(d.getDate()+x.g);
+  return conOra(d.getDate()+' '+meseCap(d.getMonth()));
 }
 function quandoScade(g){
   if(g===9999) return {t:'senza data', c:''};
@@ -8182,8 +8312,10 @@ function renderSpazi(){
 
   /* spazi di lavoro */
   const lista = state.hmVista === 'lista';
-  h += '<div class="hm-sez" id="hmSpazi"><h2>I tuoi spazi di lavoro'+svg('right',2.6)+'</h2><span class="spacer"></span>'+
-    (puoCop ? '<button class="hm-b-nuovo solo-stretto" data-action="nuovo-spazio">'+svg('plus',2.2)+'<span class="no-tel">Nuovo spazio</span></button>' : '')+
+  /* v101: il «+» accanto al titolo crea un nuovo spazio, su tutti gli schermi */
+  h += '<div class="hm-sez" id="hmSpazi"><h2>I tuoi spazi di lavoro'+svg('right',2.6)+'</h2>'+
+    (puoCop ? '<button class="hm-piu" data-action="nuovo-spazio" title="Nuovo spazio di lavoro" aria-label="Nuovo spazio di lavoro">'+svg('plus',2.4)+'</button>' : '')+
+    '<span class="spacer"></span>'+
     '<span class="hm-vis"><button class="'+(lista?'':'on')+'" data-action="hm-vista" data-v="griglia" title="Schede" aria-label="Schede">'+svg('grid',2)+'</button>'+
       '<button class="'+(lista?'on':'')+'" data-action="hm-vista" data-v="lista" title="Elenco" aria-label="Elenco">'+svg('list',2)+'</button></span></div>';
   h += '<input type="file" id="hmCopFile" accept="image/*" hidden>';
@@ -8226,37 +8358,75 @@ function renderSpazi(){
     (piccoli.length ? '<div class="hm-mini" aria-label="Spazi piccoli">'+piccoli.map((sp, ix)=>ix < nPiccoli ? spazioMini(sp) : spazioMini(sp).replace('class="hm-mini-c"', 'class="hm-mini-c oltre"')).join('')+'</div>' : '')+
     (tantiSp || (tutti && !lista && elenco.length > MAX_SPAZI_HOME) ? '<button class="hm-altro" data-action="hm-spazi-tutti">'+(tutti ? 'Mostra meno' : 'Mostra altro ('+nascosti+')')+svg('chev',2.4)+'</button>' : '')+'</div>';
 
-  /* le tre cose di oggi */
-  h += '<div class="hm-tre" id="hmTre">';
-  h += '<section class="hm-box"><div class="hm-box-h"><button class="tit" data-action="hm-mie"><h3>Task in scadenza</h3>'+svg('right',2.6)+'</button></div>';
-  h += mie.length ? mie.slice(0,5).map(x=>{ const q = quandoScade(x.g), tono = toniScadenza(x.g);
-    const chi = assDi(x.i).length? assDi(x.i) : [x.s.assegnato].filter(Boolean);
-    const quando = x.g===9999 ? 'senza data' : x.g<0 ? 'In ritardo' : x.g<=1 ? q.t : (()=>{ const d = new Date(OGGI); d.setDate(d.getDate()+x.g); return d.getDate()+' '+meseCap(d.getMonth()); })();
-    return '<div class="hm-t t-'+tono+'" role="button" tabindex="0" data-action="vai-primo" data-pid="'+esc(x.p.id)+'" data-sid="'+esc(x.s.id)+'">'+
-      '<span class="box" role="button" tabindex="0" data-action="check-mia" data-pid="'+esc(x.p.id)+'" data-sid="'+esc(x.s.id)+'" data-i="'+x.ix+'" aria-label="Segna come fatto">'+svg('check',3.2)+'</span>'+
-      '<span class="tx"><b>'+esc(x.i.t)+'</b><span>'+esc(x.p.nome)+' · '+esc(x.s.titolo)+'</span></span>'+
-      '<span class="q">'+quando+'</span>'+
-      '<span class="fl" title="'+(x.p.prio==='alta'?'Priorità alta':'')+'">'+(x.p.prio==='alta' || x.g<=1 ? svg('bandiera',2) : '')+'</span>'+
-      pilaAvatar(chi, 2)+'</div>'; }).join('')
-    : '<div class="hm-vuoto">'+svg('check',2)+'<span>Niente in sospeso per te. Quando ti assegnano qualcosa lo trovi qui.</span></div>';
-  h += '</section>';
-
-  const oggi = impegniDelGiorno(isoDi(OGGI)), poi = oggi.length ? [] : prossimiImpegni(3);
-  const primo = SPZ() || elenco[0];
-  h += '<section class="hm-box"><div class="hm-box-h"><h3>Oggi</h3>'+(primo? '<button class="lnk" data-action="hm-cal" data-id="'+esc(primo.id)+'">Vedi calendario '+svg('right',2.4)+'</button>' : '')+'</div>';
-  const riga = x => { const sp = state.spazi.find(s=>s.id===x.p.spazio);
-    return '<div class="hm-e e-'+tipoImpegno(x)+'" role="button" tabindex="0" data-action="apri" data-id="'+esc(x.p.id)+'">'+
-    '<span class="h">'+esc(x.d ? (()=>{ const d = new Date(x.d+'T12:00:00'); return isNaN(d) ? String(x.d) : d.getDate()+' '+meseCap(d.getMonth()); })() : (x.ora || 'In giornata'))+'</span>'+
-    '<span class="c"><span class="cc"><b>'+esc(x.t||'Impegno')+'</b><span>'+esc(x.p.nome)+(sp? ' · '+esc(sp.nome) : '')+(x.d && x.ora ? ' · '+esc(x.ora) : '')+'</span></span>'+
-      pilaAvatar(x.p.team||[], 2)+'</span></div>'; };
-  h += oggi.length ? '<div class="hm-linea">'+oggi.map(riga).join('')+'</div>'
-    : '<div class="hm-vuoto">'+svg('calendar',2)+'<span>Nessun impegno in calendario oggi.</span></div>'+
-      (poi.length ? '<div class="hm-poi">Prossimi</div><div class="hm-linea">'+poi.map(riga).join('')+'</div>' : '');
-  h += '</section></div>';
+  /* v103: oggi e scadenze in un solo blocco: il calendario di oggi e, lavoro per lavoro, le subtask che scadono */
+  h += '<div class="hm-tre uno" id="hmTre">'+scadenzeHomeHTML(false)+'</div>';
 
   h += cartaInvitoGuida('in-pagina');
   h += '</div></div></div>';
   el('stage').innerHTML = h;
+}
+/* ============ v103: OGGI E SCADENZE (Home) ============
+   Un blocco solo: in alto quello che c'è in calendario oggi, sotto i lavori uno per uno con le subtask che scadono,
+   ordinate per la scadenza vera (giorno e ora della subtask, poi della task). «Tutti i progetti» (di base): le scadenze
+   di tutti, in ritardo e nei prossimi 14 giorni; «Le mie»: solo le mie, anche senza data. */
+var hmScadAperti = new Set(), hmScadTuttiG = false;
+function vistaScadHome(){ try{ return localStorage.getItem('foss_hm_scad') === 'mie' ? 'mie' : 'tutti'; }catch(e){ return 'tutti'; } }
+function rigaScadHome(x){
+  const tono = toniScadenza(x.g), chi = assDi(x.i).length ? assDi(x.i) : [x.s.assegnato].filter(Boolean), chiuso = isLock(x.p);
+  return '<div class="hm-t t-'+tono+'" role="button" tabindex="0" data-action="vai-primo" data-pid="'+esc(x.p.id)+'" data-sid="'+esc(x.s.id)+'">'+
+    (chiuso ? '<span class="box chiuso" title="Lavoro bloccato">'+svg('lock',2.4)+'</span>'
+      : '<span class="box" role="button" tabindex="0" data-action="check-mia" data-pid="'+esc(x.p.id)+'" data-sid="'+esc(x.s.id)+'" data-i="'+x.ix+'" aria-label="Segna come fatta">'+svg('check',3.2)+'</span>')+
+    '<span class="tx"><b>'+esc(x.i.t)+'</b><span>'+esc(x.s.titolo)+'</span></span>'+
+    '<span class="q'+(x.propria ? '' : ' consegna')+'">'+esc(x.propria ? quandoVoce(x) : 'Senza data')+'</span>'+
+    pilaAvatar(chi, 2)+'</div>';
+}
+function scadenzeHomeHTML(tel){
+  const tutti = vistaScadHome() !== 'mie';
+  let voci = vociInScadenza(tutti);
+  if(tutti) voci = voci.filter(x=>x.g <= 14);
+  const gruppi = [], per = new Map();
+  voci.forEach(x=>{ let g = per.get(x.p.id); if(!g){ g = {p:x.p, voci:[]}; per.set(x.p.id, g); gruppi.push(g); } g.voci.push(x); });
+  const nRit = voci.filter(x=>x.propria && x.g<0).length, nOggi = voci.filter(x=>x.propria && x.g===0).length;
+  const oggi = impegniDelGiorno(isoDi(OGGI)), poi = oggi.length ? [] : prossimiImpegni(3);
+  const primo = SPZ() || spaziVisibili()[0];
+  let h = '<section class="hm-box hm-scad'+(tel?' tel':'')+'">'+
+    '<div class="hm-box-h"><button class="tit" data-action="'+(tel?'tab-tel" data-k="mie':'hm-mie')+'"><h3>Oggi e scadenze</h3>'+svg('right',2.6)+'</button>'+
+      (nRit || nOggi ? '<span class="hm-scad-n">'+(nRit ? '<b class="r">'+nRit+' in ritardo</b>' : '')+(nOggi ? '<b class="o">'+nOggi+' oggi</b>' : '')+'</span>' : '')+
+      '<span class="spacer"></span>'+
+      '<div class="seg hm-scad-seg" role="group" aria-label="Di chi">'+
+        '<button class="'+(tutti?'on':'')+'" data-action="hm-scad-vista" data-k="tutti" aria-pressed="'+tutti+'">Tutti i progetti</button>'+
+        '<button class="'+(tutti?'':'on')+'" data-action="hm-scad-vista" data-k="mie" aria-pressed="'+!tutti+'">Le mie</button></div>'+
+      (primo && !tel ? '<button class="lnk" data-action="hm-cal" data-id="'+esc(primo.id)+'">Calendario '+svg('right',2.4)+'</button>' : '')+'</div>';
+  /* il calendario di oggi */
+  const riga = x => { const sp = state.spazi.find(z=>z.id===x.p.spazio);
+    return '<div class="hm-e e-'+tipoImpegno(x)+'" role="button" tabindex="0" data-action="apri" data-id="'+esc(x.p.id)+'">'+
+    '<span class="h">'+esc(x.d ? (()=>{ const d = new Date(x.d+'T12:00:00'); return isNaN(d) ? String(x.d) : d.getDate()+' '+meseCap(d.getMonth()); })() : (x.ora || 'Oggi'))+'</span>'+
+    '<span class="c"><span class="cc"><b>'+esc(x.t||'Impegno')+'</b><span>'+esc(x.p.nome)+(sp? ' · '+esc(sp.nome) : '')+(x.d && x.ora ? ' · '+esc(x.ora) : '')+'</span></span>'+
+      pilaAvatar(x.p.team||[], 2)+'</span></div>'; };
+  h += '<div class="hm-scad-cal"><div class="hm-scad-et">'+svg('calendar',2)+'In calendario oggi</div>'+
+    (oggi.length ? '<div class="hm-linea">'+oggi.map(riga).join('')+'</div>'
+      : '<div class="hm-vuoto pic">Niente in calendario oggi.</div>'+(poi.length ? '<div class="hm-poi">Prossimi</div><div class="hm-linea">'+poi.map(riga).join('')+'</div>' : ''))+'</div>';
+  /* lavoro per lavoro */
+  const maxG = hmScadTuttiG ? gruppi.length : (tel ? 4 : 6), maxV = tel ? 3 : 4;
+  if(gruppi.length){
+    h += '<div class="hm-scad-g">'+gruppi.slice(0, maxG).map(g=>{
+      const sp = state.spazi.find(z=>z.id===g.p.spazio), aperto = hmScadAperti.has(g.p.id), vis = aperto ? g.voci : g.voci.slice(0, maxV);
+      const gc = giorniA(g.p.consegna), qc = gc==null ? null : quandoScade(gc);
+      return '<div class="hm-pg">'+
+        '<div class="hm-pg-h" role="button" tabindex="0" data-action="apri" data-id="'+esc(g.p.id)+'" title="Apri il lavoro">'+
+          '<span class="dot" style="--c:'+coloreOk(sp && sp.col, '#FFAD01')+'"></span>'+
+          '<span class="nm"><b>'+esc(g.p.nome)+'</b>'+(sp ? '<span>'+esc(sp.nome)+'</span>' : '')+'</span>'+
+          (qc ? '<span class="cons'+(gc<=1 ? ' urg' : '')+'">Consegna '+esc(gc<0 ? 'scaduta' : qc.t.toLowerCase())+'</span>' : '')+
+          '<span class="n">'+g.voci.length+'</span></div>'+
+        vis.map(rigaScadHome).join('')+
+        (g.voci.length > vis.length ? '<button class="hm-pg-piu" data-action="hm-scad-piu" data-id="'+esc(g.p.id)+'">Altre '+(g.voci.length - vis.length)+svg('chev',2.4)+'</button>'
+          : aperto && g.voci.length > maxV ? '<button class="hm-pg-piu" data-action="hm-scad-piu" data-id="'+esc(g.p.id)+'">Mostra meno</button>' : '')+
+        '</div>'; }).join('')+'</div>';
+    if(gruppi.length > (tel ? 4 : 6)) h += '<button class="hm-altro" data-action="hm-scad-tutti">'+(hmScadTuttiG ? 'Mostra meno' : 'Tutti i lavori ('+gruppi.length+')')+svg('chev',2.4)+'</button>';
+  } else {
+    h += '<div class="hm-vuoto">'+svg('check',2)+'<span>'+(tutti ? 'Nessuna scadenza nei prossimi 14 giorni, su nessun lavoro.' : 'Niente in sospeso per te.')+'</span></div>';
+  }
+  return h + '</section>';
 }
 /* ============ LA HOME DEL TELEFONO (v61) ============
    Pulita, in quest'ordine: chi sei e che giorno e', quattro numeri, i tuoi spazi
@@ -8285,7 +8455,7 @@ function renderHomeTelefono(){
   /* v97: i piccoli stanno sotto, come icone; i grandi restano le schede */
   const grandiT = elenco.filter(sp=>!spazioPiccolo(sp.id)), piccoliT = elenco.filter(sp=>spazioPiccolo(sp.id));
   const tutti = !!state.hmSpaziTutti, vis = tutti ? grandiT : grandiT.slice(0, 4);
-  h += '<div class="ht-sez"><h2>I tuoi spazi</h2>'+(grandiT.length > 4 ? '<button class="ht-tutti" data-action="hm-spazi-tutti">'+(tutti?'Mostra meno':'Vedi tutti')+svg('right',2.4)+'</button>' : '')+'</div>';
+  h += '<div class="ht-sez"><h2>I tuoi spazi</h2>'+(puo('spazi') && !state.ospite ? '<button class="hm-piu" data-action="nuovo-spazio" title="Nuovo spazio di lavoro" aria-label="Nuovo spazio di lavoro">'+svg('plus',2.4)+'</button><span class="spacer"></span>' : '')+(grandiT.length > 4 ? '<button class="ht-tutti" data-action="hm-spazi-tutti">'+(tutti?'Mostra meno':'Vedi tutti')+svg('right',2.4)+'</button>' : '')+'</div>';
   h += '<input type="file" id="hmCopFile" accept="image/*" hidden>';
   h += '<div class="ht-spazi">'+vis.map(sp=>{
     let tot = 0, fatte = 0;
@@ -8301,17 +8471,7 @@ function renderHomeTelefono(){
   }).join('')+(!elenco.length ? '<div class="hm-vuoto">'+svg('grid',2)+'<span>Ancora nessuno spazio: tocca + per crearne uno.</span></div>' : '')+'</div>';
   if(piccoliT.length) h += '<div class="hm-mini tel">'+piccoliT.map(sp=>spazioMini(sp, true)).join('')+'</div>';
 
-  h += '<div class="ht-sez"><h2>Task in scadenza</h2><button class="ht-tutti" data-action="tab-tel" data-k="mie">Vedi tutti'+svg('right',2.4)+'</button></div>';
-  h += '<div class="ht-task">'+(mie.length ? mie.slice(0,4).map(x=>{
-    const q = quandoScade(x.g), urg = x.g!==9999 && x.g<=2;
-    const chi = assDi(x.i).length? assDi(x.i) : [x.s.assegnato].filter(Boolean);
-    const quando = x.g===9999 ? '' : x.g<0 ? 'In ritardo' : q.t;
-    return '<div class="ht-t'+(urg?' urg':'')+'" role="button" tabindex="0" data-action="vai-primo" data-pid="'+esc(x.p.id)+'" data-sid="'+esc(x.s.id)+'">'+
-      '<span class="box" role="button" tabindex="0" data-action="check-mia" data-pid="'+esc(x.p.id)+'" data-sid="'+esc(x.s.id)+'" data-i="'+x.ix+'" aria-label="Segna come fatto">'+svg('check',3.2)+'</span>'+
-      '<span class="tx"><b>'+esc(x.i.t)+'</b><span>'+esc(x.p.nome)+'</span></span>'+
-      (quando? '<span class="q">'+esc(quando)+'</span>' : '')+
-      (chi.length? '<span class="chi">'+av(U(chi[0]),'sm')+'</span>' : '')+'</div>';
-  }).join('') : '<div class="hm-vuoto">'+svg('check',2)+'<span>Niente in scadenza per te.</span></div>')+'</div>';
+  h += '<div class="ht-scad">'+scadenzeHomeHTML(true)+'</div>';
   h += '</div></div>';
   el('stage').innerHTML = h;
 }
@@ -10098,7 +10258,9 @@ function riga(t,d,k,on){
    se invece si muove il dito, la scheda si trascina. Come le icone
    del telefono. */
 const ZONE_MENU = '.tile,.spazio,.postit,.bacheca,.ev,.day,.chk,.sub,.rg,.luogo,.mie-r,.mie-h,.step,.proj-head,.rail-sec,.cm-msg';
-const ZONE_SPOSTA = '.tile,.spazio,.rg';
+const ZONE_SPOSTA = '.tile,.spazio,.rg,.sub.trasc,.chk.trasc';
+/* v104: task e subtask si spostano in su e in giu' nella loro lista */
+const IN_LISTA = '.sub.trasc,.chk.trasc';
 const ATTESA_PRESA = 520;
 
 let presa = null;        // {el, x, y, spostabile, armato, trascina, sc, top}
@@ -10177,7 +10339,9 @@ function fermaPresa(){
 /* Le tre fasi della presa, uguali per il dito e per il mouse. */
 function iniziaPresa(target, x, y, tipo){
   if(target.closest('input,textarea,select,[contenteditable="true"],.ctx,.modale,.wz')) return;
-  const spost = target.closest(ZONE_SPOSTA);
+  let spost = target.closest(ZONE_SPOSTA);
+  /* una task si prende dalla sua riga, non dalla descrizione o dalle subtask aperte */
+  if(spost && spost.matches('.sub') && !target.closest('.sub-h')) spost = null;
   const menu  = target.closest(ZONE_MENU);
   const z = spost || menu;
   if(!z) return;
@@ -10231,9 +10395,30 @@ function aggiornaPresa(){
     else if(x < r.left + 60) fila.scrollLeft = prima - 14;
     presa.x0 -= (fila.scrollLeft - prima);
   }
+  if(presa.el.matches(IN_LISTA)){ muoviInLista(presa.el, y); return; }
   presa.el.style.transform = 'translate('+(x - presa.x0)+'px,'+(y - presa.y0)+'px) scale(1.03)';
   const sotto = vicinoA(x, y, presa.el);
   if(sotto) scambia(presa.el, sotto, x, y);
+}
+/* v104: in una lista (task, subtask) la riga va solo in su e in giu', e cambia posto quando il dito
+   supera la meta' della vicina: cosi' una task aperta, alta, non rimbalza avanti e indietro */
+function muoviInLista(el, y){
+  const tipo = el.classList.contains('sub') ? 'sub' : 'chk';
+  const sorella = n => n && n.classList.contains(tipo) && n.matches(IN_LISTA);
+  const prima = () => { let n = el.previousElementSibling; while(n && !sorella(n)) n = n.previousElementSibling; return n; };
+  const dopo = () => { let n = el.nextElementSibling; while(n && !sorella(n)) n = n.nextElementSibling; return n; };
+  const meta = n => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
+  el.style.transform = '';
+  const top0 = el.getBoundingClientRect().top;
+  for(let k = 0; k < 60; k++){
+    const su = prima(), giu = dopo();
+    if(giu && y > meta(giu)){ giu.after(el); continue; }
+    if(su && y < meta(su)){ su.before(el); continue; }
+    break;
+  }
+  /* la riga e' finita piu' su o piu' giu': sposto il riferimento di altrettanto, cosi' resta sotto il dito */
+  presa.y0 += el.getBoundingClientRect().top - top0;
+  el.style.transform = 'translateY('+(y - presa.y0)+'px)';
 }
 
 function rilasciaPresa(x, y){
@@ -10332,6 +10517,7 @@ function scambia(el, sotto, x, y){
 function salvaOrdine(el){
   const genitore = el.parentElement;
   const ids = [...genitore.children].filter(n=>n.matches(ZONE_SPOSTA)).map(n=>n.dataset.id);
+  if(el.matches(IN_LISTA)){ salvaOrdineLista(el); return; }
   if(el.matches('.spazio')){
     snap('Ordine degli spazi');
     const mappa = {}; state.spazi.forEach(sp=>mappa[sp.id]=sp);
@@ -10350,6 +10536,36 @@ function salvaOrdine(el){
     state.ordina = 'manuale';
     azione('Progetti rimessi in ordine');
     toast('Spostato. L\'ordine ora \u00e8 il tuo.','ok','Ordine cambiato');
+  }
+  render();
+}
+
+/* v104: il nuovo ordine di task o subtask nei dati del lavoro */
+function salvaOrdineLista(el){
+  const p = PROJ();
+  if(!p || bloccato(p) || state.ospite || !puo('modifica')){ render(); return; }
+  if(el.matches('.sub')){
+    const ids = [...el.parentElement.children].filter(n=>n.matches('.sub[data-sid]')).map(n=>n.dataset.sid);
+    const nuovi = ids.map(id=>p.subs.find(s=>s.id===id)).filter(Boolean);
+    const vecchi = p.subs.filter(s=>ids.indexOf(s.id) >= 0);
+    if(nuovi.length !== vecchi.length || nuovi.every((s,k)=>s===vecchi[k])){ render(); return; }
+    snap('Ordine delle task');
+    /* le task di questa fase riprendono i posti che avevano, nel nuovo ordine; le altre fasi restano com'erano */
+    let k = 0;
+    p.subs = p.subs.map(s=>ids.indexOf(s.id) >= 0 ? nuovi[k++] : s);
+    azione('Task rimesse in ordine — '+esc(p.nome));
+  } else {
+    const s = p.subs.find(x=>x.id===el.dataset.id);
+    if(!s){ render(); return; }
+    const ord = [...el.parentElement.children].filter(n=>n.matches('.chk[data-i]') && n.dataset.id===s.id).map(n=>+n.dataset.i);
+    if(ord.length !== s.items.length || ord.every((v,k)=>v===k)){ render(); return; }
+    snap('Ordine delle subtask');
+    /* le checklist aperte seguono la loro subtask */
+    const aperte = ord.map(i=>listeAperte.has(s.id+'|'+i));
+    s.items.forEach((_,i)=>listeAperte.delete(s.id+'|'+i));
+    s.items = ord.map(i=>s.items[i]);
+    aperte.forEach((a,i)=>{ if(a) listeAperte.add(s.id+'|'+i); });
+    azione('Subtask rimesse in ordine in <b>'+esc(s.titolo)+'</b>');
   }
   render();
 }
@@ -10768,6 +10984,7 @@ function render(){
   OGGI = mezzanotte();
   vistaValida();
   if(state.schermo==='gate'){ renderGate(); }
+  else if(eMini()){ renderMini(); }                        // v102: FOSS mini (Rabbit R1)
   else if(state.schermo==='spazi'){ renderSpazi(); }
   else if(state.schermo==='home'){ renderHome(); }
   else if(state.schermo==='profilo'){ renderProfilo(); }
@@ -10792,6 +11009,125 @@ function render(){
   save();
 }
 let ultimoPosto = '';
+
+/* ============ v102: FOSS MINI — Rabbit R1 e schermi piccolissimi ============
+   L'app Android del Rabbit R1 apre FOSS con «FOSSmini» nel nome del browser (anche ?mini=1; ?mini=0 lo toglie).
+   Stessi dati, stesse azioni e stessi permessi di FOSS: cambiano solo le schermate, piccole e una alla volta:
+   Home (le tue task e gli spazi), uno spazio (i suoi lavori), un lavoro (le task della fase, con le subtask da spuntare),
+   Le mie task, Avvisi. Sotto quattro tasti: Home, Task, Avvisi, Chat (la chat si apre da sola, a tutto schermo).
+   Il tasto Indietro del telefono torna alla schermata di prima (history.pushState). */
+var miniSi, mv = {s:'home'};
+function eMini(){
+  if(miniSi === undefined){
+    let q = null;
+    try{ const m = /[?&]mini=([01])\b/.exec(location.search); if(m){ q = m[1]==='1'; localStorage.setItem('foss_mini', q ? '1' : '0'); } }catch(e){}
+    let ls = false; try{ ls = localStorage.getItem('foss_mini') === '1'; }catch(e){}
+    miniSi = q !== null ? q : (/FOSSmini/.test(navigator.userAgent) || ls);
+    if(miniSi){ document.documentElement.classList.add('mini'); try{ history.replaceState({mini:mv}, ''); }catch(e){} }
+  }
+  return miniSi;
+}
+function miniVai(nuovo){
+  mv = nuovo; try{ history.pushState({mini:nuovo}, ''); }catch(e){}
+  render(); const sc = document.querySelector('.mn-corpo'); if(sc) sc.scrollTop = 0;
+}
+window.addEventListener('popstate', e=>{
+  if(!eMini()) return;
+  mv = (e.state && e.state.mini) || {s:'home'};
+  chiudiModale(); chiudiCtx(); render();
+});
+function miniTesta(titolo, sotto, indietro){
+  return '<header class="mn-testa">'+(indietro ? '<button class="mn-ind" data-action="mini-indietro" aria-label="Indietro">'+svg('left',2.6)+'</button>' : '<span class="mark mn-logo"></span>')+
+    '<div class="mn-tt"><b>'+esc(titolo)+'</b>'+(sotto ? '<span>'+esc(sotto)+'</span>' : '')+'</div></header>';
+}
+function miniRigaMia(x){
+  const q = quandoScade(x.g), quando = x.g===9999 ? '' : x.g<0 ? 'In ritardo' : q.t;
+  return '<div class="mn-r'+(x.i.done?' fatta':'')+'" role="button" tabindex="0" data-action="mini-vai" data-s="lavoro" data-id="'+esc(x.p.id)+'" data-t="'+esc(x.s.id)+'">'+
+    '<span class="mn-box" role="button" tabindex="0" data-action="check-mia" data-pid="'+esc(x.p.id)+'" data-sid="'+esc(x.s.id)+'" data-i="'+x.ix+'" aria-label="Segna come fatta">'+svg('check',3.4)+'</span>'+
+    '<span class="mn-tx"><b>'+esc(x.i.t)+'</b><span>'+esc(x.p.nome)+'</span></span>'+
+    (quando ? '<em class="mn-q'+(x.g<=0 ? ' rosso' : x.g===1 ? ' giallo' : '')+'">'+esc(quando)+'</em>' : '')+'</div>';
+}
+function miniVuoto(ic, t){ return '<div class="mn-vuoto">'+svg(ic,2)+'<span>'+t+'</span></div>'; }
+function miniHome(){
+  const nome = String((state.me && state.me.nome) || nomeVisibile()).trim().split(' ')[0];
+  const d = new Date(), mie = vociInScadenza(), sp = spaziVisibili();
+  let h = miniTesta(saluto()+', '+nome, ['dom','lun','mar','mer','gio','ven','sab'][d.getDay()]+' '+d.getDate()+' '+MESI_BREVI[d.getMonth()]);
+  h += '<div class="mn-corpo">';
+  h += '<div class="mn-sez"><span>Da fare per te</span>'+(mie.length > 4 ? '<button data-action="mini-vai" data-s="mie">Tutte '+mie.length+'</button>' : '')+'</div>';
+  h += mie.length ? mie.slice(0,4).map(miniRigaMia).join('') : miniVuoto('check', 'Niente da fare per te.');
+  h += '<div class="mn-sez"><span>Spazi</span></div>';
+  h += sp.length ? sp.map(x=>{
+    const ps = progettiDi(x.id).filter(p=>!p.completato), col = coloreOk(x.col, '#FFAD01');
+    return '<div class="mn-r" role="button" tabindex="0" data-action="mini-vai" data-s="spazio" data-id="'+esc(x.id)+'">'+
+      '<span class="mn-ic" style="--c:'+col+'">'+svg(x.icona||'grid',2)+'</span>'+
+      '<span class="mn-tx"><b>'+esc(x.nome)+'</b><span>'+(ps.length ? ps.length+(ps.length===1?' lavoro aperto':' lavori aperti') : 'nessun lavoro aperto')+'</span></span>'+
+      '<span class="mn-fr">'+svg('right',2.4)+'</span></div>'; }).join('') : miniVuoto('grid', 'Ancora nessuno spazio.');
+  return h + '</div>';
+}
+function miniSpazio(id){
+  const sp = state.spazi.find(x=>x.id===id);
+  if(!sp){ mv = {s:'home'}; return miniHome(); }
+  const ps = progettiDi(id).sort((a,b)=>(a.completato?1:0)-(b.completato?1:0));
+  let h = miniTesta(sp.nome, ps.length+(ps.length===1?' lavoro':' lavori'), true) + '<div class="mn-corpo">';
+  h += ps.length ? ps.map(p=>{
+    const g = giorniA(p.consegna), q = g==null ? null : quandoScade(g), pc = prog(p);
+    return '<div class="mn-r mn-lav'+(p.completato?' fatta':'')+'" role="button" tabindex="0" data-action="mini-vai" data-s="lavoro" data-id="'+esc(p.id)+'">'+
+      '<span class="mn-tx"><b>'+esc(p.nome)+'</b><span>'+esc(p.completato ? 'Consegnato' : (FZ(p)[p.fase]||{}).nome || '')+(p.cliente ? ' · '+esc(p.cliente) : '')+'</span>'+
+        '<i class="mn-pb"><i style="width:'+pc+'%"></i></i></span>'+
+      (q && !p.completato ? '<em class="mn-q'+(g<=0?' rosso':g===1?' giallo':'')+'">'+esc(g<0 ? 'Scaduto' : q.t)+'</em>' : '')+'</div>'; }).join('')
+    : miniVuoto('grid', 'Nessun lavoro in questo spazio.');
+  return h + '</div>';
+}
+function miniLavoro(id){
+  const p = state.progetti.find(x=>x.id===id);
+  if(!p || !vedeProgetto(p)){ mv = {s:'home'}; return miniHome(); }
+  state.progettoId = p.id;                    // le azioni (spunta, permessi, blocco) lavorano su questo lavoro
+  const fasi = FZ(p), tutte = !!mv.tutte;
+  const subs = p.subs.filter(s=>tutte || s.fase===p.fase);
+  const st = p.completato ? 'Consegnato' : isLock(p) ? 'Bloccato' : (fasi[p.fase]||{}).nome || '';
+  let h = miniTesta(p.nome, st+' · '+prog(p, tutte ? null : p.fase)+'%', true) + '<div class="mn-corpo">';
+  h += '<div class="mn-fasi" role="group" aria-label="Quali task">'+
+    '<button class="'+(tutte?'':'on')+'" data-action="mini-fasi" data-k="0">'+esc((fasi[p.fase]||{}).nome || 'Fase')+'</button>'+
+    '<button class="'+(tutte?'on':'')+'" data-action="mini-fasi" data-k="1">Tutte</button></div>';
+  h += subs.length ? subs.map(s=>{
+    const it = s.items||[], f = it.filter(i=>i.done).length, aperta = mv.t===s.id, stt = statoTask(s);
+    let r = '<div class="mn-task'+(aperta?' aperta':'')+'">'+
+      '<div class="mn-r" role="button" tabindex="0" data-action="mini-task" data-t="'+esc(s.id)+'" aria-expanded="'+aperta+'">'+
+        '<span class="mn-st st-'+stt+'"></span>'+
+        '<span class="mn-tx"><b>'+esc(s.titolo)+'</b>'+(tutte ? '<span>'+esc((fasi[s.fase]||{}).nome||'')+'</span>' : '')+'</span>'+
+        '<em class="mn-n">'+f+'/'+it.length+'</em><span class="mn-fr">'+svg(aperta?'chev':'right',2.4)+'</span></div>';
+    if(aperta) r += '<div class="mn-voci">'+(it.length ? it.map((i, ix)=>{
+      const d = i.d ? dataVoce(i) : '';
+      return '<div class="mn-r mn-v'+(i.done?' fatta':'')+'">'+
+        '<span class="mn-box" role="button" tabindex="0" data-action="check" data-id="'+esc(s.id)+'" data-i="'+ix+'" aria-label="'+(i.done?'Riapri':'Segna come fatta')+'">'+svg('check',3.4)+'</span>'+
+        '<span class="mn-tx"><b>'+esc(i.t)+'</b>'+(d ? '<span>'+esc(d)+'</span>' : '')+'</span></div>'; }).join('')
+      : '<div class="mn-vuoto pic">Nessuna subtask.</div>')+'</div>';
+    return r + '</div>'; }).join('') : miniVuoto('check', tutte ? 'Nessuna task.' : 'Nessuna task in questa fase.');
+  return h + '</div>';
+}
+function miniMie(){
+  const mie = vociInScadenza();
+  return miniTesta('Le mie task', mie.length ? mie.length+' da fare' : '', true) + '<div class="mn-corpo">'+
+    (mie.length ? mie.slice(0,60).map(miniRigaMia).join('') : miniVuoto('check', 'Niente da fare per te.'))+'</div>';
+}
+function miniAvvisi(){
+  const ns = state.notifiche || [], nuove = ns.filter(n=>n.nuova).length;
+  return miniTesta('Avvisi', nuove ? nuove+(nuove===1?' nuovo':' nuovi') : '', true) + '<div class="mn-corpo">'+
+    (nuove ? '<div class="mn-sez"><span></span><button data-action="read-all">Segna tutti letti</button></div>' : '')+
+    (ns.length ? ns.slice(0,50).map(n=>'<div class="mn-r mn-av'+(n.nuova?' nuovo':'')+'" role="button" tabindex="0" data-action="mini-avviso" data-id="'+esc(n.id)+'">'+
+      '<span class="mn-ic">'+svg(I[n.ic]?n.ic:'spark',2)+'</span><span class="mn-tx"><b class="mn-ntx">'+sicuro(n.tx)+'</b><span>'+esc(n.ts||'')+'</span></span></div>').join('')
+      : miniVuoto('bell', 'Nessun avviso.'))+'</div>';
+}
+function miniBarra(){
+  const nuove = (state.notifiche||[]).filter(n=>n.nuova).length, ch = chatNonLette || 0;
+  const b = (k, ic, l, n, a) => '<button class="'+(mv.s===k?'on':'')+'" data-action="'+(a||'mini-vai')+'" data-s="'+k+'" aria-label="'+l+'">'+svg(ic,2.2)+'<span>'+l+'</span>'+
+    (n ? '<i class="mn-bd">'+(n>9?'9+':n)+'</i>' : '')+'</button>';
+  return '<nav class="mn-barra" aria-label="Sezioni">'+b('home','casa','Home')+b('mie','check','Task')+b('avvisi','bell','Avvisi',nuove)+b('chat','chat','Chat',ch,'mini-chat')+'</nav>';
+}
+function renderMini(){
+  const corpo = mv.s==='spazio' ? miniSpazio(mv.id) : mv.s==='lavoro' ? miniLavoro(mv.id) : mv.s==='mie' ? miniMie() : mv.s==='avvisi' ? miniAvvisi() : miniHome();
+  el('stage').innerHTML = '<div class="mn">'+corpo+miniBarra()+'</div>';
+}
 
 /* ============ GATE / UTENTI ============ */
 function renderGate(){
@@ -10834,9 +11170,9 @@ function renderGate(){
     '<button class="btn primary" data-action="'+(reg?'crea-account':'login')+'" id="gateBtn">'+(reg?'Crea il profilo':'Entra')+'</button>'+
     '<div class="switch">'+(reg
       ? 'Hai gi\u00e0 un account? <button data-action="modo-login">Accedi</button>'
-      : 'Non hai un account? <button data-action="modo-registra">Registrati</button>'+
-        '<div style="margin-top:7px">Password dimenticata? <button data-action="pw-dimenticata">Fatti mandare il link</button></div>')+
-      (reg ? '' : '<div style="margin-top:7px">Ti hanno invitato? <button data-action="modo-invito">Registrati con la tua email</button></div>')+'</div>'+
+      : 'Password dimenticata? <button data-action="pw-dimenticata">Fatti mandare il link</button>'+
+        '<div style="margin-top:7px">Ti hanno invitato? <button data-action="modo-invito">Registrati con l\u2019email dell\u2019invito</button></div>'+
+        '<div class="gate-solo-invito">FOSS \u00e8 solo su invito: chiedi a chi ti vuole nel team di invitarti.</div>')+'</div>'+
     '<div class="gate-legal">'+(reg ? 'Creando il profilo accetti i <a href="termini.html" target="_blank" rel="noopener">Termini</a> e confermi di aver letto l’<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a>.'
       : '<a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="termini.html" target="_blank" rel="noopener">Termini</a>')+'</div>'+
   '</div></div>';
@@ -12128,7 +12464,7 @@ function cartaModelli(){
    Come si fa tutto, capitolo per capitolo: dai primi passi alle cose per chi
    organizza un team. Si cerca per parola (anche senza accenti); in fondo c'e'
    il tasto per segnalare quello che manca o non funziona. */
-const VERSIONE = 'v100';
+const VERSIONE = 'v105';
 const LIVELLI_GUIDA = {base:'Per cominciare', medio:'Tutti i giorni', esperto:'Per chi organizza', aiuto:'Se qualcosa non va'};
 const GUIDA = [
 {id:'primi-passi', liv:'base', ic:'spark', t:'Primi passi', s:'Cos’è FOSS e come ci si muove', v:[
@@ -12175,7 +12511,7 @@ const GUIDA = [
 ]},
 {id:'task', liv:'base', ic:'check', t:'Task, subtask e checklist', s:'Le cose da fare, spuntate una a una', v:[
   ['Le righe delle subtask', 'Ogni subtask è una riga: la casella per spuntarla, chi la fa, la scadenza e i tre puntini con tutte le azioni. Tocca la <b>data</b> per sceglierla dal calendario (in rosso se è oggi o già passata, in giallo se è domani). Per aggiungerne una scrivi nel campo <b>Aggiungi una subtask…</b> in fondo alla task e premi Invio.'],
-  ['Task e subtask', 'Le <b>task</b> sono i blocchi di lavoro di una fase (per esempio «Sopralluogo»). Dentro ci sono le <b>subtask</b>, le singole cose da fare: le spunti toccando il quadratino. La barra accanto alla task mostra a che punto sei.'],
+  ['Task e subtask', 'Le <b>task</b> sono i blocchi di lavoro di una fase (per esempio «Sopralluogo»). Dentro ci sono le <b>subtask</b>, le singole cose da fare: le spunti toccando il quadratino. La barra accanto alla task mostra a che punto sei. Per cambiare l’ordine tieni premuta una task o una subtask e trascinala in su o in giù.'],
   ['Aggiungere una task', 'Nella fase in cui sei premi <b>Nuova task</b>, in alto a destra dell’elenco.'],
   ['Aggiungere una subtask', 'Tasto destro sulla task (sul telefono tienila premuta) → <b>Aggiungi subtask</b>. Su una subtask che c’è già, <b>Aggiungi subtask sotto</b> la mette subito dopo.'],
   ['Le checklist', 'Una subtask può avere una lista di voci: l’attrezzatura, i documenti da chiedere… Tasto destro sulla subtask → <b>Aggiungi una checklist</b>, poi scrivi le voci. Quando le spunti tutte, la subtask si chiude da sola.'],
@@ -12262,7 +12598,7 @@ const GUIDA = [
 {id:'trucchi', liv:'esperto', ic:'spark', t:'Scorciatoie e trucchi', s:'Fare prima le cose di tutti i giorni', v:[
   ['Il tasto destro', 'Quasi tutto ha un menu: tessere, spazi, task, subtask, campi, date, note, fasi, commenti. Con il mouse è il tasto destro; con il dito o la Apple Pencil tieni premuto mezzo secondo e lascia.'],
   ['Niente matite', 'Per cambiare qualcosa non servono matite: tasto destro (o tieni premuto) e scegli Modifica, Rinomina o Elimina. Sui campi della scheda e della fase, tenendo premuto, una banda gialla si riempie e quando arriva in fondo si apre direttamente la modifica.'],
-  ['Trascinare', 'Tieni premuta una tessera o uno spazio e muovi il dito: lo sposti e gli altri si fanno da parte. Col mouse, le schede degli spazi nella Home si trascinano subito, senza aspettare.'],
+  ['Trascinare', 'Tieni premuta una tessera o uno spazio e muovi il dito: lo sposti e gli altri si fanno da parte. Col mouse, le schede degli spazi nella Home si trascinano subito, senza aspettare. Allo stesso modo, in un lavoro, tieni premuta una task (sulla sua riga) o una subtask e trascinala sopra o sotto le altre.'],
   ['Tastiera', '<b>Ctrl+Z</b> annulla, <b>Esc</b> chiude menu e finestre, <b>Invio</b> manda un messaggio, <b>Maiusc+Invio</b> va a capo.'],
   ['Temi', 'Profilo → <b>Tema dell’interfaccia</b>: diversi temi di colore e la modalità chiara, che cambi al volo anche dal sole e dalla luna in alto.'],
   ['Nascondere i riquadri di benvenuto', 'Hanno una <b>×</b>: li nasconde fino al prossimo accesso.']
@@ -13891,6 +14227,23 @@ document.addEventListener('click', function(e){
   switch(a){
     case 'lock': modaleLock(t.dataset.pid || (p&&p.id)); break;
 
+    /* ---- v102: FOSS mini ---- */
+    case 'mini-vai':{
+      const n = {s: t.dataset.s || 'home'}; if(t.dataset.id) n.id = t.dataset.id; if(t.dataset.t) n.t = t.dataset.t;
+      if(n.s === mv.s && n.id === mv.id && !n.t && n.s !== 'lavoro'){ const sc = document.querySelector('.mn-corpo'); if(sc) sc.scrollTo({top:0, behavior:'smooth'}); break; }
+      miniVai(n); break; }
+    case 'mini-indietro': if(history.state && history.state.mini && history.length > 1) history.back(); else miniVai({s:'home'}); break;
+    case 'mini-task': mv = Object.assign({}, mv, {t: mv.t===t.dataset.t ? null : t.dataset.t}); try{ history.replaceState({mini:mv}, ''); }catch(e){} render(); break;
+    case 'mini-fasi': mv = Object.assign({}, mv, {tutte: t.dataset.k==='1'}); try{ history.replaceState({mini:mv}, ''); }catch(e){} render(); break;
+    case 'mini-avviso':{
+      const n = (state.notifiche||[]).find(x=>x.id===t.dataset.id); if(!n) break;
+      n.nuova = false; if(n.db && typeof segnaLetteCloud === 'function') segnaLetteCloud([n.db]);
+      const pr = n.p && state.progetti.find(x=>x.id===n.p);
+      const d = n.dati || {};
+      if(pr && vedeProgetto(pr)) miniVai({s:'lavoro', id:pr.id, t: d.task || null, tutte: true}); else render();
+      break; }
+    case 'mini-chat': try{ localStorage.setItem('foss_chat_vista', '1'); }catch(e){} location.href = 'chat.html'; break;
+
     /* ---- spazi di lavoro ---- */
     case 'spazi':
       state.schermo='spazi'; state.progettoId=null; state.showFeed=false; render(); break;
@@ -14668,19 +15021,26 @@ document.addEventListener('click', function(e){
       logga(p, esc(s.titolo)+': '+STATI_TASK[k].toLowerCase(), k==='fatta');
       azione('<b>'+esc(s.titolo)+'</b>: '+STATI_TASK[k]+' — '+esc(p.nome));
       render(); toast(s.titolo+': '+STATI_TASK[k].toLowerCase()+'.', 'ok', 'Stato', {l:'Annulla', f:annulla}); break; }
+    /* la priorità di una task, o di una subtask quando c'è data-i (v101) */
     case 'prio-task':{
       const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
-      const r = t.getBoundingClientRect(), dd = D({id:s.id});
-      apriCtx(r.left, r.bottom+6, 'Priorità di «'+esc(s.titolo)+'»', [['alta','Alta'],['media','Media'],['bassa','Bassa'],['','Nessuna']].map(x=>
-        ({a:'prio-task-set', l:x[1]+((s.prio||'')===x[0]?' \u2713':''), ic:'spark', d:dd+' data-k="'+x[0]+'"'})), t);
+      const voce = t.dataset.i != null && t.dataset.i !== '' ? s.items[+t.dataset.i] : null;
+      if(t.dataset.i != null && t.dataset.i !== '' && !voce) break;
+      const og = voce || s, nome = voce ? voce.t : s.titolo;
+      const r = t.getBoundingClientRect(), dd = voce ? D({id:s.id, i:String(t.dataset.i)}) : D({id:s.id});
+      apriCtx(r.left, r.bottom+6, 'Priorità di «'+esc(nome)+'»', [['alta','Alta'],['media','Media'],['bassa','Bassa'],['','Nessuna']].map(x=>
+        ({a:'prio-task-set', l:x[1]+((og.prio||'')===x[0]?' \u2713':''), ic:'spark', d:dd+' data-k="'+x[0]+'"'})), t);
       break; }
     case 'prio-task-set':{
       const s = p && p.subs.find(x=>x.id===t.dataset.id); if(!s) break;
+      const voce = t.dataset.i != null && t.dataset.i !== '' ? s.items[+t.dataset.i] : null;
+      if(t.dataset.i != null && t.dataset.i !== '' && !voce) break;
+      const og = voce || s, nome = voce ? voce.t : s.titolo;
       const k = PRIO[t.dataset.k] ? t.dataset.k : '';
-      if((s.prio||'') === k) break;
-      snap('Priorità di «'+s.titolo+'»');
-      if(k) s.prio = k; else delete s.prio;
-      logga(p, 'Priorità di '+esc(s.titolo)+': '+(k ? PRIO[k].toLowerCase() : 'nessuna'));
+      if((og.prio||'') === k) break;
+      snap('Priorità di «'+nome+'»');
+      if(k) og.prio = k; else delete og.prio;
+      logga(p, 'Priorità di '+esc(nome)+': '+(k ? PRIO[k].toLowerCase() : 'nessuna'));
       render(); break; }
     case 'data-task': if(p) apriDataTask(p, t.dataset.id); break;
     case 'data-task-ok':{
@@ -15036,6 +15396,9 @@ document.addEventListener('click', function(e){
 
     /* ---- home ---- */
     case 'hm-mie': state.schermo = 'mie'; mieAppena.clear(); render(); break;
+    case 'hm-scad-vista': try{ localStorage.setItem('foss_hm_scad', t.dataset.k==='mie' ? 'mie' : 'tutti'); }catch(e){} hmScadTuttiG = false; render(); break;
+    case 'hm-scad-piu': if(hmScadAperti.has(t.dataset.id)) hmScadAperti.delete(t.dataset.id); else hmScadAperti.add(t.dataset.id); render(); break;
+    case 'hm-scad-tutti': hmScadTuttiG = !hmScadTuttiG; render(); break;
     case 'apri-chat': apriChat(t.dataset.dove || ''); break;
     case 'iv-anteprima':{
       const id = t.dataset.id;
@@ -16331,6 +16694,7 @@ document.addEventListener('contextmenu', function(e){
       {a:'cm-apri', l:'Commenti, link e file', ic:'chat', d:D({pid:p.id, task:s.id, voce:idVoce(s.items[i])})},
       {a:'add-compito', l:'Aggiungi subtask sotto', ic:'plus', d:dd, off:isLock(p)},
       {a:'data-voce-mod', l:s.items[i].d? 'Cambia la scadenza' : 'Aggiungi una scadenza', ic:'calendar', d:dd, off:isLock(p)},
+      {a:'prio-task', l:'Cambia la priorità…', ic:'spark', d:dd, off:isLock(p)},
       (s.items[i].d? {a:'togli-data-voce', l:'Togli la scadenza', ic:'calendar', d:dd, off:isLock(p)} : null),
       {a:'nuova-lista', l:s.items[i].lista? 'Apri la checklist' : 'Aggiungi una checklist', ic:'list', d:dd, off:isLock(p)},
       {a:'assegna-sub', l:'Assegna questa subtask…', ic:'user', d:dd, off:isLock(p)},
@@ -17151,6 +17515,7 @@ function COL(i){ return ['#FFAD01','#7FC8F8','#9AE6B4','#F6A8C0','#C3B1F0','#FFD
 /* i messaggi di Supabase, in italiano e con cosa fare */
 function erroreAccesso(error){
   const m = String((error && error.message) || '').toLowerCase();
+  if(/foss_solo_invito|database error saving new user/.test(m)) return 'FOSS \u00e8 solo su invito: con questa email non c\u2019\u00e8 un invito aperto. Usa l\u2019email a cui \u00e8 arrivato l\u2019invito, oppure chiedi di essere invitato.';
   if(/not confirmed/.test(m)) return 'conferma';
   if(/invalid login|invalid credentials/.test(m)) return 'Email o password sbagliate. Controlla e riprova.';
   if(/already registered|already been registered|already exists/.test(m)) return 'esiste';
@@ -18589,7 +18954,7 @@ async function primoAccesso(invito, email, pw){
     email, password:pw,
     options:{ data:{nome:invito.nome, cognome:invito.cognome, nickname:'', ruolo:invito.ruolo, invito:invito.id} }
   });
-  if(error){ toast(error.message,'warn','Non riuscito'); return false; }
+  if(error){ toast(erroreAccesso(error),'warn','Non riuscito'); return false; }
   try{ await sb.rpc('usa_invito', {p_id:invito.id, p_email:email}); }catch(e){}
   if(!data.session){
     toast('Conferma la mail che ti ho mandato, poi accedi con la password che hai scelto.','ok','Account creato');

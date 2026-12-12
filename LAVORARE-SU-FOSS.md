@@ -3,8 +3,8 @@
 Guida completa per chi riprende in mano il progetto con un altro strumento (un editor, un'altra IA, uno
 sviluppatore). Si legge dall'inizio alla fine prima di toccare qualcosa.
 
-Aggiornata al **2 dicembre 2026**: FOSS **v97**, FOSS.chat **2.9.25**, app per computer **1.0.6**,
-service worker `foss-guscio-v141`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
+Aggiornata all’**11 dicembre 2026**: FOSS **v103**, FOSS.chat **2.9.26**, app per computer **1.0.6**,
+service worker `foss-guscio-v147`. La versione che gira su un dispositivo si legge in fondo al **Profilo**
 (FOSS) e nelle impostazioni della chat.
 
 Il diario tecnico dettagliato, con la storia di ogni versione e i motivi delle scelte, è
@@ -45,6 +45,8 @@ contengono il sito: lo caricano da internet. Quindi una pubblicazione del sito a
 7. **Prima il database, poi l'app**: se una modifica richiede una funzione o una colonna nuova, si applica
    la migrazione prima di pubblicare la pagina che la usa.
 8. La documentazione si aggiorna in `sviluppo/FOSS-CHAT.md` a ogni modifica non banale.
+9. **Online va solo la cartella `pubblico/`** (dalla v104): i file dell'app, compattati. Documentazione,
+   SQL, prove, strumenti e sorgenti restano nel repository privato (sezione 10).
 
 ### Come lavorare con il titolare (Davide)
 
@@ -58,7 +60,8 @@ contengono il sito: lo caricano da internet. Quindi una pubblicazione del sito a
 
 ## 3. Mappa del repository
 
-Repository GitHub: **`davidemorabito0/foss`**, ramo **`main`**.
+Repository GitHub: **`davidemorabito0/foss-sorgenti`** (privato, dalla v104; prima `davidemorabito0/foss`), ramo **`main`**.
+`pubblica.pl` sceglie da solo `foss-sorgenti` appena esiste.
 
 ```
 index.html              FOSS: tutto in un file (~1 MB): HTML, CSS e JS. Si modifica direttamente.
@@ -68,6 +71,8 @@ sw.js                   service worker comune a FOSS e chat (cache del "guscio",
 apri-app.js             dalla v93 non passa più i link all'app: toglie solo il vecchio collegamento
 manifest.json           PWA di FOSS        manifest-chat.json   PWA della chat
 _headers                intestazioni di sicurezza per Cloudflare Pages
+lib/                    librerie servite da foss.team (v104): supabase, leaflet, mediapipe, font
+pubblico/               COSTRUITA, non nel repository: la cartella che va online (sezione 10)
 .well-known/            assetlinks.json: lega l'APK Android al dominio (impronta della firma)
 privacy.html, termini.html, robots.txt, icone/, *.png, favicon.*
 mail/                   modelli delle email
@@ -82,9 +87,11 @@ sviluppo/
   sql/                  copia locale delle funzioni SQL (può essere indietro rispetto alla produzione)
   edge/                 funzioni edge: push, gif, supernotifica, trascrivi
   strumenti/            pubblica.pl (pubblica senza git), build.pl (costruisce chat.html)
+  pubblica/             pubblica.mjs: costruisce pubblico/ (copia solo i file dell'app e li compatta)
   test/app/             prove nel browser (Playwright): prova-foss.py (FOSS), prova*.py + mock-supabase.js (chat)
   test/db/              prove del database in memoria (PGlite): prova.mjs
   test/desktop/         prove dell'app per computer
+  test/nas/             prova-nas.mjs: server dei media (link a 7 giorni)
 .github/workflows/      controllo-foss.yml, controllo-chat.yml, controllo-app.yml, app-desktop.yml, app-android.yml
 ```
 
@@ -142,8 +149,11 @@ sviluppo/
 
 C'è una **Content-Security-Policy** in un `<meta>` all'inizio di `index.html` e di
 `sviluppo/chat/head.html`. Volutamente **senza** `default-src`, `connect-src` e `media-src` (altrimenti si
-rompono l'app per computer, i media e i blob). Gli script esterni ammessi sono solo da cdnjs e jsdelivr.
-Se aggiungi una libreria da un altro sito, va aggiunta lì o non parte.
+rompono l'app per computer, i media e i blob). Dalla v104 **nessuno script da altri siti**: le librerie
+stanno in `lib/` (copiate da npm, versioni fisse: supabase-js 2.45.4, leaflet 1.9.4, @mediapipe/tasks-vision
+in `lib/mediapipe`, font in `lib/font/font.css`). Una libreria nuova va copiata lì, non presa da un CDN.
+Ci si registra **solo su invito**: il trigger `prima_solo_su_invito` su `auth.users` rifiuta chi non ha un
+invito aperto (90 giorni) e la pagina lo dice con `erroreAccesso`.
 
 ---
 
@@ -304,8 +314,20 @@ aggiornamenti: vanno reinstallate a mano. Tenere sempre una copia.
 
 ## 10. Pubblicare il sito
 
-Il sito si pubblica **a ogni push su `main`**: lo servono Cloudflare (dominio `foss.team`, intestazioni
-da `_headers`) e GitHub Pages. Di solito in meno di un minuto.
+Il sito si pubblica **a ogni push su `main`**: lo serve Cloudflare Pages (dominio `foss.team`, intestazioni
+da `_headers`). Di solito in un paio di minuti.
+
+Dalla v104 il repository è **privato** e online non va la radice ma la cartella `pubblico/`, che
+Cloudflare costruisce da sé a ogni push:
+
+- comando di build: `npm ci --prefix sviluppo/pubblica && node sviluppo/pubblica/pubblica.mjs`
+- cartella di uscita: `pubblico`
+
+`pubblica.mjs` copia solo i file dell'app (html, js, json, immagini, `_headers`, `icone/`, `mail/`, `lib/`,
+`.well-known/`, e `nas/avvio.sh` + `nas/server.mjs` che il NAS scarica) e compatta HTML, script e stili.
+Si ferma se nella cartella finisce un `.md`, `sviluppo/`, `desktop/`, `android/` o `.github/`.
+In locale: stesso comando, poi `cd pubblico && python3 -m http.server 8124` e le prove con
+`BASE=http://localhost:8124/` (`prova-foss.py`, `prova48.py`).
 
 ### Con git
 
@@ -345,7 +367,7 @@ curl -s https://foss.team/ | grep -o "VERSIONE = 'v[0-9]*'"
 6. Guarda i controlli automatici su GitHub («Controllo FOSS» e, se hai toccato la chat, «Controllo chat»):
 
 ```bash
-gh run list -R davidemorabito0/foss -L 5
+gh run list -R davidemorabito0/foss-sorgenti -L 5
 ```
 
 7. Aggiorna `sviluppo/FOSS-CHAT.md`.
@@ -363,6 +385,10 @@ gh run list -R davidemorabito0/foss -L 5
 - Pubblicare una versione: tag `vX.Y.Z`, oppure GitHub → Actions → «App per computer» → Run workflow con
   il numero. Costruisce `.dmg` e `-setup.exe`, crea la release e scrive `latest.json`, da cui le app
   installate prendono l'aggiornamento (freccia gialla).
+- **Repository privato (v104)**: le app installate leggono `github.com/davidemorabito0/foss/releases/latest/…`,
+  che deve restare pubblico. Per questo il codice sta nel repository privato `davidemorabito0/foss-sorgenti` e `davidemorabito0/foss`
+  è un repository pubblico vuoto che tiene solo le release. I workflow ci pubblicano con la variabile
+  `RILASCI` (= `davidemorabito0/foss`) e il segreto `RILASCI_TOKEN`; senza, pubblicano nel repository stesso.
 - Prove: `cd desktop/src-tauri && cargo build`, poi `python3 sviluppo/test/desktop/prova_app.py`
   (39 controlli). Su GitHub lo fa `controllo-app.yml` a ogni modifica di `desktop/`.
 
@@ -380,6 +406,10 @@ gh run list -R davidemorabito0/foss -L 5
   scarica `https://foss.team/nas/avvio.sh` e `server.mjs`. Volume `/share/FOSSchat:/data`.
 - Raggiunto da fuori con il tunnel Cloudflare: `media.foss.team`.
 - **Per aggiornarlo**: pubblicare `nas/server.mjs` / `nas/avvio.sh` e riavviare il container.
+- **Link a 7 giorni (v104)**: `/f/<scadenza base36>.<firma>/<chat>/<file>`; la firma copre anche la scadenza
+  (`GIORNI_LINK`, di base 7). I link vecchi senza scadenza non si aprono più. La chat rinnova i link da sola
+  con `POST /firma` (`nasFresco` in `02-dati.js`): il NAS li rilascia solo a chi è nella chat o vede il
+  messaggio (anche inoltrato). Prova: `node sviluppo/test/nas/prova-nas.mjs`.
 - Se il NAS è spento la chat ripiega da sola su Supabase per i nuovi file; i file già sul NAS non si
   aprono finché non torna acceso.
 
@@ -400,9 +430,44 @@ gh run list -R davidemorabito0/foss -L 5
 
 - Stringere la Content-Security-Policy togliendo `'unsafe-inline'` (richiede di spostare tutto il codice
   in linea e di riprovare app per computer e Android).
+- Il modello per scontornare (`magic_touch.tflite`) arriva ancora da storage.googleapis.com.
 
 ### Ultime modifiche
 
+- **FOSS v105 — task e subtask si riordinano trascinandole.** Prova: `prova50.py`.
+  - Tenendo premuto (mouse o dito, 0,5 s) una task dalla sua riga o una subtask e trascinandola, va sopra o sotto le altre. Stessa «presa» di tessere e spazi (`iniziaPresa` … `rilasciaPresa`): le righe hanno la classe `trasc` solo se si può modificare; `muoviInLista` le sposta solo in verticale e cambia posto a metà della vicina; `salvaOrdineLista` riscrive `p.subs` (solo i posti della fase) o `s.items`, con «Annulla». Le checklist aperte (`listeAperte`) seguono la loro subtask. Tenuto senza muovere esce il menu, come prima.
+- **FOSS v104 e FOSS.chat 2.9.27 — protezione.** Prova: `prova48.py`, `prova-nas.mjs`. SQL: migrazione `foss_v104_solo_su_invito`.
+  - *Solo su invito*: niente più «Registrati» libero nell'accesso; resta «Registrati con l'email dell'invito». Il database rifiuta chi non ha un invito (`solo_su_invito()`, trigger `prima_solo_su_invito`).
+  - *Niente siti esterni*: supabase-js, Leaflet, MediaPipe e i font sono in `lib/`; la CSP non ammette più cdnjs, jsdelivr e Google Fonts.
+  - *Foto e vocali*: i link del NAS scadono dopo 7 giorni e la chat li rinnova (vedi sezione 13). Prova: `prova49.py`.
+  - *Codice e documentazione*: online solo `pubblico/`, compattata (sezione 10); `robots.txt` chiude la porta ai programmi che copiano i siti per le intelligenze artificiali. Tolta l'email personale dai dati di esempio.
+- **FOSS v103 — in Home «Oggi e scadenze», un blocco solo.** Prova: `prova47.py`.
+  - `scadenzeHomeHTML(tel)` (computer e telefono) sostituisce «Task in scadenza» e «Oggi»: in alto il calendario di oggi, sotto i lavori uno per uno con le subtask che scadono (max 6 lavori e 4 subtask per lavoro; «Altre N» e «Tutti i lavori» aprono il resto).
+  - «Tutti i progetti» (di base, salvato in `localStorage.foss_hm_scad`): le subtask di tutti con una data (loro o della task), in ritardo e nei prossimi 14 giorni. «Le mie»: solo le mie, anche senza data.
+  - `vociInScadenza(tutti)` usa la scadenza vera (giorno e ora della subtask, poi della task; senza data in fondo); `quandoVoce` scrive «Oggi · 20:00». Così anche Le mie task, FOSS mini e gli avvisi del computer hanno l'ordine giusto.
+- **FOSS v102 e FOSS.chat 2.9.26 — FOSS mini per il Rabbit R1 (Android, schermo piccolissimo).** Prova: `prova46.py`.
+  - *L'app*: `sviluppo/r1/` (`costruisci.sh` fa `foss-mini.apk`, pacchetto `team.foss.mini`). È solo un guscio: una WebView che apre https://foss.team con « FOSSmini/1» in fondo al nome del browser. Le pagine di foss.team restano dentro, i link esterni si aprono fuori; il tasto Indietro torna alla schermata di prima. Scritta in smali (niente Android SDK: Apktool + uber-apk-signer, firma di prova).
+  - *Il sito*: con «FOSSmini» nel nome del browser (o `?mini=1`; `?mini=0` lo toglie) `render()` chiama `renderMini()`: Home (le mie task da spuntare + spazi), spazio (lavori), lavoro (task della fase o di tutte, subtask da spuntare con l'azione `check`), Le mie task, Avvisi; in basso Home, Task, Avvisi, Chat. Navigazione con `history.pushState` (`mv`, `miniVai`, azioni `mini-*`). Stessi dati, azioni e permessi di FOSS. CSS sotto `html.mini`.
+  - *La chat*: su schermo più stretto di 340 px con «FOSSmini» si disegna larga 360 e si rimpicciolisce (meta viewport, in `sviluppo/chat/head.html`).
+- **FOSS v101 — priorità delle subtask e «+» per gli spazi.** Prova: `prova45.py`.
+  - Ogni subtask ha la sua priorità (`i.prio`: 'alta' / 'media' / 'bassa', si sincronizza da sola come gli altri campi della voce). Le azioni sono quelle della task (`prio-task`, `prio-task-set`) con `data-i`. Vuota («+ Priorità») compare solo passando il mouse sulla sua cella (vale anche per le task); c'è anche «Cambia la priorità…» nel menu della subtask, l'unico modo su tablet e telefono.
+  - In Home, accanto a «I tuoi spazi di lavoro» (e a «I tuoi spazi» sul telefono), il «+» (`.hm-piu`, azione `nuovo-spazio`) crea un nuovo spazio su tutti gli schermi.
+- **FOSS v100 — i soldi di un lavoro sono di chi l'ha creato.** Prova: `prova44.py`. SQL: `sviluppo/sql/soldi_privati.sql`. Edge `push` aggiornata (testi di `compenso` e `soldi_condivisi`).
+  - *Chi li vede*: il titolare dell'archivio e chi ha creato il lavoro (`p.creatore`; il database lo scrive alla nascita e non lo lascia cambiare: trigger `fissa_creatore`). Funzioni lato pagina `padroneSoldi(p)`, `vedeSoldiDi(p)`, `scriveSoldiDi(p)`; `vedeSoldi()` resta solo per Home e Profilo e conta solo i lavori propri. Il ruolo «Collaboratore con soldi» e l'interruttore «Vedere i soldi» sono stati tolti (`pm.soldi` non apre più niente).
+  - *Condividere*: nel pannello dei soldi, in alto a destra, «Condividi» (`modaleCondividiConti`, azioni `conti-cond`, `conti-cond-set`). Si sceglie fra chi lavora al progetto: Niente / Vede / Modifica, salvato in `conti.dati.condivisi = {uuid: 'vede'|'scrive'}`. Chi li ha in condivisione non può cambiare la condivisione (trigger `difendi_condivisi`). RLS di `conti`: `padrone_soldi()` o `condivisi_soldi()`.
+  - *Avviso subito*: chi viene segnato in «Pagata a» o in «Fatturato da» riceve subito la notifica `compenso` (trigger `notifiche_conti`, con importo e lavoro; tocco → Profilo). Chi riceve i soldi in condivisione riceve `soldi_condivisi`. Nel Profilo, «Guadagnato lavorando insieme» mostra a parte anche i compensi con una data futura («In arrivo»).
+- **FOSS v99 — la pagina del lavoro ridisegnata.** (Fatta da una chat di Claude senza accesso al repository: consegnata a mano, sorgenti con una patch.) Prova: `prova43.py`; `prova34.py` aggiornata (prima scorre, poi apre il menu).
+  - *Schede* sopra il lavoro (`.lav-tabs`, azione `tab-lavoro`, variabile `tabLavoro`): Attività, Timeline, File, Note, Budget (solo per chi vede i soldi, `vedeSoldi()`), Team. Le schede diverse da Attività mostrano solo dati che il lavoro ha già (`pannelloLavoro`). «Scheda» in alto apre come prima il riepilogo (`state.riep`).
+  - *Riquadri con i numeri* (`kpiLavoroHTML`): avanzamento con anello (subtask fatte su tutte), task totali, subtask, da fare, in corso, completate.
+  - *Task in tabella*: colonne Attività, Stato, Scadenza, Assegnata a, Priorità, Azioni (larghezze in `--tt-cols` su `.proj`). Nuovi campi della task (si sincronizzano da soli con `pezziDi`): `s.stato` ('corso' / 'fatta', usato quando le subtask non dicono il contrario: `statoTask`), `s.prio` ('alta' / 'media' / 'bassa'), `s.d` e `s.ora` (scadenza della task; se manca vale la prima fra le subtask aperte: `scadenzaTask`). Azioni: `task-spunta` (casella), `stato-task(-set)`, `prio-task(-set)`, `data-task(-ok)` / `togli-data-task` (`apriDataTask`), `espandi-tutto`, `menu-task` (apre il menu del tasto destro), `duplica-task`. Permessi in `PERM_AZIONE`, blocco in `PROTETTE`.
+  - *Colonna di destra* (`infoLavoroHTML`, `.info-r`) da 1440 px in su: dettagli, team, file recenti (`rigaFileLavoro`, `menu-file`), note. Sotto i 1440 px la tabella prende tutto lo spazio.
+  - *Barra delle fasi*: ogni fase dice quante task ha. Accanto al nome del lavoro lo stato (In corso / Completato / Bloccato, `.ph-stato`).
+  - *Telefono* (≤820 px): le righe diventano carte, schede ferme in alto, riquadri su 3 colonne; priorità e scadenza si cambiano dal menu ⋯ della task.
+  - Non aggiunti perché non c'è una funzione vera dietro: stella dei preferiti ed esportazione.
+- **FOSS v98 — persone esterne, ora delle subtask, nuovo pannello dei soldi.** (Fatta da una chat di Claude senza accesso al repository: consegnata a mano, sorgenti con una patch.)
+  - *Persone che non sono su FOSS*: in «Chi fa…» di una subtask e nel responsabile di una task si scrive un nome. Diventa un id `est_xxxxxxxx` con il nome in `p.esterni` {id: nome} (dati del lavoro). `U(id)` lo risolve (`esternoU`), `isEst(id)` lo riconosce; non entra in `p.team`, niente notifiche né email (il database considera solo id uuid: `ass_voce`, `notifiche_elementi`). `idEsterno(p, nome)` ritrova lo stesso nome senza doppioni; `nomiEsterniUsati()` li suggerisce.
+  - *Ora della scadenza di una subtask*: `i.ora` («HH:MM», facoltativa) accanto a `i.d`; `dataVoce()` la mostra («Domani · 15:30»). «Data» apre sempre la finestra con giorno e ora (`apriDataVoce`; il calendario a comparsa della v95 non ha l'ora).
+  - *Soldi del lavoro* (`modaleConti`): 4 riquadri (preventivo, incassato, da incassare, margine: stesse formule di `riassuntoConti`), preventivo, poi le sezioni Incassi, Collaboratori («Fatturati al cliente») e Spese con totale, righe con modifica ed elimina, informativa in fondo. «Fatturato da» e «Pagata a» sono caselle con suggerimenti (`sceltaPersona`, `vociChi`, `leggiChi`; tastiera e ARIA): una persona su FOSS resta `m.a` (come prima, la vede nel suo profilo con `miei_compensi`), un nome libero va in `m.an` (solo testo, nessun account). «Pagato ai collaboratori» nel Profilo conta anche i nomi esterni. Niente doppioni con il doppio tocco (`contiUltimo`). Prove: `prova42.py`, `prova31.py` e `prova40.py` aggiornate.
 - **FOSS v97 — Home: fino a 10 spazi, grandi o piccoli.** In «I tuoi spazi di lavoro» se ne vedono fino a 10 (`MAX_SPAZI_HOME`, prima i grandi), gli altri dietro «Mostra altro». Ognuno sceglie quali spazi tenere come scheda grande e quali come icona piccola (`.hm-mini`): tasto con le frecce sulla scheda o sull'icona, tasto destro, menu ⋯ sul telefono (azione `hm-taglia`, `cambiaTaglia`). La scelta è personale, in `state.hmPiccoli`, salvata anche nel cloud (`spazio_lavoro.stato`). Prova: `prova41.py`.
 - **FOSS v96 — «Data» su Safari e nell'app per Mac.** WebKit non apre il calendario di un campo nascosto con `showPicker()`: lì (`window.fossDesktop` o Safari) `scegliDataVoce` e `scegliDataConsegna` aprono la finestra col campo data, che sul computer prende subito il fuoco e salva con Invio. Prova: `prova40.py`.
 - **FOSS v95 — la «Data» delle subtask non si perde più.** Prima il calendario era un campo nascosto (`.vd-in`) dentro la riga: se FOSS ridisegnava la pagina mentre sceglievi (un aggiornamento dal team, un salvataggio), il campo spariva e la data non si salvava. Ora `scegliDataVoce()`: sul computer il calendario a comparsa è un campo `#voceCal` attaccato al `<body>` e la data va alla subtask ritrovata per id; su tablet, telefono e iPad con trackpad si apre la finestra con il campo data (`apriDataVoce`). Prove: `prova40.py`, `prova34.py` aggiornata.

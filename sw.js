@@ -3,7 +3,7 @@
    la copia in cache serve solo quando sei offline. I DATI non stanno qui:
    vivono nel database e nella memoria del browser, quindi un aggiornamento
    dell'app non può cancellarli. */
-const CACHE = 'foss-guscio-v144';
+const CACHE = 'foss-guscio-v149';
 const GUSCIO = ['./', './index.html', './manifest.json',
                 './icone/icona-192-v2.png', './icone/icona-512-v2.png'];
 
@@ -37,7 +37,8 @@ self.addEventListener('fetch', e=>{
   }
   if(req.method !== 'GET') return;
   const url = new URL(req.url);
-  if(url.origin !== location.origin) return;         /* database e font passano diretti */
+  if(url.origin !== location.origin) return;         /* il database passa diretto */
+  if(url.pathname.includes('/lib/mediapipe/')) return; /* lo strumento per scontornare pesa 15 MB: non lo copio */
   /* la pagina la chiedo sempre fresca al server, saltando anche la cache del
      browser: cosi' un aggiornamento caricato su GitHub arriva alla prima apertura */
   const pagina = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
