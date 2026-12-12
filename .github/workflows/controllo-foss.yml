@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'prova-*']
-    paths: ['index.html', 'sw.js', 'sviluppo/test/app/prova-foss.py', '.github/workflows/controllo-foss.yml']
+    paths: ['index.html', 'chat.html', 'admin.html', 'sw.js', 'lib/**', 'sviluppo/pubblica/**', 'sviluppo/test/app/prova-foss.py', 'sviluppo/test/app/prova48.py', '.github/workflows/controllo-foss.yml']
 
 jobs:
   prove:
@@ -27,6 +27,16 @@ jobs:
           python3 -m http.server 8123 --bind 127.0.0.1 > /dev/null 2>&1 &
           sleep 1
           timeout 600 python3 sviluppo/test/app/prova-foss.py
+          timeout 300 python3 sviluppo/test/app/prova48.py
+      - name: Sito pubblico compattato (la cartella che va online)
+        shell: bash
+        run: |
+          npm ci --prefix sviluppo/pubblica
+          node sviluppo/pubblica/pubblica.mjs
+          (cd pubblico && python3 -m http.server 8124 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          sleep 1
+          BASE=http://localhost:8124/ timeout 600 python3 sviluppo/test/app/prova-foss.py
+          BASE=http://localhost:8124/ timeout 300 python3 sviluppo/test/app/prova48.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

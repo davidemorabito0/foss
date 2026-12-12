@@ -11,6 +11,9 @@
 #  - APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID,
 #    APPLE_PASSWORD, APPLE_TEAM_ID (facoltativi): firma e notarizzazione Apple.
 #    Se mancano, l'app per Mac esce senza firma Apple (al primo avvio va autorizzata).
+#  - RILASCI_TOKEN (da v104, solo se il codice sta in un repository privato): un token che puo'
+#    scrivere nel repository pubblico dei rilasci. Il nome di quel repository va nella variabile
+#    RILASCI (per esempio davidemorabito0/foss). Senza, i rilasci restano in questo repository.
 # Il codice dell'app sta in desktop/ (vedi sviluppo/FOSS-CHAT.md, sezione «App per computer»).
 
 name: App per computer
@@ -37,12 +40,23 @@ jobs:
     outputs:
       versione: ${{ steps.v.outputs.versione }}
       tag: ${{ steps.v.outputs.tag }}
+      dove: ${{ steps.v.outputs.dove }}
+      owner: ${{ steps.v.outputs.owner }}
+      repo: ${{ steps.v.outputs.repo }}
+      commit: ${{ steps.v.outputs.commit }}
     steps:
       - id: v
         shell: bash
         env:
           DA_MANO: ${{ inputs.versione }}
+          RILASCI: ${{ vars.RILASCI }}
         run: |
+          # dove vanno i rilasci: qui, oppure nel repository pubblico dei rilasci (codice privato)
+          DOVE="${RILASCI:-$GITHUB_REPOSITORY}"
+          echo "dove=$DOVE" >> "$GITHUB_OUTPUT"
+          echo "owner=${DOVE%%/*}" >> "$GITHUB_OUTPUT"
+          echo "repo=${DOVE#*/}" >> "$GITHUB_OUTPUT"
+          if [ "$DOVE" = "$GITHUB_REPOSITORY" ]; then echo "commit=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; else echo "commit=main" >> "$GITHUB_OUTPUT"; fi
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then V="$DA_MANO"; else V="$GITHUB_REF_NAME"; fi
           V="${V#v}"
           if ! echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
@@ -124,13 +138,16 @@ jobs:
       - name: Costruisci e pubblica
         uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.RILASCI_TOKEN || secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: desktop
           tauriScript: tauri
           args: ${{ matrix.args }}
+          owner: ${{ needs.versione.outputs.owner }}
+          repo: ${{ needs.versione.outputs.repo }}
+          releaseCommitish: ${{ needs.versione.outputs.commit }}
           tagName: ${{ needs.versione.outputs.tag }}
           releaseName: FOSS ${{ needs.versione.outputs.versione }}
           releaseBody: |
@@ -154,18 +171,19 @@ jobs:
       - name: Scrivi latest.json
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RILASCI_TOKEN || secrets.GITHUB_TOKEN }}
+          DOVE: ${{ needs.versione.outputs.dove }}
           TAG: ${{ needs.versione.outputs.tag }}
           V: ${{ needs.versione.outputs.versione }}
         run: |
           set -e
           mkdir r && cd r
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.sig'
+          gh release download "$TAG" -R "$DOVE" -p '*.sig'
           ls -la
           MAC_SIG=$(ls *.app.tar.gz.sig | head -1)
           WIN_SIG=$(ls *-setup.exe.sig | head -1)
           [ -n "$MAC_SIG" ] && [ -n "$WIN_SIG" ] || { echo "::error::Mancano le firme degli aggiornamenti"; exit 1; }
-          BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          BASE="https://github.com/$DOVE/releases/download/$TAG"
           node -e '
             const fs = require("fs"); const [v, base, mac, win] = process.argv.slice(1);
             const u = f => base + "/" + encodeURIComponent(f.replace(/\.sig$/, ""));
@@ -176,4 +194,4 @@ jobs:
             fs.writeFileSync("latest.json", JSON.stringify(j, null, 2));
             console.log(JSON.stringify(j, null, 2));
           ' "$V" "$BASE" "$MAC_SIG" "$WIN_SIG"
-          gh release upload "$TAG" latest.json --clobber -R "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" latest.json --clobber -R "$DOVE"

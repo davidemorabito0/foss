@@ -912,3 +912,10 @@ Gli stessi della chat: GIPHY tramite la funzione `gif`, la Goccia di FOSS (copia
 Davide: «clicco Data e non funziona». Il campo data nascosto stava dentro la riga che `render()` ricrea: un ridisegno mentre il calendario era aperto lo staccava e il `change` non arrivava più. Ora il calendario a comparsa usa un campo sul `<body>` (`#voceCal`, come la consegna) e sul tocco sempre la finestra. Prova: `prova40.py`.
 v96: su Safari e nell'app per Mac (WebKit) il calendario nascosto non si apre: lì «Data» apre la finestra (campo già a fuoco, Invio salva). Non provato con il motore WebKit vero (non installato per le prove).
 v97: Home, «I tuoi spazi di lavoro»: limite da 6 a 10; ogni spazio può essere scheda grande o icona piccola (scelta personale `hmPiccoli`, sincronizzata). Si cambia con il tasto frecce, il tasto destro o il menu ⋯ sul telefono. Prova: prova41.
+
+## FOSS v104 / FOSS.chat 2.9.27 — protezione (12 dicembre 2026)
+
+- Ci si registra solo su invito (trigger `prima_solo_su_invito` su `auth.users`); nell'accesso resta solo «Registrati con l'email dell'invito».
+- Librerie servite da foss.team (`lib/`): supabase-js, Leaflet, MediaPipe, font. La CSP non ammette più CDN.
+- Link del NAS a 7 giorni (`/f/<scadenza>.<firma>/…`), rinnovati dalla chat con `POST /firma` (`nasFresco`). Prove: `prova49.py`, `sviluppo/test/nas/prova-nas.mjs`.
+- Online solo `pubblico/`, costruita e compattata da `sviluppo/pubblica/pubblica.mjs`; repository del codice privato (`foss-sorgenti`), `foss` pubblico solo per le release. Prova: `prova48.py`.

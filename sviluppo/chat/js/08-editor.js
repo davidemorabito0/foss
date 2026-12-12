@@ -291,7 +291,7 @@ async function apriStickerEditor(blob){
 }
 /* togliere lo sfondo: tocchi il soggetto e un modello di Google (MediaPipe, licenza Apache)
    lo ritaglia direttamente nel browser. Nessuna foto esce dal dispositivo. */
-const MP_V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.2';
+const MP_V = new URL('lib/mediapipe', location.href).href.replace(/\/$/, '');   // v104: copiato su foss.team
 const MP_MODELLO = 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite';
 let segmentatore = null;
 async function preparaSegmentatore(){

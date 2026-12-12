@@ -79,6 +79,14 @@ function testi(n: Notifica): { titolo: string; testo: string } {
                testo: (s(d.nome) || 'Il cliente') + ': ' + (d.testo ? s(d.testo) : cit(d.fase_nome)) + pr };
     case 'richiesta_team': return { titolo: 'Richiesta di entrare in un team', testo: chi + ' ti chiede di entrare nel suo team' + (d.team ? ' ' + cit(d.team) : '') + '. Apri FOSS per rispondere.' };
     case 'richiesta_esito': return { titolo: 'Team', testo: chi + (d.esito === 'ok' ? ' è entrato nel tuo team' : ' non ha accettato di entrare nel tuo team') };
+    // v100: segnato in una spesa o in una fattura di un lavoro
+    case 'compenso': {
+      const imp = '€ ' + (Number(d.importo) || 0).toLocaleString('it-IT', { maximumFractionDigits: 2 });
+      return d.cosa === 'fattura'
+        ? { titolo: 'La tua fattura è stata segnata', testo: chi + ' ha segnato la tua fattura di ' + imp + ' al cliente' + pr }
+        : { titolo: 'Un compenso per te', testo: chi + ' ha segnato un compenso per te di ' + imp + pr };
+    }
+    case 'soldi_condivisi': return { titolo: 'Ti hanno condiviso dei soldi', testo: chi + ' ti ha condiviso i soldi di ' + cit(d.progetto) + (d.scrive ? ': puoi anche modificarli' : '') };
     case 'prova': return { titolo: 'FOSS', testo: s(d.testo) || 'Gli avvisi arrivano su questo dispositivo.' };
     case 'segnalazione': {
       const tipo: Record<string, string> = { problema: 'qualcosa non funziona', domanda: 'non trova come si fa', idea: 'un’idea' };
@@ -134,6 +142,7 @@ Deno.serve(async (req: Request) => {
     // una segnalazione non sta in un lavoro: apre la guida, dove l'amministratore trova l'elenco
     url: APP + (chat ? 'chat.html#c=' + conv + (msg.length === 36 ? '&m=' + msg : '')
                 : n.tipo === 'segnalazione' ? '#/guida/segnalazioni'
+                : n.tipo === 'compenso' ? '#/profilo'
                 : n.progetto_id ? '#/p/' + encodeURIComponent(n.progetto_id) : ''),
     // i messaggi della stessa chat si sostituiscono, come sul telefono; un promemoria
     // o un colpetto restano a parte, cosi' non nascondono un messaggio (e viceversa)

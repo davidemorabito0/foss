@@ -15,7 +15,7 @@ async def contesto(b):
     ctx = await b.new_context(viewport={'width': 402, 'height': 874}, is_mobile=True, has_touch=True)
     async def rotta(route):
         u = route.request.url
-        if 'supabase-js' in u: await route.fulfill(status=200, content_type='application/javascript', body=MOCK)
+        if 'supabase-js' in u or u.split('?')[0].endswith('/lib/supabase/supabase.js'): await route.fulfill(status=200, content_type='application/javascript', body=MOCK)
         elif u.startswith(BASE): await route.continue_()
         else: await route.abort()
     await ctx.route('**/*', rotta)

@@ -1,0 +1,10 @@
+{
+  "name": "foss-pubblica",
+  "private": true,
+  "description": "Prepara la cartella pubblico/ con solo i file dell'app, compattati",
+  "type": "module",
+  "dependencies": {
+    "terser": "5.31.6",
+    "csso": "5.0.5"
+  }
+}

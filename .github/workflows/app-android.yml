@@ -4,6 +4,7 @@
 #   quella resta dell'app per computer, che da lì prende gli aggiornamenti).
 # - A ogni modifica di android/: costruisce e prova soltanto (l'APK resta tra gli «artifact»).
 # Segreti (Settings → Secrets and variables → Actions): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD.
+# Da v104: con la variabile RILASCI e il segreto RILASCI_TOKEN la release va nel repository pubblico dei rilasci.
 # Senza segreti costruisce un APK di prova non firmato da noi (si apre con la barra dell'indirizzo).
 name: App Android
 
@@ -149,10 +150,13 @@ jobs:
           name: FOSS-android
       - name: "Release (mai «latest», che resta dell'app per computer)"
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RILASCI_TOKEN || github.token }}
+          RILASCI: ${{ vars.RILASCI }}
         run: |
           v="${{ needs.apk.outputs.versione }}"
-          gh release delete "android-v$v" -R "${{ github.repository }}" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "android-v$v" "FOSS-$v.apk" -R "${{ github.repository }}" --target "${{ github.sha }}" --latest=false \
+          DOVE="${RILASCI:-$GITHUB_REPOSITORY}"
+          if [ "$DOVE" = "$GITHUB_REPOSITORY" ]; then DA="$GITHUB_SHA"; else DA=main; fi
+          gh release delete "android-v$v" -R "$DOVE" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "android-v$v" "FOSS-$v.apk" -R "$DOVE" --target "$DA" --latest=false \
             --title "FOSS per Android $v" \
             --notes "Scarica **FOSS-$v.apk** sul telefono Android e aprilo per installare FOSS. Alla prima installazione il telefono chiede di consentire le app da questa origine: è normale per le app fuori dallo store. Serve Chrome sul telefono."

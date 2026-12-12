@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <!-- Sicurezza: niente plugin, niente <base> cambiata, niente invio a siti terzi,
      e gli script possono arrivare solo da qui e dalle due librerie che usiamo. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<script>/* FOSS mini (app del Rabbit R1, 2.9.26): sullo schermo piccolissimo la chat si disegna larga 360 e si rimpicciolisce per starci */
+(function(){ try{ if(/FOSSmini/.test(navigator.userAgent) && Math.min(screen.width || 999, innerWidth || 999) < 340){
+  document.querySelector('meta[name=viewport]').setAttribute('content', 'width=360, viewport-fit=cover, interactive-widget=resizes-content');
+  document.documentElement.classList.add('mini'); } }catch(e){} })();</script>
 <script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('da-icona')}catch(e){}</script>
 <meta name="description" content="FOSS.chat: la chat del tuo team su FOSS.">
 <meta name="robots" content="noindex">
@@ -41,5 +45,5 @@
 </script>
 <script src="apri-app.js?v=93"></script>
 <title>FOSS.chat</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="lib/supabase/supabase.js"></script>
 <style>

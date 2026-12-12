@@ -39,8 +39,43 @@ function urlNasOk(u){
 async function urlMedia(m){
   if(!m) return '';
   if(m.locale) return m.locale;
-  if(m.url) return urlNasOk(m.url) ? m.url : '';
+  if(m.url) return !urlNasOk(m.url) ? '' : (MEDIA_NAS && m.url.startsWith(MEDIA_NAS + '/f/')) ? nasFresco(m.url) : m.url;
   return urlFirmata(m.path);
+}
+/* 2.9.27 (FOSS v104): sul NAS i link durano 7 giorni. Il messaggio conserva il primo link; per aprirlo l'app ne chiede
+   uno fresco al NAS (che controlla che io sia nella chat, o abbia ricevuto il file). Le richieste si raccolgono e partono
+   insieme; se il NAS e' ancora quello vecchio (senza /firma) si usa il link del messaggio come prima. */
+const nasLink = new Map(), nasAttesa = new Map();
+let nasTimer = 0, nasVecchio = false;
+function nasFresco(u){
+  const c = nasLink.get(u);
+  if(c && c.scade > Date.now()) return Promise.resolve(c.url);
+  if(nasVecchio) return Promise.resolve(u);
+  if(nasAttesa.has(u)) return nasAttesa.get(u).p;
+  let fatto; const p = new Promise(r => { fatto = r; });
+  nasAttesa.set(u, {p, fatto});
+  if(!nasTimer) nasTimer = setTimeout(nasChiedi, 25);
+  return p;
+}
+async function nasChiedi(){
+  nasTimer = 0;
+  const giro = [...nasAttesa.entries()].slice(0, 200);
+  giro.forEach(([u]) => nasAttesa.delete(u));
+  if(nasAttesa.size) nasTimer = setTimeout(nasChiedi, 25);
+  let risposta = null;
+  try{
+    const t = await token();
+    const r = await fetch(MEDIA_NAS + '/firma', {method: 'POST', headers: {Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'},
+      body: JSON.stringify({u: giro.map(([u]) => u)})});
+    if(r.status === 404 || r.status === 405){ nasVecchio = true; }
+    else if(r.ok) risposta = (await r.json()).u || {};
+  }catch(e){ risposta = null; }
+  const giorno = Date.now() + 24 * 3600 * 1000;
+  for(const [u, a] of giro){
+    const nuovo = risposta && risposta[u];
+    if(nuovo && urlNasOk(nuovo)){ nasLink.set(u, {url: nuovo, scade: giorno}); a.fatto(nuovo); }
+    else a.fatto(risposta ? '' : u);      /* il NAS dice no: niente file. NAS vecchio o irraggiungibile: provo il link di prima */
+  }
 }
 
 /* ---------- caricamento di un file, con la barra che avanza ---------- */

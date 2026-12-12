@@ -26,8 +26,10 @@ async def giro(b, w, h, mob, nome):
     pid = await p.evaluate("__p.st().progetti.find(x => !x.completato && (x.subs||[]).some(s => s.aperto && (s.items||[]).length)).id")
     await p.evaluate("__p.vai('progetto', %r)" % pid); await p.wait_for_timeout(1200)
     # dal menu della subtask (sul telefono è l'unico modo se non ha ancora una data)
-    await p.evaluate("""(() => { const c = [...document.querySelectorAll('.chk')].find(e => e.getBoundingClientRect().width > 0); c.scrollIntoView({block: 'center'});
-      const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + 10})); })()""")
+    await p.evaluate("""(() => { const c = [...document.querySelectorAll('.chk')].find(e => e.getBoundingClientRect().width > 0); c.scrollIntoView({block: 'center'}); })()""")
+    await p.wait_for_timeout(400)   # un menu si chiude se la pagina scorre: prima scorro, poi apro
+    await p.evaluate("""(() => { const c = [...document.querySelectorAll('.chk')].find(e => e.getBoundingClientRect().width > 0); const r = c.getBoundingClientRect();
+      c.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + 10})); })()""")
     await p.wait_for_timeout(400)
     ok(await p.locator('.ctx [data-action="data-voce-mod"]').count() == 1, nome + ': nel menu della subtask c\'è «Aggiungi una scadenza»')
     await p.click('.ctx [data-action="data-voce-mod"]'); await p.wait_for_timeout(400)

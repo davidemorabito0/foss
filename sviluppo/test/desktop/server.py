@@ -1,10 +1,10 @@
 # Server delle prove dell'app per computer: serve il sito dalla radice del repository e
-# al posto di supabase-js mette il Supabase finto (../app/mock-supabase.js + mock-foss.js).
+# al posto di lib/supabase/supabase.js mette il Supabase finto (../app/mock-supabase.js + mock-foss.js).
 # Uso: python3 sviluppo/test/desktop/server.py 8124   (dalla radice del repository)
 import http.server, os, sys, json
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.abspath(os.path.join(QUI, '..', '..', '..'))
-CDN = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>'
+CDN = '<script src="lib/supabase/supabase.js"></script>'
 FINTO = ('<script>window.__CFG = ' + json.dumps({'chat': {'benvenuto': True, 'tema': 'scuro'}}) + ';</script>'
          '<script src="/sviluppo/test/app/mock-supabase.js"></script><script src="/sviluppo/test/desktop/mock-foss.js"></script>')
 

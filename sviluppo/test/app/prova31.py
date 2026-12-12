@@ -25,6 +25,11 @@ async def aperta(b, w, h, mob=False):
     await p.route('**/index.html', pag)
     await p.goto(BASE + 'index.html'); await p.wait_for_timeout(2200)
     return ctx, p
+async def scegli(p, sel, uid):
+    # v98: «Pagata a» / «Fatturato da» sono caselle con suggerimenti: scrivo l'inizio del nome e tocco la persona
+    nome = await p.evaluate("__p.st().utenti.find(u => u.id === %r).nome" % uid)
+    await p.fill(sel, nome[:4]); await p.wait_for_timeout(150)
+    await p.locator(sel + '_l li', has_text=nome).first.click(); await p.wait_for_timeout(100)
 async def giro(b, w, h, mob):
     nome = 'telefono' if mob else 'computer'
     ctx, p = await aperta(b, w, h, mob)
@@ -34,11 +39,11 @@ async def giro(b, w, h, mob):
     await p.evaluate("__p.vai('progetto', %r); __p.conti(%r)" % (pid, pid)); await p.wait_for_timeout(600)
     ok(await p.locator('#ct_spese_a').count() == 1, nome + ': nella spesa c\'è «Pagata a»')
     await p.fill('#ct_spese_i', '650'); await p.fill('#ct_spese_n', 'Montaggio')
-    await p.select_option('#ct_spese_a', pers[0])
+    await scegli(p, '#ct_spese_a', pers[0])
     await p.click('[data-action="conti-add"][data-k="spese"]'); await p.wait_for_timeout(500)
     sp = await p.evaluate("(__p.st().conti[%r].spese || []).slice(-1)[0]" % pid)
     ok(sp and sp.get('a') == pers[0] and sp.get('importo') == 650, nome + ': la spesa ricorda chi è stato pagato')
-    ok(await p.locator('.mov .mov-a').count() >= 1, nome + ': nell\'elenco delle spese si vede il nome')
+    ok(await p.locator('.sl-riga .sl-nt em').count() >= 1, nome + ': nell\'elenco delle spese si vede il nome')
     # una spesa senza nessuno: niente «a»
     await p.fill('#ct_spese_i', '40'); await p.click('[data-action="conti-add"][data-k="spese"]'); await p.wait_for_timeout(400)
     sp2 = await p.evaluate("(__p.st().conti[%r].spese || []).slice(-1)[0]" % pid)
@@ -46,9 +51,9 @@ async def giro(b, w, h, mob):
     # correggo la spesa da 40 senza cancellarla: 45, pagata a qualcuno
     n0 = await p.evaluate("(__p.st().conti[%r].spese || []).length" % pid)
     await p.locator('[data-action="conti-mod"][data-k="spese"][data-id="%s"]' % sp2['id']).click(); await p.wait_for_timeout(300)
-    ok(await p.locator('.mov-mod').count() == 1, nome + ': «Modifica» apre la spesa da correggere')
+    ok(await p.locator('.sl-mod').count() == 1, nome + ': «Modifica» apre la spesa da correggere')
     await p.screenshot(path=OUT + '/p31-modifica-%s.png' % nome)
-    await p.fill('#ct_mod_i', '45'); await p.fill('#ct_mod_n', 'Assistente'); await p.select_option('#ct_mod_a', pers[1])
+    await p.fill('#ct_mod_i', '45'); await p.fill('#ct_mod_n', 'Assistente'); await scegli(p, '#ct_mod_a', pers[1])
     await p.click('[data-action="conti-mod-ok"]'); await p.wait_for_timeout(400)
     m = await p.evaluate("(__p.st().conti[%r].spese || []).find(x => x.id === %r)" % (pid, sp2['id']))
     n1 = await p.evaluate("(__p.st().conti[%r].spese || []).length" % pid)
@@ -62,19 +67,19 @@ async def giro(b, w, h, mob):
     inc2 = await p.evaluate("(__p.st().conti[%r].incassi || []).find(x => x.id === %r)" % (pid, inc['id']))
     ok(inc2 and inc2['importo'] == 1200, nome + ': anche l\'incasso si corregge')
     # v87: lavoro fatturato dal collaboratore al cliente: non tocca i miei soldi
-    top0 = await p.locator('.conti-m .conti-top').inner_text()
+    top0 = await p.locator('.conti-m .sl-kpi').inner_text()
     ok(await p.locator('#ct_dirette_i').count() == 1, nome + ': c\'è «Fatturato dai collaboratori al cliente»')
     await p.fill('#ct_dirette_i', '800'); await p.click('[data-action="conti-add"][data-k="dirette"]'); await p.wait_for_timeout(400)
     n = await p.evaluate("(__p.st().conti[%r].dirette || []).length" % pid)
     ok(n == 0, nome + ': senza scegliere il collaboratore non si aggiunge')
-    await p.fill('#ct_dirette_i', '800'); await p.fill('#ct_dirette_n', 'Drone'); await p.select_option('#ct_dirette_a', pers[0])
+    await p.fill('#ct_dirette_i', '800'); await p.fill('#ct_dirette_n', 'Drone'); await scegli(p, '#ct_dirette_a', pers[0])
     await p.click('[data-action="conti-add"][data-k="dirette"]'); await p.wait_for_timeout(400)
     d = await p.evaluate("(__p.st().conti[%r].dirette || []).slice(-1)[0]" % pid)
     ok(d and d.get('a') == pers[0] and d['importo'] == 800, nome + ': la fattura del collaboratore è salvata a parte')
-    top1 = await p.locator('.conti-m .conti-top').inner_text()
+    top1 = await p.locator('.conti-m .sl-kpi').inner_text()
     ok(top0 == top1, nome + ': incassato, da incassare e margine non cambiano')
     await p.locator('[data-action="conti-mod"][data-k="dirette"]').first.click(); await p.wait_for_timeout(300)
-    ok(await p.locator('.mov-mod #ct_mod_a').count() == 1, nome + ': si corregge anche questa, con «Fatturato da»')
+    ok(await p.locator('.sl-mod #ct_mod_a').count() == 1, nome + ': si corregge anche questa, con «Fatturato da»')
     await p.fill('#ct_mod_i', '850'); await p.click('[data-action="conti-mod-ok"]'); await p.wait_for_timeout(400)
     d2 = await p.evaluate("(__p.st().conti[%r].dirette || []).slice(-1)[0]" % pid)
     ok(d2 and d2['importo'] == 850, nome + ': corretta a 850')

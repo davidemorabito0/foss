@@ -1,4 +1,4 @@
-# FOSS v95: la «Data» di una subtask sul computer. Il calendario a comparsa sta fuori dalla pagina (#voceCal sul <body>):
+# FOSS v95 (v98: ora sempre la finestra con giorno e ora): la «Data» di una subtask sul computer. Il calendario a comparsa sta fuori dalla pagina (#voceCal sul <body>):
 # se FOSS ridisegna la pagina mentre scegli il giorno, la data si salva lo stesso. Su iPad con trackpad: la finestra.
 import asyncio, os
 from playwright.async_api import async_playwright
@@ -31,10 +31,11 @@ async def main():
         await v.scroll_into_view_if_needed()
         info = await v.evaluate("v => ({id: v.dataset.id, ix: +v.dataset.i})")
         await v.click(); await p.wait_for_timeout(400)
-        ok(await p.evaluate("window.__sp") == 1 and await p.locator('body > #voceCal').count() == 1, 'computer: «Data» apre il calendario a comparsa, fuori dalla pagina')
+        # v98: giorno e ora insieme, quindi anche sul computer si apre la finestra (il calendario a comparsa non ha l'ora)
+        ok(await p.locator('#vd_mod[type=date]').count() == 1 and await p.locator('#vd_ora[type=time]').count() == 1, 'computer: «Data» apre la finestra con giorno e ora')
         await p.evaluate("__p.render()"); await p.wait_for_timeout(300)   # arriva un aggiornamento mentre scegli
-        ok(await p.locator('body > #voceCal').count() == 1, 'computer: se la pagina si ridisegna il calendario resta')
-        await p.evaluate("(() => { const n = document.getElementById('voceCal'); n.value = '2027-05-20'; n.dispatchEvent(new Event('change', {bubbles: true})); })()"); await p.wait_for_timeout(400)
+        ok(await p.locator('#vd_mod').count() == 1, 'computer: se la pagina si ridisegna la finestra resta')
+        await p.fill('#vd_mod', '2027-05-20'); await p.press('#vd_mod', 'Enter'); await p.wait_for_timeout(400)
         d = await p.evaluate("(() => { const s = __p.st().progetti.find(x => x.id === %r).subs.find(x => x.id === %r); return s.items[%d].d; })()" % (pid, info['id'], info['ix']))
         ok(d == '2027-05-20', 'computer: la data scelta si salva (%s)' % d)
         t = await p.evaluate("([id, ix]) => document.querySelector('.v-data[data-id=\"' + id + '\"][data-i=\"' + ix + '\"]').innerText", [info['id'], info['ix']])

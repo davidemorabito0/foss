@@ -2,7 +2,7 @@ import asyncio, json, sys, os
 from playwright.async_api import async_playwright
 
 QUI = os.path.dirname(os.path.abspath(__file__))
-BASE = 'http://localhost:8123/'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8123/')
 MOCK = open(os.path.join(QUI, 'mock-supabase.js')).read()
 OUT = os.path.join(QUI, 'shot')
 os.makedirs(OUT, exist_ok=True)
@@ -13,7 +13,7 @@ async def pagina(browser, w, h, mobile=False, cfg=None, init=''):
                                     permissions=['microphone', 'camera'])
     async def rotta(route):
         u = route.request.url
-        if 'supabase-js' in u:
+        if 'supabase-js' in u or u.split('?')[0].endswith('/lib/supabase/supabase.js'):
             await route.fulfill(status=200, content_type='application/javascript', body=MOCK)
         elif u.startswith(BASE):
             await route.continue_()

@@ -7,7 +7,10 @@ use strict; use warnings;
 use JSON::PP; use Digest::SHA qw(sha1_hex); use File::Find; use MIME::Base64; use File::Temp qw(tempdir);
 my ($radice, $ambito, $msg, $prova) = @ARGV;
 die "uso: pubblica.pl <cartella> <ambito> <messaggio> [--prova]\n" unless defined $msg;
-my $REPO = 'davidemorabito0/foss'; my $GH = "$ENV{HOME}/.local/bin/gh"; $GH = 'gh' unless -x $GH;
+my $GH = "$ENV{HOME}/.local/bin/gh"; $GH = 'gh' unless -x $GH;
+# v104: il codice va nel repository privato «foss-sorgenti» appena esiste; «foss» resta solo per i rilasci
+my $REPO = $ENV{FOSS_REPO} || (system("$GH api repos/davidemorabito0/foss-sorgenti --silent >/dev/null 2>&1") == 0 ? 'davidemorabito0/foss-sorgenti' : 'davidemorabito0/foss');
+print "repository: $REPO\n";
 my $J = JSON::PP->new->utf8->canonical;
 my $tmp = tempdir(CLEANUP => 1);
 sub gh { my ($metodo, $percorso, $corpo) = @_;

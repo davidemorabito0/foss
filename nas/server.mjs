@@ -2,8 +2,11 @@
 // Riceve foto, vocali, video e documenti della chat e li consegna. Nessuna libreria.
 //
 //   POST /carica/<conv>/<nome>     con il token di FOSS: solo chi e' nella chat puo' caricare
-//   GET  /f/<firma>/<conv>/<nome>  l'indirizzo che va nel messaggio: senza la firma giusta non si apre
+//   GET  /f/<scad>.<firma>/<conv>/<nome>  l'indirizzo del file: senza la firma giusta non si apre, e dura 7 giorni
+//   POST /firma                    con il token di FOSS: indirizzi nuovi (7 giorni) per i file che chi chiede puo' vedere
 //   GET  /salute                   per vedere se e' acceso
+// v2 (FOSS v104): i link scadono dopo 7 giorni. L'app ne chiede di nuovi da sola, solo per chi e' ancora nella chat
+// (o ha ricevuto il file inoltrato): chi esce da una chat, o chi ha solo un link vecchio, non apre piu' niente.
 //
 // I file stanno in DATI/<conv>/<nome>; accanto, <nome>.tipo col tipo del file.
 // La chiave delle firme la crea da solo al primo avvio (DATI/.segreto) e non esce mai dal NAS.
@@ -30,10 +33,22 @@ const fileSegreto = path.join(DATI, '.segreto');
 if (!fs.existsSync(fileSegreto)) fs.writeFileSync(fileSegreto, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
 const SEGRETO = fs.readFileSync(fileSegreto, 'utf8').trim();
 
-const firma = (conv, nome) => crypto.createHmac('sha256', SEGRETO).update(conv + '/' + nome).digest('hex').slice(0, 40);
+const GIORNI = Number(process.env.GIORNI_LINK || 7);
+const firma = (conv, nome, scad) => crypto.createHmac('sha256', SEGRETO).update(conv + '/' + nome + '/' + scad).digest('hex').slice(0, 40);
+/* la scadenza e' arrotondata alla mezzanotte (UTC): nello stesso giorno il link e' sempre lo stesso, cosi' il browser lo tiene in memoria */
+function linkFirmato(conv, nome) {
+  const giorno = 86400;
+  const scad = (Math.floor(Date.now() / 1000 / giorno) + 1 + GIORNI) * giorno;
+  return PUBBLICO + '/f/' + scad.toString(36) + '.' + firma(conv, nome, scad) + '/' + conv + '/' + nome;
+}
+/* torna i secondi che restano, o 0 se la firma e' sbagliata o scaduta (i link vecchi senza scadenza non valgono piu') */
 const firmaOk = (f, conv, nome) => {
-  const a = Buffer.from(String(f)), b = Buffer.from(firma(conv, nome));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  const m = /^([0-9a-z]{1,10})\.([0-9a-f]{40})$/.exec(String(f));
+  if (!m) return 0;
+  const scad = parseInt(m[1], 36), resto = scad - Math.floor(Date.now() / 1000);
+  if (!(resto > 0) || resto > (GIORNI + 2) * 86400) return 0;
+  const a = Buffer.from(m[2]), b = Buffer.from(firma(conv, nome, scad));
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? resto : 0;
 };
 const nomeOk = (n) => NOME.test(n) && !n.startsWith('.') && !n.endsWith('.tipo');
 
@@ -66,18 +81,76 @@ async function puoCaricare(token, conv) {
   const h = { apikey: CHIAVE, Authorization: 'Bearer ' + token };
   let ok = false;
   try {
-    const u = await fetch(SUPA + '/auth/v1/user', { headers: h });
-    if (u.ok) {
-      const io = (await u.json())?.id;
-      if (io && UUID.test(io)) {
-        const r = await fetch(SUPA + '/rest/v1/chat_membri?select=conv_id&conv_id=eq.' + conv + '&utente_id=eq.' + io, { headers: h });
-        ok = r.ok && (await r.json()).length === 1;
-      }
+    const io = await chiE(token);
+    if (io) {
+      const r = await fetch(SUPA + '/rest/v1/chat_membri?select=conv_id&conv_id=eq.' + conv + '&utente_id=eq.' + io, { headers: h });
+      ok = r.ok && (await r.json()).length === 1;
     }
   } catch { ok = false; }
   cacheMembri.set(k, { ok, scade: Date.now() + (ok ? 5 * 60000 : 15000) });
   if (cacheMembri.size > 2000) cacheMembri.clear();
   return ok;
+}
+
+// chi e' il titolare del token (in memoria per 5 minuti)
+const cacheUtenti = new Map();
+async function chiE(token) {
+  const k = crypto.createHash('sha256').update(token).digest('hex');
+  const c = cacheUtenti.get(k);
+  if (c && c.scade > Date.now()) return c.id;
+  let id = null;
+  try {
+    const u = await fetch(SUPA + '/auth/v1/user', { headers: { apikey: CHIAVE, Authorization: 'Bearer ' + token } });
+    if (u.ok) { const x = (await u.json())?.id; if (x && UUID.test(x)) id = x; }
+  } catch { id = null; }
+  cacheUtenti.set(k, { id, scade: Date.now() + (id ? 5 * 60000 : 15000) });
+  if (cacheUtenti.size > 2000) cacheUtenti.clear();
+  return id;
+}
+// puo' vedere il file? se e' nella chat dove e' stato caricato, oppure se fra i messaggi che vede
+// (le regole di Supabase decidono, col suo stesso token) ce n'e' uno con questo file: per esempio un inoltro
+const cacheVede = new Map();
+async function puoVedere(token, conv, nome) {
+  if (await puoCaricare(token, conv)) return true;
+  const k = crypto.createHash('sha256').update(token + '|' + conv + '/' + nome).digest('hex');
+  const c = cacheVede.get(k);
+  if (c && c.scade > Date.now()) return c.ok;
+  let ok = false;
+  try {
+    const q = encodeURIComponent('*/' + conv + '/' + nome);
+    const r = await fetch(SUPA + '/rest/v1/chat_messaggi?select=id&limit=1&media->>url=like.' + q,
+      { headers: { apikey: CHIAVE, Authorization: 'Bearer ' + token } });
+    ok = r.ok && (await r.json()).length === 1;
+  } catch { ok = false; }
+  cacheVede.set(k, { ok, scade: Date.now() + (ok ? 5 * 60000 : 15000) });
+  if (cacheVede.size > 5000) cacheVede.clear();
+  return ok;
+}
+async function leggiJson(req, max) {
+  let n = 0; const pezzi = [];
+  for await (const b of req) { n += b.length; if (n > max) throw new Error('troppo'); pezzi.push(b); }
+  return JSON.parse(Buffer.concat(pezzi).toString('utf8') || '{}');
+}
+// indirizzi nuovi per una lista di file (al massimo 200 per volta)
+async function rifirma(req, res) {
+  const auth = String(req.headers.authorization || '');
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token || !(await chiE(token))) return json(req, res, 401, { error: 'serve l\'accesso a FOSS' });
+  let corpo;
+  try { corpo = await leggiJson(req, 200000); } catch { return json(req, res, 400, { error: 'richiesta non valida' }); }
+  const lista = Array.isArray(corpo.u) ? corpo.u.slice(0, 200) : [];
+  const fuori = {};
+  await Promise.all(lista.map(async (u) => {
+    try {
+      const x = new URL(String(u));
+      if (x.origin !== new URL(PUBBLICO).origin) return;
+      const p = x.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+      if (p.length !== 4 || p[0] !== 'f' || !UUID.test(p[2]) || !nomeOk(p[3])) return;
+      if (!fs.existsSync(path.join(DATI, p[2], p[3]))) return;
+      if (await puoVedere(token, p[2], p[3])) fuori[u] = linkFirmato(p[2], p[3]);
+    } catch { /* indirizzo rotto: lo salto */ }
+  }));
+  json(req, res, 200, { u: fuori, giorni: GIORNI });
 }
 
 async function carica(req, res, conv, nome) {
@@ -111,10 +184,10 @@ async function carica(req, res, conv, nome) {
   const tipo = String(req.headers['content-type'] || '').split(';')[0].trim();
   await fsp.writeFile(dest + '.tipo', TIPO.test(tipo) ? tipo : 'application/octet-stream');
   await fsp.rename(tmp, dest);
-  json(req, res, 200, { url: PUBBLICO + '/f/' + firma(conv, nome) + '/' + conv + '/' + nome, byte: scritti });
+  json(req, res, 200, { url: linkFirmato(conv, nome), byte: scritti });
 }
 
-async function consegna(req, res, conv, nome) {
+async function consegna(req, res, conv, nome, resto) {
   const dest = path.join(DATI, conv, nome);
   let st;
   try { st = await fsp.stat(dest); } catch { return json(req, res, 404, { error: 'file non trovato' }); }
@@ -124,7 +197,7 @@ async function consegna(req, res, conv, nome) {
   // le immagini, i video e l'audio si vedono nella pagina; tutto il resto si scarica
   const inPagina = /^(image\/(jpeg|png|webp|gif|avif|heic)|video\/|audio\/)/i.test(tipo);
   const base = {
-    'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=31536000, immutable',
+    'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=' + Math.max(0, Math.min(resto || 0, 31536000)),
     'Content-Disposition': (inPagina ? 'inline' : 'attachment') + '; filename="' + nome + '"',
     'Content-Security-Policy': "default-src 'none'; sandbox",
     'Last-Modified': st.mtime.toUTCString(),
@@ -154,9 +227,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') { res.writeHead(204, intestazioni(req)); return res.end(); }
     if (req.method === 'GET' && u.pathname === '/salute') return json(req, res, 200, { ok: true, servizio: 'FOSS.chat media' });
     if (req.method === 'POST' && p.length === 3 && p[0] === 'carica' && UUID.test(p[1]) && nomeOk(p[2])) return await carica(req, res, p[1], p[2]);
+    if (req.method === 'POST' && p.length === 1 && p[0] === 'firma') return await rifirma(req, res);
     if ((req.method === 'GET' || req.method === 'HEAD') && p.length === 4 && p[0] === 'f' && UUID.test(p[2]) && nomeOk(p[3])) {
-      if (!firmaOk(p[1], p[2], p[3])) return json(req, res, 404, { error: 'file non trovato' });
-      return await consegna(req, res, p[2], p[3]);
+      const resto = firmaOk(p[1], p[2], p[3]);
+      if (!resto) return json(req, res, 404, { error: 'link scaduto o non valido' });
+      return await consegna(req, res, p[2], p[3], resto);
     }
     json(req, res, 404, { error: 'non trovato' });
   } catch (e) {
